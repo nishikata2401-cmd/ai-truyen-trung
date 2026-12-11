@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Huyền Thư AI - Viết Truyện Rẽ Nhánh</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --danger: #ef4444;
+      --success: #10b981;
+      --border: #334155;
+      --reader-bg: #0f172a;
+      --reader-text: #e2e8f0;
+      --reader-font: system-ui, -apple-system, sans-serif;
+      --reader-size: 18px;
+    }
+
+    body.theme-sepia {
+      --reader-bg: #f4ecd8;
+      --reader-text: #3d3124;
+    }
+
+    body.theme-light {
+      --reader-bg: #ffffff;
+      --reader-text: #1e293b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 74px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 60;
+      background: #0b1220;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 env(safe-area-inset-bottom, 8px);
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 4px 16px;
+    }
+    .nav-btn .icon { font-size: 20px; }
+    .nav-btn.active { color: var(--accent); font-weight: 600; }
+
+    /* Views */
+    .view { display: none; padding: 16px; max-width: 820px; margin: 0 auto; }
+    .view.active { display: block; }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; margin: 0 0 10px; color: #f8fafc; }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 12px 0 6px;
+    }
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 95px; resize: vertical; line-height: 1.5; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #0f172a; width: 100%; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 8px; }
+    .btn-icon { background: var(--surface-2); color: var(--text); padding: 7px 10px; font-size: 15px; border-radius: 8px; border: none; cursor: pointer; }
+
+    /* Chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 7px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip.selected {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: var(--accent);
+      color: #fde68a;
+      font-weight: 600;
+    }
+
+    /* Story List */
+    .story-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+    .story-item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .story-title { font-size: 16px; font-weight: 700; color: #fde68a; margin: 0 0 6px; }
+    .story-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+      margin-right: 5px;
+      margin-bottom: 4px;
+    }
+
+    /* Reader View */
+    #view-reader {
+      padding: 0;
+      max-width: 100%;
+      background: var(--reader-bg);
+      color: var(--reader-text);
+      min-height: calc(100vh - 56px);
+    }
+    .reader-container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 18px 18px 100px;
+    }
+    .chapter-heading {
+      font-size: 21px;
+      font-weight: 800;
+      margin: 6px 0 18px;
+      line-height: 1.35;
+      color: var(--accent);
+    }
+    .chapter-content {
+      font-family: var(--reader-font);
+      font-size: var(--reader-size);
+      line-height: 1.82;
+      text-align: justify;
+    }
+    .chapter-content p { margin: 0 0 15px; text-indent: 1.2em; }
+
+    /* Branching Box */
+    .branch-box {
+      margin-top: 28px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .branch-box h3 { margin: 0 0 12px; font-size: 15px; color: var(--accent); }
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 9px;
+      font-size: 14px;
+      line-height: 1.45;
+      cursor: pointer;
+      display: block;
+    }
+    .choice-btn:hover, .choice-btn:active {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      color: var(--text);
+      width: 100%;
+      max-width: 680px;
+      max-height: 82vh;
+      border-radius: 20px 20px 0 0;
+      padding: 18px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-header h3 { margin: 0; font-size: 17px; color: var(--accent); }
+
+    /* Loader overlay */
+    .loading-box {
+      display: none;
+      text-align: center;
+      padding: 26px 16px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      margin-top: 20px;
+    }
+    .loading-box.active { display: block; }
+    .spinner {
+      width: 34px; height: 34px;
+      border: 3px solid var(--surface-2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    .mt-10 { margin-top: 10px; }
+    .mt-16 { margin-top: 16px; }
+    .text-muted { color: var(--text-muted); font-size: 13px; }
+    .alert {
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .alert-warn { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; }
+    .alert-err { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; }
+    .alert-ok { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+
+    .chapter-list-item {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+    .chapter-list-item.current { color: var(--accent); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <h1 id="topbar-title">📜 Huyền Thư AI</h1>
+    <div class="topbar-actions" id="reader-toolbar" style="display:none;">
+      <button class="btn-icon" onclick="openChapterModal()" title="Mục lục">📑</button>
+      <button class="btn-icon" onclick="openBibleModal()" title="Trí nhớ & Trạng thái">🧠</button>
+      <button class="btn-icon" onclick="openStyleModal()" title="Giao diện đọc">Aa</button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: LIBRARY -->
+  <div id="view-library" class="view active">
+    <div id="no-key-warning" class="alert alert-warn" style="display:none;">
+      ⚠️ Bạn chưa nhập <b>Gemini API Key</b>. Hãy vào mục <b>Cài đặt ⚙️</b> để dán Key trước khi tạo truyện nhé!
+    </div>
+
+    <div class="row" style="margin-bottom:14px;">
+      <button class="btn btn-primary" onclick="switchView('create')">✨ Tạo Bộ Truyện Mới</button>
+    </div>
+
+    <div id="story-list"></div>
+  </div>
+
+  <!-- VIEW 2: CREATE STORY -->
+  <div id="view-create" class="view">
+    <div class="card">
+      <div class="card-title">🖋️ Khởi Tạo Thế Giới Truyện</div>
+
+      <label>Tên truyện (để trống AI sẽ tự đặt)</label>
+      <input type="text" id="create-title" placeholder="VD: Ta Ở Ma Tông Tu Thành Trường Sinh..." />
+
+      <label>Thể loại chính</label>
+      <select id="create-genre">
+        <option value="Tiên Hiệp / Tu Tiên">Tiên Hiệp / Tu Tiên (Luyện khí, Trúc cơ, Kim đan...)</option>
+        <option value="Cổ Trang / Cung Đấu / Kiếm Hiệp">Cổ Trang / Cung Đấu / Kiếm Hiệp</option>
+        <option value="Đô Thị / Dị Năng / Thương Chiến">Đô Thị / Dị Năng / Thương Chiến</option>
+        <option value="Ngôn Tình (Cổ Đại / Hiện Đại)">Ngôn Tình (Cổ Đại / Hiện Đại)</option>
+        <option value="Huyền Huyễn / Dị Giới">Huyền Huyễn / Dị Giới</option>
+        <option value="Mạt Thế / Linh Khí Khôi Phục">Mạt Thế / Linh Khí Khôi Phục</option>
+      </select>
+
+      <label>Lưu phái & Yếu tố (chọn nhiều tùy thích)</label>
+      <div class="chips" id="tag-chips">
+        <div class="chip" data-tag="Vô Địch Lưu">Vô Địch Lưu</div>
+        <div class="chip" data-tag="Trọng Sinh">Trọng Sinh</div>
+        <div class="chip" data-tag="Xuyên Không">Xuyên Không</div>
+        <div class="chip" data-tag="Hệ Thống">Hệ Thống</div>
+        <div class="chip" data-tag="Phàm Nhân Lưu">Phàm Nhân Lưu</div>
+        <div class="chip" data-tag="Cẩu Đạo (Ẩn Nhẫn)">Cẩu Đạo (Ẩn Nhẫn)</div>
+        <div class="chip" data-tag="Phản Phái">Phản Phái</div>
+        <div class="chip" data-tag="Sảng Văn (Đả Kiểm)">Sảng Văn (Đả Kiểm)</div>
+        <div class="chip" data-tag="Hậu Cung">Hậu Cung</div>
+        <div class="chip" data-tag="Ngược Luyến / Drama">Ngược Luyến / Drama</div>
+        <div class="chip" data-tag="Nón Xanh / Tranh Đoạt Tình Ái">Nón Xanh / Drama Tình Ái</div>
+        <div class="chip" data-tag="Sát Phạt Quyết Đoán">Sát Phạt Quyết Đoán</div>
+        <div class="chip" data-tag="Hài Hước / Lầy Lội">Hài Hước / Lầy Lội</div>
+      </div>
+
+      <label>Độ dài mỗi chương</label>
+      <select id="create-length">
+        <option value="ngắn gọn khoảng 600-800 chữ">Ngắn (~700 chữ - Viết nhanh)</option>
+        <option value="vừa đủ khoảng 1000-1300 chữ" selected>Vừa (~1200 chữ - Khuyên dùng)</option>
+        <option value="dài chi tiết khoảng 1600-2200 chữ">Dài (~1800 chữ - Miêu tả sâu)</option>
+      </select>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+        <label style="margin:0;">Cốt truyện ban đầu / Nhân vật chính</label>
+        <button class="btn btn-secondary btn-sm" id="btn-suggest-plot" onclick="suggestPlot()">🎲 AI Tự Nghĩ Cốt Truyện</button>
+      </div>
+      <textarea id="create-plot" style="margin-top:6px;" placeholder="Nhập ý tưởng của bạn (tên nhân vật chính, hoàn cảnh, kim thủ chỉ...) HOẶC để trống / bấm 'AI Tự Nghĩ Cốt Truyện' để AI tự sáng tạo."></textarea>
+
+      <div id="create-error" class="alert alert-err mt-10" style="display:none;"></div>
+
+      <div id="create-loading" class="loading-box">
+        <div class="spinner"></div>
+        <div id="create-loading-text">AI đang vận công viết Chương 1...</div>
+      </div>
+
+      <button class="btn btn-primary mt-16" id="btn-start-story" onclick="startNewStory()">🚀 Bắt Đầu Viết Chương 1</button>
+    </div>
+  </div>
+
+  <!-- VIEW 3: READER -->
+  <div id="view-reader" class="view">
+    <div class="reader-container">
+      <div id="reader-error" class="alert alert-err" style="display:none;"></div>
+
+      <div class="chapter-heading" id="reader-chapter-title"></div>
+      <div class="chapter-content" id="reader-content"></div>
+
+      <!-- Prev/Next Chapter Nav -->
+      <div class="row mt-16" id="chapter-nav-row">
+        <button class="btn btn-secondary" id="btn-prev-chap" onclick="goToChapter(currentChapterIdx - 1)">⬅ Chương trước</button>
+        <button class="btn btn-secondary" id="btn-next-chap" onclick="goToChapter(currentChapterIdx + 1)">Chương sau ➡</button>
+      </div>
+
+      <!-- Loading while generating next chapter -->
+      <div id="reader-loading" class="loading-box">
+        <div class="spinner"></div>
+        <div id="reader-loading-text">AI đang múa bút viết chương tiếp theo...</div>
+      </div>
+
+      <!-- Branching Box (Shown on latest chapter) -->
+      <div id="branch-box" class="branch-box" style="display:none;">
+        <h3>🌿 Rẽ Nhánh Cốt Truyện (Chương tiếp theo)</h3>
+        <div id="choices-container"></div>
+
+        <label style="margin-top:10px;">Hoặc tự nhập hướng đi / bẻ lái cốt truyện theo ý bạn:</label>
+        <div class="row">
+          <input type="text" id="custom-choice-input" placeholder="VD: Đột nhiên một vị nữ ma đầu xuất hiện..." />
+          <button class="btn btn-primary" style="flex:0 0 auto; width:auto;" onclick="submitCustomChoice()">Gửi</button>
+        </div>
+
+        <div class="row mt-10">
+          <button class="btn btn-secondary btn-sm" onclick="generateNextChapter('AI tự quyết định hướng rẽ nhánh kịch tính, bất ngờ và cuốn hút nhất có thể!')">⚡ AI Tự Rẽ Nhánh</button>
+          <button class="btn btn-secondary btn-sm" onclick="regenerateCurrentChapter()">🔄 Viết Lại Chương Này</button>
+        </div>
+      </div>
+
+      <!-- Fork from older chapter -->
+      <div id="fork-box" class="branch-box" style="display:none;">
+        <h3>⏳ Đang đọc lại chương cũ</h3>
+        <p class="text-muted" style="margin:0 0 10px;">Bạn muốn tạo một nhánh truyện mới rẽ từ ngay kết thúc của chương này không? (Bản cũ vẫn được giữ nguyên trong Tủ truyện).</p>
+        <button class="btn btn-primary btn-sm" onclick="forkFromCurrentChapter()">🌿 Tạo Nhánh Truyện Mới Từ Đây</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 4: SETTINGS -->
+  <div id="view-settings" class="view">
+    <div class="card">
+      <div class="card-title">🔑 Cấu Hình Gemini API</div>
+
+      <label>Gemini API Key (Lấy miễn phí tại aistudio.google.com)</label>
+      <div class="row">
+        <input type="password" id="set-apikey" placeholder="AIzaSy..." />
+        <button class="btn btn-secondary" style="flex:0 0 auto;" onclick="toggleKeyVisibility()">👁️</button>
+      </div>
+
+      <label>Chọn Model Gemini</label>
+      <select id="set-model" onchange="onModelSelectChange()">
+        <option value="gemini-3.8-flash">gemini-3.8-flash (Mới nhất, siêu nhanh - Khuyên dùng)</option>
+        <option value="gemini-3.6-flash">gemini-3.6-flash (Nhanh, ổn định)</option>
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhẹ, tốc độ cao)</option>
+        <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Văn phong sâu, logic mạnh)</option>
+        <option value="gemini-4-carbon">gemini-4-carbon (Thế hệ Gemini 4)</option>
+        <option value="gemini-4-hydrogen">gemini-4-hydrogen (Thế hệ Gemini 4)</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash (Bản dự phòng phổ biến)</option>
+        <option value="custom">✏️ Tự nhập mã Model khác...</option>
+      </select>
+
+      <div id="custom-model-wrap" style="display:none;">
+        <label>Nhập mã Model ID tùy chỉnh</label>
+        <input type="text" id="set-custom-model" placeholder="VD: gemini-3.1-pro hoặc tên model mới..." />
+      </div>
+
+      <label>Độ sáng tạo / Bay bổng (Temperature: <span id="temp-val">0.95</span>)</label>
+      <input type="range" id="set-temp" min="0.4" max="1.3" step="0.05" value="0.95" style="width:100%;" oninput="document.getElementById('temp-val').textContent=this.value" />
+
+      <div id="settings-msg" class="alert mt-10" style="display:none;"></div>
+
+      <div class="row mt-16">
+        <button class="btn btn-primary" onclick="saveSettings()">💾 Lưu Cài Đặt</button>
+        <button class="btn btn-secondary" onclick="testApiConnection()">🔌 Kiểm Tra API</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📲 Cài Đặt Như App Android</div>
+      <p class="text-muted" style="margin:0; line-height:1.55;">
+        Mở trang này bằng <b>Chrome</b> trên Android $\rightarrow$ bấm dấu <b>3 chấm (⋮)</b> góc trên bên phải $\rightarrow$ chọn <b>"Thêm vào màn hình chính" (Install App)</b>. Toàn bộ truyện và API Key được lưu an toàn trực tiếp trên trình duyệt điện thoại của bạn.
+      </p>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="nav-library" onclick="switchView('library')">
+      <span class="icon">📚</span><span>Tủ truyện</span>
+    </button>
+    <button class="nav-btn" id="nav-create" onclick="switchView('create')">
+      <span class="icon">✨</span><span>Tạo mới</span>
+    </button>
+    <button class="nav-btn" id="nav-reader" onclick="openLastReadStory()">
+      <span class="icon">📖</span><span>Đọc tiếp</span>
+    </button>
+    <button class="nav-btn" id="nav-settings" onclick="switchView('settings')">
+      <span class="icon">⚙️</span><span>Cài đặt</span>
+    </button>
+  </div>
+
+  <!-- MODAL: CHAPTERS -->
+  <div class="modal-backdrop" id="modal-chapters" onclick="closeModalOnBackdrop(event, 'modal-chapters')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>📑 Danh Sách Chương</h3>
+        <button class="btn btn-secondary btn-sm" onclick="exportCurrentStoryTxt()">⬇️ Xuất .TXT</button>
+      </div>
+      <div id="modal-chapters-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: STORY BIBLE (MEMORY) -->
+  <div class="modal-backdrop" id="modal-bible" onclick="closeModalOnBackdrop(event, 'modal-bible')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🧠 Trí Nhớ & Hồ Sơ Thế Giới</h3>
+        <button class="btn-icon" onclick="closeModal('modal-bible')">✕</button>
+      </div>
+      <p class="text-muted" style="margin-top:0;">AI tự động cập nhật bảng này sau mỗi chương để không bị quên cảnh giới, vật phẩm hay mối quan hệ. Bạn có thể tự sửa để "buff" hoặc chỉnh cốt truyện!</p>
+      <textarea id="bible-textarea" style="min-height:220px;"></textarea>
+      <button class="btn btn-primary mt-10" onclick="saveStoryBible()">💾 Lưu Hồ Sơ</button>
+    </div>
+  </div>
+
+  <!-- MODAL: READER STYLE -->
+  <div class="modal-backdrop" id="modal-style" onclick="closeModalOnBackdrop(event, 'modal-style')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Aa Giao Diện Đọc</h3>
+        <button class="btn-icon" onclick="closeModal('modal-style')">✕</button>
+      </div>
+      <label>Màu nền</label>
+      <div class="row">
+        <button class="btn btn-secondary" onclick="setReaderTheme('dark')">🌙 Tối</button>
+        <button class="btn btn-secondary" onclick="setReaderTheme('sepia')">📜 Giấy sách</button>
+        <button class="btn btn-secondary" onclick="setReaderTheme('light')">☀️ Sáng</button>
+      </div>
+      <label>Cỡ chữ</label>
+      <div class="row">
+        <button class="btn btn-secondary" onclick="changeFontSize(-2)">A-</button>
+        <button class="btn btn-secondary" onclick="changeFontSize(2)">A+</button>
+      </div>
+      <label>Kiểu chữ</label>
+      <div class="row">
+        <button class="btn btn-secondary" onclick="setReaderFont('sans')">Hiện đại (Sans)</button>
+        <button class="btn btn-secondary" onclick="setReaderFont('serif')">Tiểu thuyết (Serif)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============== STATE & STORAGE ==============
+    const STORAGE_STORIES = 'huyenthu_stories_v1';
+    const STORAGE_SETTINGS = 'huyenthu_settings_v1';
+
+    let stories = JSON.parse(localStorage.getItem(STORAGE_STORIES) || '[]');
+    let settings = Object.assign({
+      apiKey: '',
+      model: 'gemini-3.8-flash',
+      customModel: '',
+      temperature: 0.95,
+      theme: 'dark',
+      fontSize: 18,
+      fontFamily: 'sans'
+    }, JSON.parse(localStorage.getItem(STORAGE_SETTINGS) || '{}'));
+
+    let currentStoryId = null;
+    let currentChapterIdx = 0;
+
+    function persistStories() {
+      localStorage.setItem(STORAGE_STORIES, JSON.stringify(stories));
+    }
+    function persistSettings() {
+      localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+    }
+    function getActiveModel() {
+      return settings.model === 'custom' ? settings.customModel.trim() : settings.model;
+    }
+    function getCurrentStory() {
+      return stories.find(s => s.id === currentStoryId) || null;
+    }
+
+    // ============== INIT ==============
+    function init() {
+      // Load settings UI
+      document.getElementById('set-apikey').value = settings.apiKey;
+      document.getElementById('set-model').value = settings.model;
+      document.getElementById('set-custom-model').value = settings.customModel || '';
+      document.getElementById('set-temp').value = settings.temperature;
+      document.getElementById('temp-val').textContent = settings.temperature;
+      onModelSelectChange();
+      applyReaderAppearance();
+
+      // Tag chips toggle
+      document.querySelectorAll('#tag-chips .chip').forEach(chip => {
+        chip.addEventListener('click', () => chip.classList.toggle('selected'));
+      });
+
+      renderLibrary();
+      checkApiKeyBanner();
+    }
+
+    function checkApiKeyBanner() {
+      document.getElementById('no-key-warning').style.display = settings.apiKey ? 'none' : 'block';
+    }
+
+    // ============== NAVIGATION ==============
+    function switchView(viewName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + viewName).classList.add('active');
+      const navBtn = document.getElementById('nav-' + viewName);
+      if (navBtn) navBtn.classList.add('active');
+
+      const toolbar = document.getElementById('reader-toolbar');
+      const titleEl = document.getElementById('topbar-title');
+
+      if (viewName === 'reader') {
+        const story = getCurrentStory();
+        toolbar.style.display = 'flex';
+        titleEl.textContent = story ? story.title : 'Đọc truyện';
+      } else {
+        toolbar.style.display = 'none';
+        titleEl.textContent = viewName === 'create' ? '✨ Tạo Truyện Mới'
+                            : viewName === 'settings' ? '⚙️ Cài Đặt API'
+                            : '📜 Huyền Thư AI';
+      }
+
+      if (viewName === 'library') {
+        renderLibrary();
+        checkApiKeyBanner();
+      }
+      window.scrollTo(0, 0);
+    }
+
+    function openLastReadStory() {
+      if (currentStoryId && getCurrentStory()) {
+        renderReader();
+        switchView('reader');
+      } else if (stories.length > 0) {
+        openStory(stories[0].id);
+      } else {
+        switchView('create');
+      }
+    }
+
+    // ============== GEMINI API CORE ==============
+    function buildSystemPrompt(genre, tags, lengthDesc) {
+      return `Bạn là bậc thầy sáng tác tiểu thuyết mạng Trung Quốc (webnovel) chuyển ngữ sang tiếng Việt cực kỳ xuất sắc.
+THỂ LOẠI CHÍNH: ${genre}
+LƯU PHÁI / YẾU TỐ: ${tags.length ? tags.join(', ') : 'Tự do, kịch tính'}
+YÊU CẦU VĂN PHONG & CHẤT LƯỢNG:
+1. Viết tiếng Việt thật mượt mà, tự nhiên, dễ đọc, dễ hiểu (chuẩn văn phong truyện dịch chất lượng cao, TUYỆT ĐỐI không viết kiểu văn convert khô cứng hay sai ngữ pháp).
+2. Giữ trọn bản sắc, bầu không khí, thuật ngữ và cách xưng hô đặc trưng của thể loại Trung Quốc đã chọn (ví dụ: Tiên hiệp dùng đạo hữu, tại hạ, bổn tọa, lão phu, cảnh giới tu luyện, pháp bảo; Cổ trang dùng bổn vương, tiểu thư, nô tỳ; Đô thị/Ngôn tình dùng tổng tài, thiếu gia, xưng hô tự nhiên sắc sảo theo mối quan hệ).
+3. Diễn biến hấp dẫn, giàu miêu tả tâm lý, hành động, đối thoại sinh động; kết chương luôn có điểm nhấn hoặc cao trào gợi mở tò mò (cliffhanger).
+4. Độ dài nội dung chương (trường "content"): ${lengthDesc}. Chia đoạn văn hợp lý bằng ký tự xuống dòng \\n\\n.
+5. Luôn tuân thủ chặt chẽ Hồ sơ thế giới / Trí nhớ nhân vật để không bị sai lệch tên nhân vật, cảnh giới hay tình tiết cũ.
+6. Cuối mỗi chương, đề xuất 4 lựa chọn rẽ nhánh đa dạng về phong cách (ví dụ: mạnh bạo/quyết đoán, mưu trí/ẩn nhẫn, tình cảm/drama, hoặc một hướng đi bất ngờ táo bạo).`;
+    }
+
+    async function callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema = true }) {
+      if (!settings.apiKey) {
+        throw new Error('Bạn chưa nhập Gemini API Key trong mục Cài đặt!');
+      }
+      const model = getActiveModel();
+      if (!model) {
+        throw new Error('Tên Model không hợp lệ. Vui lòng kiểm tra lại trong Cài đặt.');
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
+
+      const body = {
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: Number(settings.temperature) || 0.95
+        },
+        safetySettings: [
+          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+        ]
+      };
+
+      if (systemPrompt) {
+        body.systemInstruction = { parts: [{ text: systemPrompt }] };
+      }
+
+      if (useJsonSchema) {
+        body.generationConfig.responseMimeType = 'application/json';
+        body.generationConfig.responseSchema = {
+          type: 'OBJECT',
+          properties: {
+            storyTitle: { type: 'STRING', description: 'Tên bộ truyện (chỉ cần đặt mới ở Chương 1 nếu chưa có)' },
+            chapterTitle: { type: 'STRING', description: 'Tiêu đề chương, VD: Chương 1: Tên Chương' },
+            content: { type: 'STRING', description: 'Nội dung chi tiết chương truyện, các đoạn cách nhau bằng \\n\\n' },
+            summary: { type: 'STRING', description: 'Tóm tắt ngắn gọn 2-4 câu các sự kiện chính của chương này để lưu trí nhớ' },
+            characterState: { type: 'STRING', description: 'Cập nhật ngắn gọn trạng thái hiện tại: Cảnh giới/Thân phận nhân vật chính, Vật phẩm/Kỹ năng nổi bật, Các nhân vật phụ & mối quan hệ hiện tại' },
+            choices: {
+              type: 'ARRAY',
+              items: { type: 'STRING' },
+              description: '4 lựa chọn rẽ nhánh hấp dẫn cho chương kế tiếp'
+            }
+          },
+          required: ['chapterTitle', 'content', 'summary', 'characterState', 'choices']
+        };
+      }
+
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      const data = await resp.json();
+      if (!resp.ok) {
+        const msg = data?.error?.message || `Lỗi HTTP ${resp.status}`;
+        throw new Error(`Lỗi Gemini API (${model}): ${msg}`);
+      }
+
+      const candidate = data?.candidates?.[0];
+      if (!candidate) {
+        const blockReason = data?.promptFeedback?.blockReason || 'Không nhận được phản hồi';
+        throw new Error(`API từ chối trả về nội dung (Lý do: ${blockReason}). Hãy thử điều chỉnh nhẹ tình tiết hoặc đổi Model.`);
+      }
+
+      const rawText = candidate?.content?.parts?.map(p => p.text || '').join('') || '';
+      if (!rawText) {
+        throw new Error(`Nội dung trống (finishReason: ${candidate.finishReason || 'unknown'}).`);
+      }
+
+      if (!useJsonSchema) return rawText.trim();
+
+      try {
+        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        return JSON.parse(cleaned);
+      } catch (e) {
+        throw new Error('AI trả về sai định dạng JSON. Hãy bấm thử lại!');
+      }
+    }
+
+    // ============== CREATE STORY ==============
+    function getSelectedTags() {
+      return Array.from(document.querySelectorAll('#tag-chips .chip.selected')).map(c => c.dataset.tag);
+    }
+
+    async function suggestPlot() {
+      const btn = document.getElementById('btn-suggest-plot');
+      const errBox = document.getElementById('create-error');
+      errBox.style.display = 'none';
+
+      const genre = document.getElementById('create-genre').value;
+      const tags = getSelectedTags();
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang nghĩ...';
+      try {
+        const prompt = `Hãy sáng tạo 1 ý tưởng cốt truyện mở đầu thật cuốn hút, độc đáo cho truyện mạng Trung Quốc:
+- Thể loại: ${genre}
+- Lưu phái/Tags: ${tags.length ? tags.join(', ') : 'Bất kỳ, càng kịch tính càng tốt'}
+Viết ngắn gọn trong 1 đoạn khoảng 4-6 câu bằng tiếng Việt, nêu rõ: Tên nhân vật chính, bối cảnh, biến cố mở đầu hoặc kim thủ chỉ/bàn tay vàng. Không giải thích thừa.`;
+
+        const idea = await callGeminiAPI({ userPrompt: prompt, useJsonSchema: false });
+        document.getElementById('create-plot').value = idea;
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🎲 AI Tự Nghĩ Cốt Truyện';
+      }
+    }
+
+    async function startNewStory() {
+      const errBox = document.getElementById('create-error');
+      const loading = document.getElementById('create-loading');
+      const btn = document.getElementById('btn-start-story');
+      errBox.style.display = 'none';
+
+      const customTitle = document.getElementById('create-title').value.trim();
+      const genre = document.getElementById('create-genre').value;
+      const tags = getSelectedTags();
+      const lengthDesc = document.getElementById('create-length').value;
+      const plot = document.getElementById('create-plot').value.trim();
+
+      btn.disabled = true;
+      loading.classList.add('active');
+
+      try {
+        const systemPrompt = buildSystemPrompt(genre, tags, lengthDesc);
+        const userPrompt = `Hãy khởi tạo và viết CHƯƠNG 1 cho bộ truyện mới:
+- Tên truyện dự kiến: ${customTitle || '(Hãy tự đặt một tên truyện thật kêu và đúng chất)'}
+- Cốt truyện / Ý tưởng ban đầu: ${plot || '(Hãy tự do sáng tạo một mở đầu cực kỳ lôi cuốn, giàu mâu thuẫn phù hợp với thể loại và lưu phái đã chọn)'}
+
+Hãy trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, characterState và 4 choices rẽ nhánh cho Chương 2.`;
+
+        const res = await callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema: true });
+
+        const newStory = {
+          id: 'st_' + Date.now(),
+          title: customTitle || res.storyTitle || 'Vô Danh Kỳ Thư',
+          genre,
+          tags,
+          lengthDesc,
+          initialPlot: plot || res.summary,
+          characterState: res.characterState || '',
+          updatedAt: Date.now(),
+          chapters: [{
+            title: res.chapterTitle || 'Chương 1',
+            content: res.content,
+            summary: res.summary,
+            choices: Array.isArray(res.choices) ? res.choices : [],
+            chosenAction: 'Mở đầu truyện'
+          }]
+        };
+
+        stories.unshift(newStory);
+        persistStories();
+        openStory(newStory.id);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        loading.classList.remove('active');
+      }
+    }
+
+    // ============== LIBRARY ==============
+    function renderLibrary() {
+      const container = document.getElementById('story-list');
+      if (stories.length === 0) {
+        container.innerHTML = `
+          <div class="card" style="text-align:center; padding:32px 16px;">
+            <div style="font-size:40px; margin-bottom:10px;">📖</div>
+            <div class="card-title">Tủ truyện đang trống</div>
+            <p class="text-muted">Bấm "Tạo Bộ Truyện Mới" để bắt đầu hành trình viết truyện rẽ nhánh cùng Gemini AI!</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = stories.map(s => `
+        <div class="story-item" onclick="openStory('${s.id}')">
+          <div class="story-item-header">
+            <div>
+              <div class="story-title">${escapeHtml(s.title)}</div>
+              <div class="story-meta">
+                ${escapeHtml(s.genre)} • <b>${s.chapters.length} chương</b>
+              </div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteStory('${s.id}')">🗑️</button>
+          </div>
+          <div>
+            ${(s.tags || []).slice(0, 5).map(t => `<span class="badge">${escapeHtml(t)}</span>`).join('')}
+          </div>
+          <div class="text-muted" style="margin-top:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+            ${escapeHtml(s.chapters[s.chapters.length - 1]?.title || '')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openStory(id) {
+      const story = stories.find(s => s.id === id);
+      if (!story) return;
+      currentStoryId = id;
+      currentChapterIdx = story.chapters.length - 1;
+      renderReader();
+      switchView('reader');
+    }
+
+    function deleteStory(id) {
+      if (!confirm('Bạn chắc chắn muốn xóa bộ truyện này?')) return;
+      stories = stories.filter(s => s.id !== id);
+      if (currentStoryId === id) currentStoryId = null;
+      persistStories();
+      renderLibrary();
+    }
+
+    // ============== READER & BRANCHING ==============
+    function renderReader() {
+      const story = getCurrentStory();
+      if (!story) return;
+
+      document.getElementById('topbar-title').textContent = story.title;
+      document.getElementById('reader-error').style.display = 'none';
+
+      const chap = story.chapters[currentChapterIdx];
+      document.getElementById('reader-chapter-title').textContent = chap.title;
+      document.getElementById('reader-content').innerHTML = formatParagraphs(chap.content);
+
+      const isFirst = currentChapterIdx === 0;
+      const isLast = currentChapterIdx === story.chapters.length - 1;
+
+      document.getElementById('btn-prev-chap').disabled = isFirst;
+      document.getElementById('btn-next-chap').disabled = isLast;
+      document.getElementById('chapter-nav-row').style.display = story.chapters.length > 1 ? 'flex' : 'none';
+
+      const branchBox = document.getElementById('branch-box');
+      const forkBox = document.getElementById('fork-box');
+
+      if (isLast) {
+        branchBox.style.display = 'block';
+        forkBox.style.display = 'none';
+        const choicesHtml = (chap.choices || []).map((c, idx) =>
+          `<button class="choice-btn" onclick="selectChoice(${idx})"><b>${idx + 1}.</b> ${escapeHtml(c)}</button>`
+        ).join('');
+        document.getElementById('choices-container').innerHTML = choicesHtml || '<p class="text-muted">Chưa có gợi ý nhánh, hãy nhập hướng đi hoặc bấm AI Tự Rẽ Nhánh.</p>';
+        document.getElementById('custom-choice-input').value = '';
+      } else {
+        branchBox.style.display = 'none';
+        forkBox.style.display = 'block';
+      }
+    }
+
+    function goToChapter(idx) {
+      const story = getCurrentStory();
+      if (!story || idx < 0 || idx >= story.chapters.length) return;
+      currentChapterIdx = idx;
+      renderReader();
+      window.scrollTo(0, 0);
+    }
+
+    function selectChoice(choiceIdx) {
+      const story = getCurrentStory();
+      if (!story) return;
+      const choiceText = story.chapters[currentChapterIdx]?.choices?.[choiceIdx];
+      if (choiceText) generateNextChapter(choiceText);
+    }
+
+    function submitCustomChoice() {
+      const input = document.getElementById('custom-choice-input');
+      const val = input.value.trim();
+      if (!val) return alert('Hãy nhập hướng rẽ nhánh bạn muốn!');
+      generateNextChapter(val);
+    }
+
+    async function generateNextChapter(chosenAction, isRegenerate = false) {
+      const story = getCurrentStory();
+      if (!story) return;
+
+      const errBox = document.getElementById('reader-error');
+      const loading = document.getElementById('reader-loading');
+      const branchBox = document.getElementById('branch-box');
+      errBox.style.display = 'none';
+      branchBox.style.display = 'none';
+      loading.classList.add('active');
+      document.getElementById('reader-loading-text').textContent = isRegenerate
+        ? 'AI đang viết lại chương này với góc nhìn mới...'
+        : 'AI đang múa bút viết chương tiếp theo...';
+
+      try {
+        const targetChapters = isRegenerate ? story.chapters.slice(0, -1) : story.chapters;
+        const nextNum = targetChapters.length + 1;
+        const systemPrompt = buildSystemPrompt(story.genre, story.tags, story.lengthDesc);
+
+        let userPrompt = '';
+        if (nextNum === 1) {
+          userPrompt = `Hãy viết lại CHƯƠNG 1 cho bộ truyện "${story.title}":
+- Cốt truyện ban đầu: ${story.initialPlot}
+Hãy tạo ra một cách dẫn dắt mới mẻ, hấp dẫn hơn và trả về JSON đầy đủ.`;
+        } else {
+          const prevSummaries = targetChapters.slice(0, -1)
+            .map((c, i) => `- Chương ${i + 1} (${c.title}): ${c.summary}`).join('\n');
+          const lastChap = targetChapters[targetChapters.length - 1];
+
+          userPrompt = `Tiếp tục viết CHƯƠNG ${nextNum} cho bộ truyện "${story.title}".
+
+[CỐT TRUYỆN GỐC]:
+${story.initialPlot}
+
+[HỒ SƠ NHÂN VẬT & THẾ GIỚI HIỆN TẠI (TRÍ NHỚ)]:
+${story.characterState || 'Chưa có cập nhật cụ thể'}
+
+${prevSummaries ? `[TÓM TẮT CÁC CHƯƠNG TRƯỚC]:\n${prevSummaries}\n` : ''}
+[TOÀN VĂN CHƯƠNG LIỀN TRƯỚC (${lastChap.title})]:
+${lastChap.content}
+
+[HƯỚNG RẼ NHÁNH / HÀNH ĐỘNG ĐƯỢC CHỌN CHO CHƯƠNG ${nextNum}]:
+${chosenAction}
+
+Hãy viết Chương ${nextNum} nối tiếp thật mượt mà, phát triển tình tiết theo hướng đã chọn, cập nhật lại characterState, tóm tắt summary và đưa ra 4 lựa chọn rẽ nhánh mới cho Chương ${nextNum + 1}.`;
+        }
+
+        const res = await callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema: true });
+
+        const newChap = {
+          title: res.chapterTitle || `Chương ${nextNum}`,
+          content: res.content,
+          summary: res.summary,
+          choices: Array.isArray(res.choices) ? res.choices : [],
+          chosenAction
+        };
+
+        if (isRegenerate) {
+          story.chapters[story.chapters.length - 1] = newChap;
+        } else {
+          story.chapters.push(newChap);
+        }
+        story.characterState = res.characterState || story.characterState;
+        story.updatedAt = Date.now();
+        currentChapterIdx = story.chapters.length - 1;
+
+        // Move updated story to top
+        stories = [story, ...stories.filter(s => s.id !== story.id)];
+        persistStories();
+        renderReader();
+        window.scrollTo(0, 0);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+        branchBox.style.display = 'block';
+      } finally {
+        loading.classList.remove('active');
+      }
+    }
+
+    function regenerateCurrentChapter() {
+      const story = getCurrentStory();
+      if (!story) return;
+      const chap = story.chapters[currentChapterIdx];
+      if (!confirm('Bạn muốn AI viết lại toàn bộ chương hiện tại?')) return;
+      generateNextChapter(chap.chosenAction || 'Viết tiếp mạch truyện', true);
+    }
+
+    function forkFromCurrentChapter() {
+      const story = getCurrentStory();
+      if (!story) return;
+      const forked = JSON.parse(JSON.stringify(story));
+      forked.id = 'st_' + Date.now();
+      forked.title = `${story.title} (Nhánh từ Ch.${currentChapterIdx + 1})`;
+      forked.chapters = forked.chapters.slice(0, currentChapterIdx + 1);
+      forked.updatedAt = Date.now();
+      stories.unshift(forked);
+      persistStories();
+      openStory(forked.id);
+      alert('Đã tạo nhánh truyện mới! Bạn có thể chọn lại hướng rẽ khác ngay bên dưới.');
+    }
+
+    // ============== MODALS & EXPORT ==============
+    function openChapterModal() {
+      const story = getCurrentStory();
+      if (!story) return;
+      const list = document.getElementById('modal-chapters-list');
+      list.innerHTML = story.chapters.map((c, idx) => `
+        <div class="chapter-list-item ${idx === currentChapterIdx ? 'current' : ''}" onclick="goToChapter(${idx}); closeModal('modal-chapters');">
+          <span>${escapeHtml(c.title)}</span>
+          ${idx === currentChapterIdx ? '<span>Đang đọc</span>' : ''}
+        </div>
+      `).join('');
+      document.getElementById('modal-chapters').classList.add('open');
+    }
+
+    function openBibleModal() {
+      const story = getCurrentStory();
+      if (!story) return;
+      document.getElementById('bible-textarea').value = story.characterState || '';
+      document.getElementById('modal-bible').classList.add('open');
+    }
+
+    function saveStoryBible() {
+      const story = getCurrentStory();
+      if (!story) return;
+      story.characterState = document.getElementById('bible-textarea').value.trim();
+      persistStories();
+      closeModal('modal-bible');
+    }
+
+    function openStyleModal() {
+      document.getElementById('modal-style').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+    function closeModalOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function exportCurrentStoryTxt() {
+      const story = getCurrentStory();
+      if (!story) return;
+      let txt = `${story.title.toUpperCase()}\nThể loại: ${story.genre}\nLưu phái: ${(story.tags || []).join(', ')}\n${'='.repeat(40)}\n\n`;
+      story.chapters.forEach(c => {
+        txt += `${c.title}\n\n${c.content}\n\n${'-'.repeat(30)}\n\n`;
+      });
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${story.title.replace(/[^\p{L}\p{N}\s_-]/gu, '') || 'truyen'}.txt`;
+      a.click();
+    }
+
+    // ============== READER APPEARANCE ==============
+    function applyReaderAppearance() {
+      document.body.classList.remove('theme-sepia', 'theme-light');
+      if (settings.theme === 'sepia') document.body.classList.add('theme-sepia');
+      if (settings.theme === 'light') document.body.classList.add('theme-light');
+      document.documentElement.style.setProperty('--reader-size', settings.fontSize + 'px');
+      document.documentElement.style.setProperty(
+        '--reader-font',
+        settings.fontFamily === 'serif' ? 'Georgia, "Times New Roman", serif' : 'system-ui, -apple-system, sans-serif'
+      );
+    }
+    function setReaderTheme(t) { settings.theme = t; persistSettings(); applyReaderAppearance(); }
+    function changeFontSize(delta) {
+      settings.fontSize = Math.min(28, Math.max(14, settings.fontSize + delta));
+      persistSettings(); applyReaderAppearance();
+    }
+    function setReaderFont(f) { settings.fontFamily = f; persistSettings(); applyReaderAppearance(); }
+
+    // ============== SETTINGS ==============
+    function toggleKeyVisibility() {
+      const inp = document.getElementById('set-apikey');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+    function onModelSelectChange() {
+      const val = document.getElementById('set-model').value;
+      document.getElementById('custom-model-wrap').style.display = val === 'custom' ? 'block' : 'none';
+    }
+    function saveSettings() {
+      settings.apiKey = document.getElementById('set-apikey').value.trim();
+      settings.model = document.getElementById('set-model').value;
+      settings.customModel = document.getElementById('set-custom-model').value.trim();
+      settings.temperature = parseFloat(document.getElementById('set-temp').value);
+      persistSettings();
+      showSettingsMsg('✅ Đã lưu cài đặt thành công!', 'alert-ok');
+      checkApiKeyBanner();
+    }
+    async function testApiConnection() {
+      saveSettings();
+      showSettingsMsg('⏳ Đang kết nối tới Gemini API...', 'alert-warn');
+      try {
+        const reply = await callGeminiAPI({
+          userPrompt: 'Hãy trả lời đúng 1 câu ngắn kiểu kiếm hiệp xác nhận kết nối thành công.',
+          useJsonSchema: false
+        });
+        showSettingsMsg(`✅ Kết nối thành công (${getActiveModel()}): "${reply}"`, 'alert-ok');
+      } catch (err) {
+        showSettingsMsg('❌ ' + err.message, 'alert-err');
+      }
+    }
+    function showSettingsMsg(msg, cls) {
+      const box = document.getElementById('settings-msg');
+      box.className = 'alert mt-10 ' + cls;
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    // ============== UTILS ==============
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function formatParagraphs(text) {
+      return String(text || '')
+        .split(/\n+/)
+        .map(p => p.trim())
+        .filter(Boolean)
+        .map(p => `<p>${escapeHtml(p)}</p>`)
+        .join('');
+    }
+
+    init();
+  </script>
+</body>
+</html>
