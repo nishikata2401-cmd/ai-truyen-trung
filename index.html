@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Huyền Thư AI v4.4 - Văn Phong Trực Diện & Multi-Key</title>
+  <title>Huyền Thư AI v4.5 - Tự Biến Tấu Liên Tiếp</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -121,6 +121,8 @@
     .plan-banner { background:rgba(56,189,248,.1); border:1px solid rgba(56,189,248,.35); border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:12.5px; color:#bae6fd; }
     .progress-track { height:6px; background:rgba(148,163,184,.2); border-radius:4px; overflow:hidden; margin-top:6px; }
     .progress-fill { height:100%; background:linear-gradient(90deg,#38bdf8,#f59e0b); border-radius:4px; }
+    .auto-batch-box { margin-top:14px; padding:12px; background:rgba(56,189,248,.08); border:1px solid rgba(56,189,248,.35); border-radius:13px; }
+    .batch-log { margin-top:12px; text-align:left; background:#070b14; border:1px solid var(--border); border-radius:10px; padding:9px 11px; max-height:170px; overflow-y:auto; font-size:12px; line-height:1.5; }
     .branch-box { margin-top:26px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:18px; padding:16px; box-shadow:var(--shadow); }
     .branch-box h3 { margin:0 0 10px; font-size:15px; color:var(--accent-2); }
     .choice-btn { width:100%; text-align:left; background:#070b14; color:var(--text); border:1.5px solid var(--border); border-radius:12px; padding:11px 13px; margin-bottom:8px; font-size:13.5px; line-height:1.48; cursor:pointer; display:block; }
@@ -457,6 +459,7 @@
   <!-- VIEW 5: READER -->
   <div id="view-reader" class="view">
     <div class="reader-container">
+      <div id="batch-result-banner" class="alert alert-ok" style="display:none;"></div>
       <div class="chapter-heading" id="reader-chapter-title"></div>
       <div class="chapter-stats" id="reader-chapter-stats"></div>
       <div class="chapter-content" id="reader-content"></div>
@@ -468,7 +471,8 @@
       <div id="reader-loading" class="loading-box">
         <div class="spinner"></div>
         <div id="reader-loading-text">AI đang múa bút viết chương tiếp theo...</div>
-        <button type="button" class="btn btn-danger btn-sm mt-12" id="btn-stop-autobatch" style="display:none;" onclick="cancelAutoBatch()">⏹️ Dừng sau chương này</button>
+        <div id="batch-progress-log" class="batch-log" style="display:none;"></div>
+        <button type="button" class="btn btn-danger btn-sm mt-12" id="btn-stop-autobatch" style="display:none;" onclick="cancelAutoBatch()">⏹️ Dừng viết sau chương này</button>
       </div>
       <div id="branch-box" class="branch-box" style="display:none;">
         <div id="reader-plan-banner" class="plan-banner" style="display:none;">
@@ -507,13 +511,21 @@
           <button type="button" class="btn btn-success btn-sm" onclick="aiAutoBranch()">⚡ AI Tự Chọn Theo Thanh %</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="regenerateCurrentChapter()">🔄 Viết Lại Chương Này</button>
         </div>
-        <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-          <span class="text-muted" style="font-size:12px;">⚡ Tự động viết liên tiếp:</span>
-          <div style="display:flex; gap:5px; flex-wrap:wrap;">
-            <button type="button" class="speed-chip" onclick="startAutoWriteBatch(2)">+2 ch</button>
-            <button type="button" class="speed-chip" onclick="startAutoWriteBatch(3)">+3 ch</button>
-            <button type="button" class="speed-chip" onclick="startAutoWriteBatch(5)">+5 ch</button>
-            <button type="button" class="speed-chip" onclick="promptAutoWriteBatch()">Tùy chọn...</button>
+
+        <!-- PROMINENT CONTINUOUS AUTO-WRITE BOX (3 / 5 / 10 / CUSTOM) -->
+        <div class="auto-batch-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+            <b style="color:#bae6fd; font-size:13.5px;">⚡ AI Tự Biến Tấu & Viết Liên Tiếp</b>
+            <span class="text-muted" style="font-size:11px;">Tự chọn nhánh theo Bảng % & Tha hóa</span>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+            <button type="button" class="btn btn-info btn-sm" onclick="startAutoWriteBatch(3)">⚡ 3 ch</button>
+            <button type="button" class="btn btn-info btn-sm" onclick="startAutoWriteBatch(5)">⚡ 5 ch</button>
+            <button type="button" class="btn btn-info btn-sm" onclick="startAutoWriteBatch(10)">⚡ 10 ch</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="promptAutoWriteBatch()">⚙️ Khác</button>
+          </div>
+          <div class="text-muted mt-8" style="font-size:11px; line-height:1.4;">
+            Mỗi chương AI tự chọn một nhánh biến tấu khác nhau. Đọc xong nếu muốn bẻ lái lại, bạn mở <b>📑 Mục lục</b> bấm <b>🌿 Rẽ nhánh</b> tại bất kỳ chương nào!
           </div>
         </div>
       </div>
@@ -1277,7 +1289,7 @@
     }
     function openLastReadStory(){ if(currentStoryId&&getCurrentStory()){ renderReader(); switchView('reader'); } else if(stories.length>0) openStory(stories[0].id); else switchView('create'); }
 
-    // ============== GEMINI API ENGINE (RAW/UNFILTERED PROMPT + ANTI-SPOIL + 10-KEY ROTATION) ==============
+    // ============== GEMINI API ENGINE ==============
     function getActiveModel(){ return settings.model==='custom'?(settings.customModel||'').trim():settings.model; }
     function getCurrentStory(){ return stories.find(s=>s.id===currentStoryId)||null; }
 
@@ -1609,11 +1621,24 @@ ${refBlock}
           if(cCnt>0) ts.plannedChapters=ts.chapters.length+cCnt;
         }
         currentStoryId=ts.id;
-        const n=ts.chapters.length+1, hint=ts.plannedChapters>0?`Đây là chương ${n}/${ts.plannedChapters}.`:'';
+        const firstNewIdx=ts.chapters.length;
+        const n=firstNewIdx+1, hint=ts.plannedChapters>0?`Đây là chương ${n}/${ts.plannedChapters}.`:'';
         await persistUserBundle(); ld.classList.remove('active'); b1.disabled=false; b2.disabled=false;
         openStory(ts.id);
         await generateNextChapter(`[${cType.toUpperCase()} — NỐI TIẾP]\nHướng đi: ${dir}\n${hint}\nGiữ đúng văn phong, từ ngữ trực diện của bản gốc!`,false);
-        if(autoAll){ const rem=cCnt>0?Math.max(0,cCnt-1):2; if(rem>0) await startAutoWriteBatch(rem); }
+        if(autoAll){
+          const rem=cCnt>0?Math.max(0,cCnt-1):2;
+          if(rem>0){
+            await startAutoWriteBatch(rem);
+            if(ts.chapters.length>firstNewIdx){
+              currentChapterIdx=firstNewIdx;
+              renderReader();
+              const brb=document.getElementById('batch-result-banner');
+              brb.innerHTML=`✅ Đã viết xong trọn <b>${ts.chapters.length-firstNewIdx} chương</b> mới! Bạn đang đọc từ chương mở đầu loạt mới.`;
+              brb.style.display='block';
+            }
+          }
+        }
       }catch(err){ eb.textContent='❌ '+err.message; eb.style.display='block'; ld.classList.remove('active'); b1.disabled=false; b2.disabled=false; }
     }
 
@@ -1627,7 +1652,12 @@ ${refBlock}
         return `<div class="story-item" onclick="openStory('${s.id}')"><div class="story-item-header"><div style="min-width:0;flex:1;"><div class="story-title">${escapeHtml(s.title)}</div><div class="story-meta">${escapeHtml(s.genre)} • <b>${s.chapters.length} chương</b> (~${w.toLocaleString('vi-VN')} chữ) • ${(s.characters||[]).length} NV</div></div><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteStory('${s.id}')">🗑️</button></div><div>${pb}${(s.tags||[]).slice(0,4).map(t=>`<span class="badge">${escapeHtml(t)}</span>`).join('')}</div><div class="text-muted" style="margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Mới nhất: ${escapeHtml(s.chapters[s.chapters.length-1]?.title||'Chưa có chương')}</div><div class="story-actions-bar"><button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="event.stopPropagation();openStory('${s.id}')">📖 Đọc & Rẽ nhánh</button><button type="button" class="btn btn-info btn-sm" onclick="openContinueForStory('${s.id}',event)">✍️ Viết tiếp</button></div></div>`;
       }).join('');
     }
-    function openStory(id){ const s=stories.find(x=>x.id===id); if(!s) return; normalizeStory(s); currentStoryId=id; currentChapterIdx=Math.max(0,s.chapters.length-1); renderReader(); switchView('reader'); }
+    function openStory(id){
+      const s=stories.find(x=>x.id===id); if(!s) return; normalizeStory(s);
+      currentStoryId=id; currentChapterIdx=Math.max(0,s.chapters.length-1);
+      document.getElementById('batch-result-banner').style.display='none';
+      renderReader(); switchView('reader');
+    }
     async function deleteStory(id){ if(!confirm('Xóa bộ truyện này?')) return; stories=stories.filter(s=>s.id!==id); if(currentStoryId===id) currentStoryId=null; await persistUserBundle(); renderLibrary(); }
 
     function choiceBadgeClass(st){ const s=(st||'').toLowerCase(); if(s.includes('nón xanh')||s.includes('drama')||s.includes('phản bội')) return 'drama'; if(s.includes('kịch tính')||s.includes('bá đạo')||s.includes('chiến')||s.includes('đả kiểm')) return 'action'; if(s.includes('tình cảm')||s.includes('lãng mạn')||s.includes('hậu cung')) return 'love'; if(s.includes('mưu')||s.includes('ẩn')) return 'smart'; if(s.includes('bẻ lái')||s.includes('twist')||s.includes('táo bạo')) return 'twist'; return ''; }
@@ -1666,7 +1696,11 @@ ${refBlock}
         document.getElementById('custom-choice-input').value='';
       } else { bb.style.display='none'; fb.style.display='block'; document.getElementById('fork-chap-num').textContent=currentChapterIdx+1; }
     }
-    function goToChapter(i){ const s=getCurrentStory(); if(!s||i<0||i>=s.chapters.length) return; currentChapterIdx=i; renderReader(); window.scrollTo(0,0); }
+    function goToChapter(i){
+      const s=getCurrentStory(); if(!s||i<0||i>=s.chapters.length) return;
+      document.getElementById('batch-result-banner').style.display='none';
+      currentChapterIdx=i; renderReader(); window.scrollTo(0,0);
+    }
     function selectChoice(i){
       const s=getCurrentStory(); if(!s) return; const c=s.chapters[currentChapterIdx]?.choices?.[i]; if(!c) return;
       const t=typeof c==='object'?`[${c.style}] ${c.text}`:String(c); selectedBranchIdx=i; selectedBranchAction=t;
@@ -1676,22 +1710,110 @@ ${refBlock}
     }
     function confirmSelectedBranch(){ if(!selectedBranchAction) return alert('Hãy bấm chọn 1 hướng ở trên trước!'); generateNextChapter(selectedBranchAction); }
     function submitCustomChoice(){ const v=document.getElementById('custom-choice-input').value.trim(); if(v) generateNextChapter(v); else if(selectedBranchAction) generateNextChapter(selectedBranchAction); else alert('Hãy chọn 1 trong 8 hướng hoặc tự nhập ý!'); }
-    function aiAutoBranch(){ const s=getCurrentStory(); if(s) generateNextChapter(`AI TỰ CHỌN theo Bảng % & Độ tha hóa:\n${formatSlidersForPrompt(s.sliders)}`); }
+    function aiAutoBranch(){ const s=getCurrentStory(); if(s){ const p=pickAutoBranchAction(s); generateNextChapter(p.actionText); } }
     function cancelAutoBatch(){ autoBatchCancelled=true; const b=document.getElementById('btn-stop-autobatch'); if(b){ b.disabled=true; b.textContent='⏳ Đang dừng sau chương này...'; } }
-    function promptAutoWriteBatch(){ const v=prompt('Số chương tự viết liên tiếp (1–20):','5'); if(v===null) return; const c=Math.max(1,Math.min(20,parseInt(v,10)||0)); if(c>0) startAutoWriteBatch(c); }
-    async function startAutoWriteBatch(cnt){
-      if(!getCurrentStory()) return; autoBatchCancelled=false;
-      const sb=document.getElementById('btn-stop-autobatch'); if(sb){ sb.style.display='inline-flex'; sb.disabled=false; sb.textContent='⏹️ Dừng sau chương này'; }
-      for(let i=1;i<=cnt;i++){ if(autoBatchCancelled) break; const ok=await generateNextChapter(`[TỰ VIẾT ${i}/${cnt}] AI tự chọn hướng hay nhất theo Bảng % & Độ tha hóa.`,false,`⚡ Đang tự viết chương ${i}/${cnt}...`); if(!ok) break; }
-      if(sb) sb.style.display='none'; autoBatchCancelled=false;
+    function promptAutoWriteBatch(){ const v=prompt('Nhập số chương muốn AI tự biến tấu & viết liên tiếp (1–20):','10'); if(v===null) return; const c=Math.max(1,Math.min(20,parseInt(v,10)||0)); if(c>0) startAutoWriteBatch(c); }
+
+    // Smart weighted picker among the 8 generated branches based on % Sliders + Female Corruption
+    function pickAutoBranchAction(story){
+      const lastChap=story.chapters[story.chapters.length-1];
+      const choices=(lastChap&&Array.isArray(lastChap.choices))?lastChap.choices:[];
+      if(!choices.length){
+        return { styleTag:'AI Tự sáng tạo', actionText:`AI TỰ CHỌN hướng phát triển bất ngờ và lôi cuốn nhất dựa theo Bảng % & Độ tha hóa:\n${formatSlidersForPrompt(story.sliders)}` };
+      }
+      const prevStyleMatch=(lastChap?.chosenAction||'').match(/^\[([^\]]+)\]/);
+      const prevStyle=prevStyleMatch?prevStyleMatch[1].toLowerCase():'';
+
+      // Extract slider preferences
+      const sls=story.sliders||[];
+      const findSl=(kw)=>sls.find(x=>(x.name||'').toLowerCase().includes(kw))?.value??40;
+      const ntrVal=Math.max(findSl('nón xanh'), findSl('phản bội'), ...(story.characters||[]).filter(isFemaleCharacter).map(c=>Number(c.corruption||0)));
+      const loveVal=findSl('tình cảm');
+      const actVal=Math.max(findSl('sát phạt'), findSl('kịch tính'), findSl('bá đạo'));
+      const smartVal=Math.max(findSl('mưu'), findSl('cẩu'));
+
+      const weights=choices.map(c=>{
+        const st=(typeof c==='object'?c.style:'').toLowerCase();
+        let w=18; // base diversity weight
+        if(st.includes('nón xanh')||st.includes('drama')||st.includes('phản bội')) w += ntrVal*0.9;
+        else if(st.includes('tình cảm')||st.includes('lãng mạn')) w += loveVal*0.65;
+        else if(st.includes('kịch tính')||st.includes('bá đạo')||st.includes('chiến')||st.includes('đả kiểm')) w += actVal*0.7;
+        else if(st.includes('mưu')||st.includes('ẩn')) w += smartVal*0.65;
+        else if(st.includes('bẻ lái')||st.includes('twist')) w += 35;
+        // Avoid repeating exact same style back-to-back
+        if(prevStyle && st && st===prevStyle) w *= 0.25;
+        return Math.max(2, w);
+      });
+
+      const totalW=weights.reduce((a,b)=>a+b,0);
+      let r=Math.random()*totalW, pickedIdx=0;
+      for(let i=0;i<weights.length;i++){ r-=weights[i]; if(r<=0){ pickedIdx=i; break; } }
+      const chosen=choices[pickedIdx];
+      const styleTag=typeof chosen==='object'?(chosen.style||`Hướng ${pickedIdx+1}`):`Hướng ${pickedIdx+1}`;
+      const textVal=typeof chosen==='object'?chosen.text:String(chosen);
+      return { styleTag, actionText:`[${styleTag}] ${textVal}` };
     }
 
-    async function generateNextChapter(chosenAction,isRegen=false,customLoad=''){
-      const s=getCurrentStory(); if(!s) return false;
-      const eb=document.getElementById('reader-error'), ld=document.getElementById('reader-loading'), bb=document.getElementById('branch-box');
-      eb.style.display='none'; bb.style.display='none'; ld.classList.add('active');
-      document.getElementById('reader-loading-text').textContent=customLoad||(isRegen?'AI đang viết lại chương này...':'AI đang múa bút viết chương tiếp theo...');
+    async function startAutoWriteBatch(cnt){
+      const story=getCurrentStory(); if(!story) return;
+      if(!getApiKeysList().length) return alert('Bạn chưa nhập API Key trong Cài đặt!');
+      const batchStartIdx=story.chapters.length;
+      autoBatchCancelled=false;
+
+      document.getElementById('batch-result-banner').style.display='none';
+      document.getElementById('reader-error').style.display='none';
+      document.getElementById('branch-box').style.display='none';
+
+      const ld=document.getElementById('reader-loading');
+      const sb=document.getElementById('btn-stop-autobatch');
+      const logBox=document.getElementById('batch-progress-log');
+      ld.classList.add('active');
+      logBox.style.display='block';
+      logBox.innerHTML=`<div style="color:var(--text-muted);">Bắt đầu chuỗi viết tự động ${cnt} chương...</div>`;
+      if(sb){ sb.style.display='inline-flex'; sb.disabled=false; sb.textContent='⏹️ Dừng viết sau chương này'; }
       ld.scrollIntoView({behavior:'smooth',block:'center'});
+
+      for(let i=1;i<=cnt;i++){
+        if(autoBatchCancelled) break;
+        const picked=pickAutoBranchAction(story);
+        const targetChapNum=story.chapters.length+1;
+        document.getElementById('reader-loading-text').textContent=`⚡ Đang viết ${i}/${cnt} (Chương ${targetChapNum} — Hướng: ${picked.styleTag})...`;
+        const ok=await generateNextChapter(picked.actionText,false,'',{silentMode:true});
+        if(!ok) break;
+        const newest=story.chapters[story.chapters.length-1];
+        logBox.innerHTML+=`<div style="color:#6ee7b7;margin-top:3px;">✓ <b>${escapeHtml(newest.title)}</b> <span style="color:#94a3b8;">(${escapeHtml(picked.styleTag)})</span></div>`;
+        logBox.scrollTop=logBox.scrollHeight;
+        if(i<cnt&&!autoBatchCancelled) await new Promise(r=>setTimeout(r,1500));
+      }
+
+      ld.classList.remove('active');
+      logBox.style.display='none';
+      if(sb) sb.style.display='none';
+      autoBatchCancelled=false;
+
+      const written=story.chapters.length-batchStartIdx;
+      if(written>0){
+        currentChapterIdx=batchStartIdx; // Mở ngay chương đầu tiên trong loạt mới để đọc không bị spoil!
+        renderReader();
+        const brb=document.getElementById('batch-result-banner');
+        brb.innerHTML=`⚡ <b>Đã viết liên tiếp ${written} chương mới</b> (Chương ${batchStartIdx+1} → Chương ${story.chapters.length})! Bạn đang đọc chương đầu tiên trong loạt mới — bấm <b>Chương sau ➡</b> để xem AI biến tấu thế nào, hoặc mở <b>📑 Mục lục</b> bấm <b>🌿 Rẽ nhánh</b> nếu muốn chỉnh lại từ bất kỳ chương nào.`;
+        brb.style.display='block';
+        window.scrollTo(0,0);
+      } else {
+        document.getElementById('branch-box').style.display='block';
+      }
+    }
+
+    async function generateNextChapter(chosenAction,isRegen=false,customLoad='',options={}){
+      const s=getCurrentStory(); if(!s) return false;
+      const silent=!!options.silentMode;
+      const eb=document.getElementById('reader-error'), ld=document.getElementById('reader-loading'), bb=document.getElementById('branch-box');
+      if(!silent){
+        document.getElementById('batch-result-banner').style.display='none';
+        eb.style.display='none'; bb.style.display='none'; ld.classList.add('active');
+        document.getElementById('reader-loading-text').textContent=customLoad||(isRegen?'AI đang viết lại chương này...':'AI đang múa bút viết chương tiếp theo...');
+        ld.scrollIntoView({behavior:'smooth',block:'center'});
+      }
       try{
         const wSl=JSON.parse(JSON.stringify(s.sliders||getDefaultSlidersForGenre(s.genre)));
         if(!isRegen) wSl.forEach(sl=>{ if(sl.trend==='up') sl.value=Math.min(100,sl.value+5); else if(sl.trend==='down') sl.value=Math.max(0,sl.value-5); });
@@ -1718,9 +1840,16 @@ ${refBlock}
         const nc={ title:res.chapterTitle||`Chương ${nextN}`, content:res.content, summary:res.summary, choices:Array.isArray(res.choices)?res.choices:[], chosenAction, characterStateSnapshot:res.characterState||pBible, charactersSnapshot:JSON.parse(JSON.stringify(uChars)), slidersSnapshot:JSON.parse(JSON.stringify(wSl)) };
         if(isRegen) s.chapters[s.chapters.length-1]=nc; else s.chapters.push(nc);
         s.sliders=wSl; s.characterState=res.characterState||s.characterState; s.characters=uChars; s.updatedAt=Date.now(); currentChapterIdx=s.chapters.length-1;
-        stories=[s,...stories.filter(x=>x.id!==s.id)]; await persistUserBundle(); renderReader(); window.scrollTo(0,0); return true;
-      }catch(err){ eb.textContent='❌ '+err.message; eb.style.display='block'; bb.style.display='block'; eb.scrollIntoView({behavior:'smooth',block:'center'}); return false; }
-      finally{ ld.classList.remove('active'); }
+        stories=[s,...stories.filter(x=>x.id!==s.id)]; await persistUserBundle();
+        if(!silent){ renderReader(); window.scrollTo(0,0); }
+        return true;
+      }catch(err){
+        eb.textContent='❌ '+err.message; eb.style.display='block';
+        if(!silent){ bb.style.display='block'; eb.scrollIntoView({behavior:'smooth',block:'center'}); }
+        return false;
+      }finally{
+        if(!silent) ld.classList.remove('active');
+      }
     }
     function regenerateCurrentChapter(){ const s=getCurrentStory(); if(s&&confirm('Viết lại chương hiện tại?')) generateNextChapter(s.chapters[currentChapterIdx].chosenAction||'Viết tiếp',true); }
     async function forkFromChapter(idx){
@@ -1916,7 +2045,7 @@ ${refBlock}
           okCount++;
         }catch(err){
           const isRate=err.isRotatable;
-          if(stEl) stEl.innerHTML=isRate?'<span style="color:#fbbf24;">⚠️ Hết rate</span>':'<span style="color:#f87171;">❌ Lỗi</span>';
+         if(stEl) stEl.innerHTML=isRate?'<span style="color:#fbbf24;">⚠️ Hết rate</span>':'<span style="color:#f87171;">❌ Lỗi</span>';
         }
       }
       if(firstOk!==-1){
