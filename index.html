@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Huyền Thư AI v3 - Viết Truyện Rẽ Nhánh</title>
+  <title>Huyền Thư AI v3.2 - Viết Truyện Rẽ Nhánh</title>
   <link rel="manifest" href="manifest.json" />
   <!-- JSZip dùng để đọc/xuất file .DOCX và .EPUB -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -310,7 +310,7 @@
 
     /* Branching Box */
     .branch-box {
-      margin-top: 26px;
+      margin-top: 24px;
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
@@ -323,7 +323,7 @@
       text-align: left;
       background: #0f172a;
       color: var(--text);
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
       border-radius: 11px;
       padding: 10px 12px;
       margin-bottom: 8px;
@@ -331,10 +331,22 @@
       line-height: 1.45;
       cursor: pointer;
       display: block;
+      transition: 0.15s;
     }
-    .choice-btn:hover, .choice-btn:active {
+    .choice-btn:hover {
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .choice-btn.selected {
       border-color: var(--accent);
-      background: rgba(245, 158, 11, 0.1);
+      background: rgba(245, 158, 11, 0.16);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+    .selected-branch-bar {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0;
     }
     .choice-tag {
       display: inline-block;
@@ -352,7 +364,7 @@
     .choice-tag.smart { background: rgba(59, 130, 246, 0.22); color: #bfdbfe; }
     .choice-tag.twist { background: rgba(245, 158, 11, 0.24); color: #fde68a; }
 
-    /* Sliders */
+    /* Sliders & Corruption Cards */
     .slider-card {
       background: #0f172a;
       border: 1px solid var(--border);
@@ -384,6 +396,21 @@
     }
     .trend-btn.up { border-color: #10b981; color: #6ee7b7; background: rgba(16,185,129,0.15); }
     .trend-btn.down { border-color: #ef4444; color: #fca5a5; background: rgba(239,68,68,0.15); }
+    .speed-chip {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .speed-chip.active {
+      border-color: var(--pink);
+      color: #fbcfe8;
+      background: rgba(236, 72, 153, 0.2);
+      font-weight: 700;
+    }
 
     /* Character Cards */
     .char-card {
@@ -488,7 +515,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 5px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .slider-pill {
       font-size: 11px;
@@ -541,12 +568,9 @@
       <button class="btn btn-primary mt-16" id="btn-auth-submit" onclick="handleAuthSubmit()">🔐 Đăng Nhập</button>
 
       <details style="margin-top:14px;">
-        <summary class="text-muted" style="cursor:pointer;">☁️ Cấu hình Đồng bộ Đám mây giữa nhiều máy (Tùy chọn)</summary>
+        <summary class="text-muted" style="cursor:pointer;">☁️ Cấu hình Đồng bộ Đám mây giữa nhiều máy</summary>
         <div style="margin-top:8px;">
           <input type="url" id="auth-cloud-url" placeholder="https://ten-du-an-default-rtdb.firebaseio.com" />
-          <div class="text-muted mt-8" style="font-size:11.5px; line-height:1.45;">
-            Dán link <b>Firebase Realtime Database</b> vào đây (hoặc dán thẳng vào biến <code>DEFAULT_CLOUD_DB_URL</code> trong code trên GitHub) để đăng nhập ở bất kỳ điện thoại/máy tính nào cũng tự động đồng bộ truyện đang viết!
-          </div>
         </div>
       </details>
     </div>
@@ -559,6 +583,7 @@
       <div class="autosave-pill" id="autosave-indicator">✓ Đã lưu tự động</div>
     </div>
     <div class="topbar-actions" id="reader-toolbar" style="display:none;">
+      <button class="btn-icon" onclick="openCorruptionModal()" title="Tốc độ tha hóa nhân vật nữ">🥀</button>
       <button class="btn-icon" onclick="openCharactersModal()" title="Dàn nhân vật & Quan hệ">👥</button>
       <button class="btn-icon" onclick="openSlidersModal()" title="Thanh % Xu hướng">🎛️</button>
       <button class="btn-icon" onclick="openStoryRefModal()" title="Tham khảo file, Độ dài & Xưng hô">📎</button>
@@ -627,9 +652,9 @@
       </select>
 
       <label>🗣️ Hệ thống Xưng hô cố định của bộ truyện (Đồng bộ toàn truyện)</label>
-      <textarea id="create-pronouns" style="min-height:72px;" oninput="saveCreateDraft()" placeholder="Tự động điền theo thể loại, bạn có thể sửa thêm (VD: Nam chính xưng ta - nàng với nữ chính; đệ tử - sư tôn...)"></textarea>
+      <textarea id="create-pronouns" style="min-height:78px;" oninput="saveCreateDraft()" placeholder="Tự động điền theo thể loại, bạn có thể sửa thêm..."></textarea>
       <div class="text-muted mt-8" style="font-size:11.5px;">
-        🔒 Luật mặc định đã khóa: <b>Không xưng mày/tao giữa nam & nữ</b>; chỉ dùng mày/tao ở bối cảnh hiện đại giữa bạn thân cùng giới hoặc kẻ thù. Cổ trang/tiên hiệp tuyệt đối chuẩn vai vế.
+        🔒 Luật mặc định đã khóa: <b>Ngôi thứ ba chỉ nhân vật nữ CHỈ dùng "nàng"</b> (cấm cô, cô ấy, cô ta, bà ta). Không xưng mày/tao giữa nam & nữ; chỉ dùng mày/tao ở hiện đại giữa bạn thân cùng giới hoặc kẻ thù cùng giới.
       </div>
 
       <label>📎 Chọn File Tham Khảo cho bộ truyện này (Tùy chọn)</label>
@@ -664,12 +689,12 @@
     <div class="card">
       <div class="card-title">📎 Kho File Tham Khảo (Văn phong & Thế giới)</div>
       <p class="text-muted" style="margin-top:0; line-height:1.5;">
-        Tải lên file truyện mẫu (<b>.TXT, .MD, .DOCX, .EPUB</b>) hoặc dán đoạn văn hay để làm tư liệu. Khi viết bất kỳ bộ truyện nào (kể cả truyện đang viết dở), bạn có thể bấm nút <b>📎</b> để chọn AI học văn phong hay cách xây dựng cốt truyện từ từng file (chỉ học & sáng tạo mới, không bê nguyên si).
+        Tải lên file truyện mẫu (<b>.TXT, .MD, .DOCX, .EPUB, .MOBI</b>) hoặc dán đoạn văn hay để làm tư liệu. Khi viết bất kỳ bộ truyện nào (kể cả truyện đang viết dở), bạn có thể bấm nút <b>📎</b> để chọn AI học văn phong hay cách xây dựng cốt truyện từ từng file (chỉ học & sáng tạo mới, không bê nguyên si).
       </p>
 
       <div class="row">
-        <button class="btn btn-primary" onclick="document.getElementById('ref-file-input').click()">📂 Tải File Từ Máy (.TXT / .DOCX / .EPUB)</button>
-        <input type="file" id="ref-file-input" accept=".txt,.md,.docx,.epub" multiple style="display:none;" onchange="handleRefFileUpload(event)" />
+        <button class="btn btn-primary" onclick="document.getElementById('ref-file-input').click()">📂 Tải File (.TXT / .DOCX / .EPUB / .MOBI)</button>
+        <input type="file" id="ref-file-input" accept=".txt,.md,.docx,.epub,.mobi,.prc" multiple style="display:none;" onchange="handleRefFileUpload(event)" />
       </div>
 
       <details style="margin-top:12px;">
@@ -690,8 +715,6 @@
   <!-- VIEW 4: READER -->
   <div id="view-reader" class="view">
     <div class="reader-container">
-      <div id="reader-error" class="alert alert-err" style="display:none;"></div>
-
       <div class="chapter-heading" id="reader-chapter-title"></div>
       <div class="chapter-stats" id="reader-chapter-stats"></div>
       <div class="chapter-content" id="reader-content"></div>
@@ -701,6 +724,9 @@
         <button class="btn btn-secondary" id="btn-prev-chap" onclick="goToChapter(currentChapterIdx - 1)">⬅ Chương trước</button>
         <button class="btn btn-secondary" id="btn-next-chap" onclick="goToChapter(currentChapterIdx + 1)">Chương sau ➡</button>
       </div>
+
+      <!-- Error placed right near branching/loading so it's ALWAYS visible -->
+      <div id="reader-error" class="alert alert-err mt-16" style="display:none;"></div>
 
       <!-- Loading while generating next chapter -->
       <div id="reader-loading" class="loading-box">
@@ -712,22 +738,34 @@
       <div id="branch-box" class="branch-box" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
           <h3 style="margin:0;">🌿 8 Hướng Rẽ Nhánh Chương Tiếp Theo</h3>
-          <div style="display:flex; gap:5px;">
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="openCorruptionModal()">🥀 Tha hóa NV nữ</button>
             <button class="btn btn-secondary btn-sm" onclick="openStoryRefModal()">📎 Tham khảo</button>
             <button class="btn btn-secondary btn-sm" onclick="openSlidersModal()">🎛️ Chỉnh %</button>
           </div>
         </div>
 
-        <!-- Quick display of active % sliders & active refs -->
+        <!-- Quick display strips -->
         <div id="reader-sliders-strip" class="slider-summary-strip" onclick="openSlidersModal()"></div>
+        <div id="reader-corruption-strip" class="slider-summary-strip" onclick="openCorruptionModal()"></div>
         <div id="reader-refs-strip" class="slider-summary-strip" onclick="openStoryRefModal()"></div>
 
+        <p class="text-muted" style="margin:0 0 8px;">Bấm chọn 1 hướng bên dưới, sau đó bấm nút xác nhận để viết tiếp:</p>
         <div id="choices-container"></div>
 
-        <label style="margin-top:10px;">Hoặc tự nhập hướng đi / bẻ lái cốt truyện theo ý bạn:</label>
+        <!-- Confirm Selected Direction Bar -->
+        <div id="selected-branch-bar" class="selected-branch-bar" style="display:none;">
+          <div style="font-size:13px; line-height:1.45; margin-bottom:8px;">
+            <b style="color:var(--accent);">✓ Hướng đã chọn:</b>
+            <span id="selected-branch-preview"></span>
+          </div>
+          <button class="btn btn-primary" onclick="confirmSelectedBranch()">✍️ Viết Tiếp Chương Sau Theo Hướng Này</button>
+        </div>
+
+        <label style="margin-top:12px;">Hoặc tự nhập hướng đi / bẻ lái cốt truyện theo ý bạn:</label>
         <div class="row">
           <input type="text" id="custom-choice-input" placeholder="VD: Đột nhiên một vị nữ ma đầu xuất hiện..." />
-          <button class="btn btn-primary" style="flex:0 0 auto; width:auto;" onclick="submitCustomChoice()">Gửi</button>
+          <button class="btn btn-primary" style="flex:0 0 auto; width:auto;" onclick="submitCustomChoice()">✍️ Viết Tiếp</button>
         </div>
 
         <div class="row mt-12">
@@ -741,7 +779,7 @@
         <h3>⏳ Đang đọc lại Chương <span id="fork-chap-num"></span></h3>
         <p class="text-muted" style="margin:0 0 10px;">
           Bạn muốn <b>rẽ nhánh cốt truyện từ ngay cuối chương này</b> thành một bộ truyện mới không?
-          (Bản gốc giữ nguyên, bộ mới sẽ khôi phục đúng trí nhớ & dàn nhân vật của chương này).
+          (Bản gốc giữ nguyên, bộ mới sẽ khôi phục đúng trí nhớ, độ tha hóa & dàn nhân vật của chương này).
         </p>
         <button class="btn btn-primary" onclick="forkFromChapter(currentChapterIdx)">🌿 Tạo File Truyện Rẽ Nhánh Mới Từ Đây</button>
       </div>
@@ -783,9 +821,9 @@
         <option value="gemini-3.6-flash">gemini-3.6-flash (Nhanh, ổn định)</option>
         <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhẹ, tốc độ cao)</option>
         <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Văn phong sâu, logic cực mạnh)</option>
-        <option value="gemini-4-carbon">gemini-4-carbon (Thế hệ Gemini 4)</option>
         <option value="gemini-4-hydrogen">gemini-4-hydrogen (Thế hệ Gemini 4)</option>
-        <option value="gemini-2.5-flash">gemini-2.5-flash (Bản dự phòng phổ biến)</option>
+        <option value="gemini-4-carbon">gemini-4-carbon (Thế hệ Gemini 4)</option>
+        <option value="gemini-4-neon">gemini-4-neon (Thế hệ Gemini 4 nhanh)</option>
         <option value="custom">✏️ Tự nhập mã Model khác...</option>
       </select>
 
@@ -794,8 +832,8 @@
         <input type="text" id="set-custom-model" placeholder="VD: gemini-3.1-pro..." />
       </div>
 
-      <label>Độ sáng tạo / Bay bổng (Temperature: <span id="temp-val">0.95</span>)</label>
-      <input type="range" id="set-temp" min="0.4" max="1.3" step="0.05" value="0.95" style="width:100%;" oninput="document.getElementById('temp-val').textContent=this.value" />
+      <label>Độ sáng tạo / Bay bổng (chỉ áp dụng cho Gemini 3.1/cũ: <span id="temp-val">0.95</span>)</label>
+      <input type="range" id="set-temp" min="0.4" max="1.0" step="0.05" value="0.95" style="width:100%;" oninput="document.getElementById('temp-val').textContent=this.value" />
 
       <div id="settings-msg" class="alert mt-12" style="display:none;"></div>
 
@@ -835,6 +873,43 @@
     </button>
   </div>
 
+  <!-- MODAL: CORRUPTION SPEED PER FEMALE CHARACTER -->
+  <div class="modal-backdrop" id="modal-corruption" onclick="closeModalOnBackdrop(event, 'modal-corruption')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🥀 Thanh Tốc Độ Tha Hóa Nhân Vật Nữ</h3>
+        <button class="btn-icon" onclick="closeModal('modal-corruption')">✕</button>
+      </div>
+      <p class="text-muted" style="margin-top:0; line-height:1.45;">
+        % càng cao càng dễ gặp tình huống dẫn đến <b>nón xanh</b>:<br/>
+        • <b>10% – 30%</b>: Vẫn ở mức OK (chỉ hơi lộ hàng / bị đụng chạm nhẹ).<br/>
+        • <b>31% – 55%</b>: Lung lay, mập mờ &nbsp;• <b>56% – 80%</b>: Nguy cơ nón xanh cao &nbsp;• <b>81% – 100%</b>: Nón xanh rõ rệt.
+      </p>
+
+      <div class="slider-card" style="border-color: rgba(236,72,153,0.4);">
+        <div class="slider-top" style="margin-bottom:6px;">
+          <span style="color:#fbcfe8;">⚡ Đặt tốc độ chung cho tất cả NV nữ:</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="speed-chip" onclick="setAllCorruptionSpeed(0)">━ Dừng (0%)</button>
+          <button class="speed-chip" onclick="setAllCorruptionSpeed(3)">↗ Chậm (+3%/ch)</button>
+          <button class="speed-chip" onclick="setAllCorruptionSpeed(5)">↗ Vừa (+5%/ch)</button>
+          <button class="speed-chip" onclick="setAllCorruptionSpeed(10)">↗ Nhanh (+10%/ch)</button>
+          <button class="speed-chip" onclick="setAllCorruptionSpeed(15)">🔥 Cực nhanh (+15%/ch)</button>
+        </div>
+      </div>
+
+      <div id="corruption-female-list"></div>
+
+      <details style="margin-top:10px;">
+        <summary class="btn btn-secondary btn-sm" style="width:100%;">+ Đánh dấu thêm nhân vật nữ từ Dàn Nhân Vật</summary>
+        <div id="corruption-other-chars" style="margin-top:8px;"></div>
+      </details>
+
+      <button class="btn btn-primary mt-12" onclick="closeModal('modal-corruption'); renderReaderCorruptionStrip();">✓ Xong & Áp Dụng</button>
+    </div>
+  </div>
+
   <!-- MODAL 1: CHAPTERS & FORK ANY CHAPTER -->
   <div class="modal-backdrop" id="modal-chapters" onclick="closeModalOnBackdrop(event, 'modal-chapters')">
     <div class="modal">
@@ -853,17 +928,26 @@
         <h3>👥 Dàn Nhân Vật & Mối Quan Hệ</h3>
         <button class="btn btn-secondary btn-sm" onclick="openAddCharForm()">+ Thêm NV</button>
       </div>
-      <p class="text-muted" style="margin-top:0;">Cập nhật tự động theo chương đang đọc. Có thể sửa xưng hô/hảo cảm của từng nhân vật để ảnh hưởng chương tiếp theo.</p>
+      <p class="text-muted" style="margin-top:0;">Cập nhật tự động theo chương đang đọc. Có thể sửa giới tính, xưng hô, hảo cảm hoặc độ tha hóa.</p>
 
       <div id="char-edit-form" class="card" style="display:none; background:#0f172a; margin-bottom:12px;">
         <div class="card-title" id="char-form-title" style="font-size:14px;">Thêm / Sửa Nhân Vật</div>
         <input type="hidden" id="cf-index" value="-1" />
         <div class="grid-2">
           <div><label style="margin-top:4px;">Tên nhân vật</label><input type="text" id="cf-name" placeholder="Tên..." /></div>
-          <div><label style="margin-top:4px;">Vai trò</label><input type="text" id="cf-role" placeholder="VD: Nữ chính / Sư tôn..." /></div>
+          <div>
+            <label style="margin-top:4px;">Giới tính</label>
+            <select id="cf-gender">
+              <option value="Nữ">Nữ</option>
+              <option value="Nam">Nam</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
         </div>
-        <label>Cảnh giới / Thân phận</label>
-        <input type="text" id="cf-realm" placeholder="VD: Kim Đan Kỳ / Tổng tài..." />
+        <div class="grid-2">
+          <div><label>Vai trò</label><input type="text" id="cf-role" placeholder="VD: Nữ chính / Sư tôn..." /></div>
+          <div><label>Cảnh giới / Thân phận</label><input type="text" id="cf-realm" placeholder="VD: Kim Đan Kỳ..." /></div>
+        </div>
         <label>Xưng hô cố định với Nhân vật chính</label>
         <input type="text" id="cf-pronouns" placeholder="VD: Nàng xưng thiếp/ta - gọi MC là huynh/chàng..." />
         <label>Tính cách</label>
@@ -872,6 +956,8 @@
         <input type="text" id="cf-rel" placeholder="VD: Vợ chưa cưới nhưng đang rạn nứt..." />
         <label>Độ hảo cảm (-100 Thù hận ⟷ +100 Si mê): <b id="cf-aff-val" style="color:var(--accent);">0</b></label>
         <input type="range" id="cf-aff" min="-100" max="100" value="0" style="width:100%;" oninput="document.getElementById('cf-aff-val').textContent=this.value" />
+        <label>Độ tha hóa (0% ⟷ 100%, dùng cho nhân vật nữ): <b id="cf-cor-val" style="color:var(--pink);">0%</b></label>
+        <input type="range" id="cf-cor" min="0" max="100" value="0" style="width:100%; accent-color:var(--pink);" oninput="document.getElementById('cf-cor-val').textContent=this.value+'%'" />
         <label>Ghi chú / Quan hệ với nhân vật khác</label>
         <textarea id="cf-notes" style="min-height:60px;" placeholder="VD: Đang lén lút gặp mặt phản diện..."></textarea>
         <div class="row mt-12">
@@ -903,7 +989,7 @@
     </div>
   </div>
 
-  <!-- MODAL 4: STORY REFERENCES + PRONOUNS + LENGTH (EVEN FOR IN-PROGRESS STORIES!) -->
+  <!-- MODAL 4: STORY REFERENCES + PRONOUNS + LENGTH -->
   <div class="modal-backdrop" id="modal-story-refs" onclick="closeModalOnBackdrop(event, 'modal-story-refs')">
     <div class="modal">
       <div class="modal-header">
@@ -989,12 +1075,11 @@
 
   <script>
     // =========================================================================
-    // CẤU HÌNH ĐỒNG BỘ ĐÁM MÂY MẶC ĐỊNH (Dán link Firebase Realtime DB của bạn vào đây nếu muốn tự động sync trên MỌI máy mà không cần dán lại)
-    // Ví dụ: const DEFAULT_CLOUD_DB_URL = "https://huyenthu-ai-default-rtdb.asia-southeast1.firebasedatabase.app";
-    const DEFAULT_CLOUD_DB_URL = "https://truyencuatoi-a7a8a-default-rtdb.asia-southeast1.firebasedatabase.app/";
+    // ĐÃ GẮN SẴN LINK FIREBASE REALTIME DATABASE CỦA BẠN
+    const DEFAULT_CLOUD_DB_URL = "https://truyencuatoi-a7a8a-default-rtdb.asia-southeast1.firebasedatabase.app";
     // =========================================================================
 
-    // ============== 1. PURE JS SHA-256 (CONSISTENT ACROSS ALL DEVICES) ==============
+    // ============== 1. PURE JS SHA-256 ==============
     function sha256(ascii) {
       function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
       const maxWord = Math.pow(2, 32);
@@ -1096,12 +1181,11 @@
       }
     };
 
-    // Global App State
     let authMode = 'login';
-    let currentUser = null; // username string
-    let localUsers = {};    // { username: { passHash, createdAt } }
+    let currentUser = null;
+    let localUsers = {};
     let stories = [];
-    let refLibrary = [];    // [{ id, name, content, wordCount, addedAt }]
+    let refLibrary = [];
     let settings = {
       apiKey: '',
       model: 'gemini-3.8-flash',
@@ -1113,8 +1197,10 @@
     };
     let currentStoryId = null;
     let currentChapterIdx = 0;
+    let selectedBranchIdx = null;
+    let selectedBranchAction = '';
     let createSliders = [];
-    let createSelectedRefs = {}; // { refId: 'style' | 'plot' | 'both' }
+    let createSelectedRefs = {};
     let autosaveTimer = null;
     let cloudSyncTimer = null;
 
@@ -1136,14 +1222,8 @@
     async function persistUserBundle() {
       if (!currentUser) return;
       const key = 'user_data_' + currentUser;
-      const payload = {
-        stories,
-        refLibrary,
-        settings,
-        updatedAt: Date.now()
-      };
+      const payload = { stories, refLibrary, settings, updatedAt: Date.now() };
       await DB.set(key, payload);
-      // Mirror to localStorage for extra resilience
       try {
         localStorage.setItem('ht_u_' + currentUser + '_settings', JSON.stringify(settings));
         localStorage.setItem('ht_u_' + currentUser + '_stories', JSON.stringify(stories));
@@ -1164,13 +1244,7 @@
       if (!url || !currentUser) return false;
       try {
         const passHash = localUsers[currentUser]?.passHash || '';
-        const payload = {
-          passHash,
-          stories,
-          refLibrary,
-          settings,
-          updatedAt: Date.now()
-        };
+        const payload = { passHash, stories, refLibrary, settings, updatedAt: Date.now() };
         const resp = await fetch(`${url}/huyenthu_users/${encodeURIComponent(currentUser)}.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -1190,7 +1264,7 @@
       if (!url) return null;
       const resp = await fetch(`${url}/huyenthu_users/${encodeURIComponent(username)}.json`);
       if (!resp.ok) throw new Error(`Không kết nối được Cloud (HTTP ${resp.status})`);
-      return await resp.json(); // null if doesn't exist yet
+      return await resp.json();
     }
 
     function mergeStoriesById(localArr, cloudArr) {
@@ -1200,7 +1274,6 @@
         const ls = map.get(cs.id);
         if (!ls) map.set(cs.id, cs);
         else {
-          // Keep the version with more chapters or newer timestamp
           const cChaps = (cs.chapters || []).length;
           const lChaps = (ls.chapters || []).length;
           if (cChaps > lChaps || (cChaps === lChaps && (cs.updatedAt || 0) > (ls.updatedAt || 0))) {
@@ -1218,12 +1291,12 @@
       return Array.from(map.values());
     }
 
-    // ============== 3. AUTHENTICATION (LOGIN / SIGN UP / DEFAULT ADMIN) ==============
+    // ============== 3. AUTHENTICATION ==============
     async function ensureDefaultAdmin() {
       localUsers = (await DB.get('users_index')) || JSON.parse(localStorage.getItem('ht_users_index') || '{}');
       if (!localUsers['admin']) {
         localUsers['admin'] = {
-          passHash: sha256(atob('RGFuOTYyNA==')), // Default admin account
+          passHash: sha256(atob('RGFuOTYyNA==')),
           createdAt: Date.now()
         };
         await DB.set('users_index', localUsers);
@@ -1253,16 +1326,9 @@
       const pass2 = document.getElementById('auth-password2').value;
       const cloudUrlInput = document.getElementById('auth-cloud-url').value.trim();
 
-      if (cloudUrlInput) {
-        localStorage.setItem(LS_CLOUD_URL, cloudUrlInput.replace(/\/+$/, ''));
-      }
-
-      if (!/^[a-z0-9_]{3,24}$/.test(usernameRaw)) {
-        return showAuthMsg('Tên đăng nhập phải từ 3–24 ký tự (chỉ gồm chữ cái, số hoặc dấu _).', 'alert-err');
-      }
-      if (pass.length < 4) {
-        return showAuthMsg('Mật khẩu phải có ít nhất 4 ký tự.', 'alert-err');
-      }
+      if (cloudUrlInput) localStorage.setItem(LS_CLOUD_URL, cloudUrlInput.replace(/\/+$/, ''));
+      if (!/^[a-z0-9_]{3,24}$/.test(usernameRaw)) return showAuthMsg('Tên đăng nhập phải từ 3–24 ký tự (chữ cái, số hoặc _).', 'alert-err');
+      if (pass.length < 4) return showAuthMsg('Mật khẩu phải có ít nhất 4 ký tự.', 'alert-err');
 
       const passHash = sha256(pass);
       const btn = document.getElementById('btn-auth-submit');
@@ -1273,29 +1339,18 @@
         const cloudUrl = getCloudUrl();
 
         if (authMode === 'signup') {
-          if (pass !== pass2) {
-            btn.disabled = false;
-            return showAuthMsg('Mật khẩu nhập lại không khớp!', 'alert-err');
-          }
-          if (localUsers[usernameRaw]) {
-            btn.disabled = false;
-            return showAuthMsg('Tên đăng nhập này đã tồn tại trên máy!', 'alert-err');
-          }
+          if (pass !== pass2) { btn.disabled = false; return showAuthMsg('Mật khẩu nhập lại không khớp!', 'alert-err'); }
+          if (localUsers[usernameRaw]) { btn.disabled = false; return showAuthMsg('Tên đăng nhập này đã tồn tại trên máy!', 'alert-err'); }
           if (cloudUrl) {
             showAuthMsg('☁️ Đang kiểm tra tài khoản trên Đám mây...', 'alert-warn');
             const existingCloud = await fetchUserFromCloud(usernameRaw);
-            if (existingCloud) {
-              btn.disabled = false;
-              return showAuthMsg('Tên đăng nhập này đã có người dùng trên Đám mây!', 'alert-err');
-            }
+            if (existingCloud) { btn.disabled = false; return showAuthMsg('Tên đăng nhập này đã có người dùng trên Đám mây!', 'alert-err'); }
           }
           localUsers[usernameRaw] = { passHash, createdAt: Date.now() };
           await DB.set('users_index', localUsers);
           try { localStorage.setItem('ht_users_index', JSON.stringify(localUsers)); } catch (e) {}
-
           await completeLogin(usernameRaw, null, true);
         } else {
-          // LOGIN
           let cloudData = null;
           if (cloudUrl) {
             showAuthMsg('☁️ Đang kết nối Đám mây để kiểm tra & đồng bộ...', 'alert-warn');
@@ -1303,20 +1358,13 @@
           }
 
           if (cloudData && cloudData.passHash) {
-            if (cloudData.passHash !== passHash) {
-              btn.disabled = false;
-              return showAuthMsg('❌ Sai mật khẩu! Vui lòng kiểm tra lại.', 'alert-err');
-            }
-            // Cache user locally so offline login works next time too
+            if (cloudData.passHash !== passHash) { btn.disabled = false; return showAuthMsg('❌ Sai mật khẩu!', 'alert-err'); }
             localUsers[usernameRaw] = { passHash, createdAt: Date.now() };
             await DB.set('users_index', localUsers);
             try { localStorage.setItem('ht_users_index', JSON.stringify(localUsers)); } catch (e) {}
             await completeLogin(usernameRaw, cloudData, false);
           } else if (localUsers[usernameRaw]) {
-            if (localUsers[usernameRaw].passHash !== passHash) {
-              btn.disabled = false;
-              return showAuthMsg('❌ Sai mật khẩu! Vui lòng kiểm tra lại.', 'alert-err');
-            }
+            if (localUsers[usernameRaw].passHash !== passHash) { btn.disabled = false; return showAuthMsg('❌ Sai mật khẩu!', 'alert-err'); }
             await completeLogin(usernameRaw, cloudData, true);
           } else {
             btn.disabled = false;
@@ -1336,20 +1384,16 @@
       if (remember) localStorage.setItem(LS_SESSION, username);
       else localStorage.removeItem(LS_SESSION);
 
-      // Load local data for this user
       let localBundle = await DB.get('user_data_' + username);
       let localStories = localBundle?.stories || JSON.parse(localStorage.getItem('ht_u_' + username + '_stories') || '[]');
       let localRefs = localBundle?.refLibrary || [];
       let localSettings = localBundle?.settings || JSON.parse(localStorage.getItem('ht_u_' + username + '_settings') || 'null');
 
-      // AUTO-MIGRATE v1/v2 EXISTING STORIES INTO 'admin' SO ZERO DATA IS LOST!
       if (username === 'admin') {
         const legacyIdbStories = await DB.get('stories');
         const legacyLsStories = JSON.parse(localStorage.getItem(LS_LEGACY_STORIES) || '[]');
         const legacyStories = Array.isArray(legacyIdbStories) && legacyIdbStories.length ? legacyIdbStories : legacyLsStories;
-        if (legacyStories.length > 0) {
-          localStories = mergeStoriesById(localStories, legacyStories);
-        }
+        if (legacyStories.length > 0) localStories = mergeStoriesById(localStories, legacyStories);
         if (!localSettings || !localSettings.apiKey) {
           const legacyIdbSet = await DB.get('settings');
           const legacyLsSet = JSON.parse(localStorage.getItem(LS_LEGACY_SETTINGS) || '{}');
@@ -1357,7 +1401,6 @@
         }
       }
 
-      // Merge with Cloud Data if available
       if (cloudData) {
         stories = mergeStoriesById(localStories, cloudData.stories || []);
         refLibrary = mergeRefsById(localRefs, cloudData.refLibrary || []);
@@ -1369,13 +1412,10 @@
         settings = Object.assign({}, settings, localSettings || {});
       }
 
-      // Upgrade any old story objects to v3 structure
       stories.forEach(normalizeStory);
-
       await persistUserBundle();
       if (shouldPushAfter && getCloudUrl()) await pushToCloud(false);
 
-      // Show main app
       document.getElementById('auth-screen').classList.add('hidden');
       hydrateAppUIAfterLogin();
     }
@@ -1383,6 +1423,10 @@
     function normalizeStory(s) {
       if (!Array.isArray(s.sliders)) s.sliders = getDefaultSlidersForGenre(s.genre || 'Tiên Hiệp');
       if (!Array.isArray(s.characters)) s.characters = [];
+      s.characters.forEach(c => {
+        if (c.corruption === undefined) c.corruption = 0;
+        if (c.corruptionSpeed === undefined) c.corruptionSpeed = 0;
+      });
       if (!s.pronounRules) s.pronounRules = getDefaultPronounsForGenre(s.genre || 'Tiên Hiệp');
       if (!s.refLinks || typeof s.refLinks !== 'object') s.refLinks = {};
     }
@@ -1390,10 +1434,7 @@
     function logoutAccount() {
       if (!confirm('Bạn muốn đăng xuất khỏi tài khoản hiện tại?')) return;
       localStorage.removeItem(LS_SESSION);
-      currentUser = null;
-      currentStoryId = null;
-      stories = [];
-      refLibrary = [];
+      currentUser = null; currentStoryId = null; stories = []; refLibrary = [];
       document.getElementById('auth-password').value = '';
       document.getElementById('auth-msg').style.display = 'none';
       document.getElementById('auth-screen').classList.remove('hidden');
@@ -1439,8 +1480,7 @@
         await persistUserBundle();
         const ok = await pushToCloud(true);
         if (ok) {
-          renderLibrary();
-          renderRefLibrary();
+          renderLibrary(); renderRefLibrary();
           showCloudMsg(`✅ Đồng bộ thành công! Hiện có ${stories.length} bộ truyện và ${refLibrary.length} file tham khảo.`, 'alert-ok');
         }
       } catch (err) {
@@ -1452,26 +1492,58 @@
     function showCloudMsg(msg, cls) {
       const box = document.getElementById('cloud-sync-msg');
       if (!box) return;
-      box.className = 'alert mt-8 ' + cls;
-      box.textContent = msg;
-      box.style.display = 'block';
+      box.className = 'alert mt-8 ' + cls; box.textContent = msg; box.style.display = 'block';
     }
-
     function updateQuickSyncBtn() {
       const btn = document.getElementById('btn-quick-sync');
       if (btn) btn.style.display = getCloudUrl() ? 'inline-flex' : 'none';
     }
 
-    // ============== 4. PRONOUN RULES & SLIDERS PRESETS ==============
+    // ============== 4. PRONOUNS, SLIDERS & FEMALE CORRUPTION SYSTEM ==============
+    function isFemaleCharacter(c) {
+      if (!c) return false;
+      const g = (c.gender || '').trim().toLowerCase();
+      if (g === 'nữ' || g === 'nu' || g === 'female') return true;
+      if (g === 'nam' || g === 'male') return false;
+      const combined = `${c.role || ''} ${c.pronouns || ''} ${c.relationshipToMC || ''} ${c.notes || ''}`.toLowerCase();
+      if (/\b(nam chính|nhân vật chính|mc|thiếu gia|hoàng tử|sư huynh|sư đệ|lão tổ|bố|cha)\b/i.test(c.role || '')) return false;
+      return /(nữ|nàng|thiếp|tiểu thư|công chúa|hoàng hậu|phi tần|mẫu|tỷ|muội|vợ|nương tử|phu nhân|thê tử|đạo lữ|mỹ nhân|thánh nữ|ma nữ|sư tỷ|sư muội|hoa khôi|bạn gái|hôn thê|tình nhân|chị|em gái|cô dâu)/i.test(combined);
+    }
+
+    function getCorruptionStage(pct) {
+      const p = Number(pct) || 0;
+      if (p < 10) return { label: 'Trong sáng / Giữ mình', color: '#38bdf8', desc: 'Tâm tính kiên định, cảnh giác cao, chưa có dấu hiệu lung lay.' };
+      if (p <= 30) return { label: 'Mức nhẹ (Vẫn OK)', color: '#10b981', desc: 'Vẫn ở mức an toàn; chỉ dễ gặp tình huống vô tình như hơi hớ hênh lộ hàng hay bị đụng chạm nhẹ.' };
+      if (p <= 55) return { label: 'Lung lay / Mập mờ', color: '#f59e0b', desc: 'Tâm lý bắt đầu dao động, không từ chối triệt để sự tiếp cận, dễ bị nắm thóp hoặc ám muội.' };
+      if (p <= 80) return { label: 'Sa ngã / Nguy cơ nón xanh cao', color: '#f97316', desc: 'Dễ khuất phục hoặc lén lút giấu giếm nhân vật chính, rất dễ xảy ra tình huống dẫn thẳng tới nón xanh.' };
+      return { label: 'Tha hóa sâu / Nón xanh rõ rệt', color: '#ef4444', desc: 'Sa đọa hoặc phản bội rõ rệt, tạo drama nón xanh cực mạnh.' };
+    }
+
+    function formatCorruptionForPrompt(chars) {
+      const females = (chars || []).filter(isFemaleCharacter);
+      if (!females.length) return 'Chưa có thiết lập tha hóa riêng cho nhân vật nữ.';
+      return females.map(c => {
+        const pct = Math.min(100, Math.max(0, Number(c.corruption ?? 0)));
+        const spd = Number(c.corruptionSpeed ?? 0);
+        const st = getCorruptionStage(pct);
+        let rule = '';
+        if (pct < 10) rule = 'Giữ nàng hoàn toàn trong sáng, giữ khoảng cách với người khác.';
+        else if (pct <= 30) rule = 'Mức nhẹ (10%–30% - Vẫn OK): Nàng vẫn giữ mình và chưa phản bội; CHỈ tạo tình huống nhẹ nhàng ngoài ý muốn như hơi hớ hênh lộ hàng, y phục xộc xệch hoặc bị kẻ khác vô tình/cố ý đụng chạm nhẹ khiến nàng giật mình/ngượng ngùng chứ chưa đi quá giới hạn.';
+        else if (pct <= 55) rule = 'Mức trung bình (31%–55%): Nàng bắt đầu dao động tâm lý, nửa đẩy nửa đưa hoặc miễn cưỡng chấp nhận tiếp xúc mập mờ, có bí mật giấu nhân vật chính.';
+        else if (pct <= 80) rule = 'Mức cao (56%–80%): Nguy cơ nón xanh rất cao! Nàng dễ bị uy hiếp/cám dỗ, lén lút qua lại hoặc rơi vào bẫy tình dẫn tới nón xanh.';
+        else rule = 'Mức cực cao (81%–100%): Tha hóa sâu sắc, nón xanh thực sự diễn ra rõ rệt với tâm lý phức tạp.';
+        return `- ${c.name} (${c.role || 'Nhân vật nữ'}): Độ tha hóa ${pct}% [${st.label}] (Tốc độ: ${spd >= 0 ? '+' + spd : spd}%/chương). → ${rule}`;
+      }).join('\n');
+    }
+
     function getDefaultPronounsForGenre(genre) {
       if (genre.includes('Đô Thị') || genre.includes('Ngôn Tình Hiện Đại') || genre.includes('Mạt Thế')) {
-        return 'Bối cảnh hiện đại: Nam - Nữ xưng anh/em hoặc tôi/cô/anh tùy mức độ thân mật (TUYỆT ĐỐI KHÔNG xưng mày/tao giữa nam và nữ). Bạn thân cùng giới hoặc kẻ thù cùng giới mới được dùng mày/tao. Cấp dưới gọi cấp trên là tổng tài/sếp/thiếu gia.';
+        return 'Ở NGÔI THỨ BA (người kể chuyện), mọi nhân vật nữ CHỈ DÙNG "nàng" (hoặc tên riêng), TUYỆT ĐỐI CẤM DÙNG "cô, cô ấy, cô ta, bà ta". Trong đối thoại trực tiếp (bối cảnh hiện đại): Nam - Nữ xưng anh/em hoặc tôi/em tùy quan hệ (CẤM xưng mày/tao giữa nam và nữ). Bạn thân cùng giới hoặc kẻ thù cùng giới mới được dùng mày/tao.';
       }
       if (genre.includes('Cổ Trang') || genre.includes('Ngôn Tình Cổ Đại')) {
-        return 'Bối cảnh cổ đại: Nam nữ xưng ta/nàng, bổn vương/nàng, công tử/cô nương, huynh/muội hoặc phu quân/nương tử. Bề dưới xưng nô tỳ/thuộc hạ/thảo dân. Kẻ thù xưng ta/ngươi. TUYỆT ĐỐI KHÔNG dùng mày/tao hay từ ngữ hiện đại.';
+        return 'Ở NGÔI THỨ BA, mọi nhân vật nữ CHỈ DÙNG "nàng" (hoặc tên/danh xưng), TUYỆT ĐỐI CẤM DÙNG "cô, cô ấy, cô ta, bà ta". Trong đối thoại: Nam nữ xưng ta/nàng, bổn vương/nàng, công tử/tiểu thư, huynh/muội hoặc phu quân/nương tử. Bề dưới xưng nô tỳ/thuộc hạ/thảo dân. Kẻ thù xưng ta/ngươi. TUYỆT ĐỐI KHÔNG dùng mày/tao.';
       }
-      // Tiên Hiệp / Huyền Huyễn
-      return 'Bối cảnh Tu tiên / Huyền huyễn: Đồng bối xưng tại hạ/đạo hữu, ta/nàng, huynh/muội. Tiền bối/Cường giả xưng bổn tọa/lão phu - gọi hậu bối là tiểu hữu/tiểu tử. Đệ tử xưng đệ tử - gọi sư tôn/trưởng lão. Kẻ địch xưng ta/ngươi. TUYỆT ĐỐI KHÔNG dùng mày/tao.';
+      return 'Ở NGÔI THỨ BA, mọi nhân vật nữ CHỈ DÙNG "nàng" (hoặc tên/danh xưng), TUYỆT ĐỐI CẤM DÙNG "cô, cô ấy, cô ta, bà ta". Trong đối thoại Tu tiên/Huyền huyễn: Đồng bối xưng tại hạ/đạo hữu, ta/nàng, huynh/muội. Tiền bối/Cường giả xưng bổn tọa/lão phu - gọi hậu bối là tiểu hữu/tiểu tử. Đệ tử xưng đệ tử - gọi sư tôn/trưởng lão. Kẻ địch xưng ta/ngươi. TUYỆT ĐỐI KHÔNG dùng mày/tao.';
     }
 
     function getDefaultSlidersForGenre(genre) {
@@ -1505,10 +1577,7 @@
 
     function renderSlidersUI(containerId, sliderArr, mode) {
       const container = document.getElementById(containerId);
-      if (!sliderArr || !sliderArr.length) {
-        container.innerHTML = '<p class="text-muted">Chưa có thanh % nào.</p>';
-        return;
-      }
+      if (!sliderArr || !sliderArr.length) { container.innerHTML = '<p class="text-muted">Chưa có thanh % nào.</p>'; return; }
       container.innerHTML = sliderArr.map((sl, idx) => `
         <div class="slider-card">
           <div class="slider-top">
@@ -1520,8 +1589,7 @@
             </div>
           </div>
           <div class="slider-controls">
-            <input type="range" min="0" max="100" step="5" value="${sl.value}"
-              oninput="updateSliderValue('${mode}', ${idx}, this.value)" />
+            <input type="range" min="0" max="100" step="5" value="${sl.value}" oninput="updateSliderValue('${mode}', ${idx}, this.value)" />
           </div>
         </div>
       `).join('');
@@ -1529,53 +1597,42 @@
 
     function getTargetSliders(mode) {
       if (mode === 'create') return createSliders;
-      const story = getCurrentStory();
-      if (!story) return [];
+      const story = getCurrentStory(); if (!story) return [];
       if (!Array.isArray(story.sliders)) story.sliders = getDefaultSlidersForGenre(story.genre);
       return story.sliders;
     }
     function updateSliderValue(mode, idx, val) {
-      const arr = getTargetSliders(mode);
-      if (!arr[idx]) return;
+      const arr = getTargetSliders(mode); if (!arr[idx]) return;
       arr[idx].value = Number(val);
-      const lbl = document.getElementById(`slval-${mode}-${idx}`);
-      if (lbl) lbl.textContent = val + '%';
-      if (mode === 'create') saveCreateDraft();
-      else { persistUserBundle(); renderReaderSlidersStrip(); }
+      const lbl = document.getElementById(`slval-${mode}-${idx}`); if (lbl) lbl.textContent = val + '%';
+      if (mode === 'create') saveCreateDraft(); else { persistUserBundle(); renderReaderSlidersStrip(); }
     }
     function toggleSliderTrend(mode, idx) {
-      const arr = getTargetSliders(mode);
-      if (!arr[idx]) return;
+      const arr = getTargetSliders(mode); if (!arr[idx]) return;
       arr[idx].trend = nextTrend(arr[idx].trend);
       if (mode === 'create') { renderSlidersUI('create-sliders-container', createSliders, 'create'); saveCreateDraft(); }
       else { renderSlidersUI('reader-sliders-editor', arr, 'reader'); renderReaderSlidersStrip(); persistUserBundle(); }
     }
     function removeSlider(mode, idx) {
-      const arr = getTargetSliders(mode);
-      arr.splice(idx, 1);
+      const arr = getTargetSliders(mode); arr.splice(idx, 1);
       if (mode === 'create') { renderSlidersUI('create-sliders-container', createSliders, 'create'); saveCreateDraft(); }
       else { renderSlidersUI('reader-sliders-editor', arr, 'reader'); renderReaderSlidersStrip(); persistUserBundle(); }
     }
     function addCustomSlider(mode) {
       const inp = document.getElementById(mode === 'create' ? 'create-new-slider-name' : 'reader-new-slider-name');
-      const name = inp.value.trim();
-      if (!name) return;
-      const arr = getTargetSliders(mode);
-      arr.push({ name, value: 50, trend: 'stable' });
-      inp.value = '';
+      const name = inp.value.trim(); if (!name) return;
+      getTargetSliders(mode).push({ name, value: 50, trend: 'stable' }); inp.value = '';
       if (mode === 'create') { renderSlidersUI('create-sliders-container', createSliders, 'create'); saveCreateDraft(); }
-      else { renderSlidersUI('reader-sliders-editor', arr, 'reader'); renderReaderSlidersStrip(); persistUserBundle(); }
+      else { renderSlidersUI('reader-sliders-editor', getTargetSliders(mode), 'reader'); renderReaderSlidersStrip(); persistUserBundle(); }
     }
     function formatSlidersForPrompt(sliders) {
       if (!sliders || !sliders.length) return 'Không có ràng buộc % cụ thể.';
       return sliders.map(sl => {
         const t = sl.trend === 'up' ? ' (Đang TĂNG DẦN — đẩy rõ rệt hơn chương trước!)'
-                : sl.trend === 'down' ? ' (Đang GIẢM DẦN — làm yếu tố này nhạt/rạn nứt dần!)'
-                : ' (Duy trì ổn định)';
+                : sl.trend === 'down' ? ' (Đang GIẢM DẦN — làm yếu tố này nhạt/rạn nứt dần!)' : ' (Duy trì ổn định)';
         return `- ${sl.name}: ${sl.value}%${t}`;
       }).join('\n');
     }
-
     function onCreateGenreChange() {
       const genre = document.getElementById('create-genre').value;
       createSliders = getDefaultSlidersForGenre(genre);
@@ -1583,21 +1640,121 @@
       document.getElementById('create-pronouns').value = getDefaultPronounsForGenre(genre);
     }
 
-    // ============== 5. REFERENCE FILES SYSTEM (TXT, MD, DOCX, EPUB) ==============
+    // ============== 5. REFERENCE FILES SYSTEM (TXT, MD, DOCX, EPUB, MOBI) ==============
+    async function extractTextFromMobi(file) {
+      const buf = await file.arrayBuffer();
+      if (buf.byteLength < 80) throw new Error('File .mobi quá nhỏ hoặc bị lỗi.');
+      const view = new DataView(buf);
+      const bytes = new Uint8Array(buf);
+
+      const numRecords = view.getUint16(76, false);
+      if (numRecords < 2 || 78 + numRecords * 8 > buf.byteLength) throw new Error('Cấu trúc PalmDB của file .mobi không hợp lệ.');
+
+      const offsets = [];
+      for (let i = 0; i < numRecords; i++) offsets.push(view.getUint32(78 + i * 8, false));
+      offsets.push(buf.byteLength);
+
+      const r0Start = offsets[0], r0End = offsets[1];
+      if (r0End - r0Start < 16) throw new Error('Header PalmDOC không hợp lệ.');
+
+      const compression = view.getUint16(r0Start, false);
+      const recordCount = view.getUint16(r0Start + 8, false);
+      const encryption = view.getUint16(r0Start + 12, false);
+
+      if (encryption !== 0) throw new Error('File .mobi có khóa bản quyền (DRM), không thể đọc.');
+      if (compression !== 1 && compression !== 2) throw new Error('File .mobi dùng chuẩn nén nâng cao (HUFF/CDIC) chưa hỗ trợ, hãy dùng bản .epub hoặc .txt.');
+
+      let encoding = 'utf-8', extraFlags = 0;
+      const isMobi = r0End - r0Start >= 32
+        && bytes[r0Start + 16] === 0x4D && bytes[r0Start + 17] === 0x4F
+        && bytes[r0Start + 18] === 0x42 && bytes[r0Start + 19] === 0x49;
+
+      if (isMobi) {
+        const mobiHeaderLen = view.getUint32(r0Start + 20, false);
+        const textEncoding = view.getUint32(r0Start + 28, false);
+        if (textEncoding === 1252) encoding = 'windows-1252';
+        if (mobiHeaderLen >= 228 && r0Start + 244 <= r0End) extraFlags = view.getUint32(r0Start + 240, false);
+      }
+
+      const maxRec = Math.min(recordCount, numRecords - 1);
+      const decodedChunks = [];
+      let totalBytes = 0;
+
+      for (let i = 1; i <= maxRec; i++) {
+        const start = offsets[i];
+        let end = offsets[i + 1];
+        if (start >= end || end > buf.byteLength) continue;
+
+        if (extraFlags > 0) {
+          for (let bit = 15; bit >= 1; bit--) {
+            if (extraFlags & (1 << bit)) {
+              let p = end, val = 0, shift = 0;
+              while (p > start) {
+                const b = bytes[--p];
+                val |= (b & 0x7F) << shift;
+                shift += 7;
+                if (b & 0x80) break;
+              }
+              if (val > 0 && end - val >= start) end -= val;
+            }
+          }
+          if (extraFlags & 1) {
+            if (end > start) {
+              const mb = (bytes[end - 1] & 0x03) + 1;
+              if (end - mb >= start) end -= mb;
+            }
+          }
+        }
+
+        const recSlice = bytes.subarray(start, end);
+        let outRec;
+        if (compression === 1) {
+          outRec = recSlice;
+        } else {
+          const out = [];
+          let j = 0;
+          while (j < recSlice.length) {
+            const b = recSlice[j++];
+            if (b === 0x00 || (b >= 0x09 && b <= 0x7F)) out.push(b);
+            else if (b >= 0x01 && b <= 0x08) { for (let k = 0; k < b && j < recSlice.length; k++) out.push(recSlice[j++]); }
+            else if (b >= 0x80 && b <= 0xBF) {
+              if (j >= recSlice.length) break;
+              const b2 = recSlice[j++], code = (b << 8) | b2, dist = (code >> 3) & 0x7FF, len = (code & 0x07) + 3;
+              if (dist > 0 && dist <= out.length) { for (let k = 0; k < len; k++) out.push(out[out.length - dist]); }
+            } else out.push(0x20, b ^ 0x80);
+          }
+          outRec = new Uint8Array(out);
+        }
+        decodedChunks.push(outRec);
+        totalBytes += outRec.length;
+        if (totalBytes >= 450000) break;
+      }
+
+      const allBytes = new Uint8Array(totalBytes);
+      let off = 0;
+      for (const chunk of decodedChunks) { allBytes.set(chunk, off); off += chunk.length; }
+
+      const rawHtml = new TextDecoder(encoding, { fatal: false }).decode(allBytes);
+      const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+      doc.querySelectorAll('script, style').forEach(el => el.remove());
+      doc.querySelectorAll('p, div, h1, h2, h3, h4, h5, h6, br, li, blockquote').forEach(el => el.insertAdjacentText('afterend', '\n'));
+      return (doc.body?.textContent || rawHtml.replace(/<[^>]+>/g, ' '))
+        .replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
     async function extractTextFromFile(file) {
       const ext = (file.name.split('.').pop() || '').toLowerCase();
-      if (ext === 'txt' || ext === 'md') {
-        return await file.text();
-      }
+      if (ext === 'txt' || ext === 'md') return await file.text();
+      if (ext === 'mobi' || ext === 'prc') return await extractTextFromMobi(file);
+
       if (ext === 'docx') {
         if (typeof JSZip === 'undefined') throw new Error('Cần mạng để tải JSZip đọc file .docx!');
         const zip = await JSZip.loadAsync(file);
         const xmlFile = zip.file('word/document.xml');
         if (!xmlFile) throw new Error('File .docx không hợp lệ.');
-        const xmlStr = await xmlFile.async('string');
-        const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
-        const paras = Array.from(doc.getElementsByTagName('w:p'));
-        return paras.map(p => Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent).join('')).filter(Boolean).join('\n\n');
+        const doc = new DOMParser().parseFromString(await xmlFile.async('string'), 'application/xml');
+        return Array.from(doc.getElementsByTagName('w:p'))
+          .map(p => Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent).join('')).filter(Boolean).join('\n\n');
       }
       if (ext === 'epub') {
         if (typeof JSZip === 'undefined') throw new Error('Cần mạng để tải JSZip đọc file .epub!');
@@ -1605,75 +1762,48 @@
         const htmlFiles = Object.keys(zip.files).filter(k => /\.(xhtml|html|htm)$/i.test(k) && !zip.files[k].dir).sort();
         const parts = [];
         for (const path of htmlFiles) {
-          const str = await zip.file(path).async('string');
-          const doc = new DOMParser().parseFromString(str, 'text/html');
+          const doc = new DOMParser().parseFromString(await zip.file(path).async('string'), 'text/html');
           doc.querySelectorAll('script, style').forEach(el => el.remove());
           const text = (doc.body?.textContent || '').replace(/\s+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
           if (text.length > 40) parts.push(text);
+          if (parts.join('\n\n').length >= 120000) break;
         }
         return parts.join('\n\n');
       }
-      throw new Error('Định dạng chưa hỗ trợ. Hãy chọn .txt, .md, .docx hoặc .epub!');
+      throw new Error('Định dạng chưa hỗ trợ. Hãy chọn .txt, .md, .docx, .epub hoặc .mobi!');
     }
 
     async function handleRefFileUpload(e) {
-      const files = Array.from(e.target.files || []);
-      const msgBox = document.getElementById('ref-upload-msg');
+      const files = Array.from(e.target.files || []), msgBox = document.getElementById('ref-upload-msg');
       if (!files.length) return;
-      msgBox.className = 'alert alert-warn mt-12';
-      msgBox.textContent = '⏳ Đang trích xuất nội dung file...';
-      msgBox.style.display = 'block';
+      msgBox.className = 'alert alert-warn mt-12'; msgBox.textContent = '⏳ Đang trích xuất nội dung file...'; msgBox.style.display = 'block';
 
-      let added = 0;
-      const errors = [];
+      let added = 0; const errors = [];
       for (const file of files) {
         try {
           const rawText = (await extractTextFromFile(file)).trim();
           if (!rawText) throw new Error('File trống');
-          // Store up to 120,000 chars (~25,000 Vietnamese words) per ref to keep sync fast
           const trimmed = rawText.length > 120000 ? rawText.slice(0, 120000) : rawText;
           refLibrary.unshift({
             id: 'ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            name: file.name,
-            content: trimmed,
-            wordCount: countWords(trimmed),
-            addedAt: Date.now()
+            name: file.name, content: trimmed, wordCount: countWords(trimmed), addedAt: Date.now()
           });
           added++;
-        } catch (err) {
-          errors.push(`${file.name}: ${err.message}`);
-        }
+        } catch (err) { errors.push(`${file.name}: ${err.message}`); }
       }
       e.target.value = '';
-      await persistUserBundle();
-      renderRefLibrary();
-      renderCreateRefsPicker();
-
-      if (errors.length) {
-        msgBox.className = 'alert alert-err mt-12';
-        msgBox.textContent = `Đã thêm ${added} file. Lỗi: ${errors.join('; ')}`;
-      } else {
-        msgBox.className = 'alert alert-ok mt-12';
-        msgBox.textContent = `✅ Đã thêm thành công ${added} file vào Kho Tham Khảo!`;
-      }
+      await persistUserBundle(); renderRefLibrary(); renderCreateRefsPicker();
+      if (errors.length) { msgBox.className = 'alert alert-err mt-12'; msgBox.textContent = `Đã thêm ${added} file. Lỗi: ${errors.join('; ')}`; }
+      else { msgBox.className = 'alert alert-ok mt-12'; msgBox.textContent = `✅ Đã thêm thành công ${added} file vào Kho Tham Khảo!`; }
     }
 
     async function addManualReference() {
       const name = document.getElementById('ref-manual-name').value.trim();
       const content = document.getElementById('ref-manual-content').value.trim();
       if (!name || !content) return alert('Hãy nhập cả tên tài liệu và nội dung tham khảo!');
-      refLibrary.unshift({
-        id: 'ref_' + Date.now(),
-        name,
-        content: content.slice(0, 120000),
-        wordCount: countWords(content),
-        addedAt: Date.now()
-      });
-      document.getElementById('ref-manual-name').value = '';
-      document.getElementById('ref-manual-content').value = '';
-      await persistUserBundle();
-      renderRefLibrary();
-      renderCreateRefsPicker();
+      refLibrary.unshift({ id: 'ref_' + Date.now(), name, content: content.slice(0, 120000), wordCount: countWords(content), addedAt: Date.now() });
+      document.getElementById('ref-manual-name').value = ''; document.getElementById('ref-manual-content').value = '';
+      await persistUserBundle(); renderRefLibrary(); renderCreateRefsPicker();
       alert('✅ Đã lưu vào Kho Tham Khảo!');
     }
 
@@ -1682,39 +1812,29 @@
       refLibrary = refLibrary.filter(r => r.id !== refId);
       stories.forEach(s => { if (s.refLinks && s.refLinks[refId]) delete s.refLinks[refId]; });
       delete createSelectedRefs[refId];
-      await persistUserBundle();
-      renderRefLibrary();
-      renderCreateRefsPicker();
+      await persistUserBundle(); renderRefLibrary(); renderCreateRefsPicker();
     }
 
     function renderRefLibrary() {
       const container = document.getElementById('ref-library-list');
       if (!refLibrary.length) {
-        container.innerHTML = `<div class="card" style="text-align:center;"><p class="text-muted">Kho tham khảo đang trống. Hãy tải lên file .TXT, .DOCX hoặc .EPUB mẫu!</p></div>`;
+        container.innerHTML = `<div class="card" style="text-align:center;"><p class="text-muted">Kho tham khảo đang trống. Hãy tải lên file .TXT, .DOCX, .EPUB hoặc .MOBI mẫu!</p></div>`;
         return;
       }
       container.innerHTML = refLibrary.map(r => `
         <div class="card">
           <div class="story-item-header">
-            <div>
-              <div class="story-title" style="font-size:15px;">📄 ${escapeHtml(r.name)}</div>
-              <div class="story-meta">Khoảng <b>${r.wordCount.toLocaleString('vi-VN')} chữ</b></div>
-            </div>
+            <div><div class="story-title" style="font-size:15px;">📄 ${escapeHtml(r.name)}</div><div class="story-meta">Khoảng <b>${r.wordCount.toLocaleString('vi-VN')} chữ</b></div></div>
             <button class="btn btn-danger btn-sm" onclick="deleteReference('${r.id}')">🗑️</button>
           </div>
-          <div class="text-muted" style="display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">
-            ${escapeHtml(r.content.slice(0, 320))}...
-          </div>
+          <div class="text-muted" style="display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(r.content.slice(0, 320))}...</div>
         </div>
       `).join('');
     }
 
     function renderRefsPicker(containerId, activeLinksMap, onChangeFnName) {
       const container = document.getElementById(containerId);
-      if (!refLibrary.length) {
-        container.innerHTML = `<p class="text-muted" style="margin:4px 0;">Chưa có file tham khảo nào. Vào tab <b>📎 Tham khảo</b> ở thanh dưới để thêm file nhé!</p>`;
-        return;
-      }
+      if (!refLibrary.length) { container.innerHTML = `<p class="text-muted" style="margin:4px 0;">Chưa có file tham khảo nào. Vào tab <b>📎 Tham khảo</b> ở thanh dưới để thêm file nhé!</p>`; return; }
       container.innerHTML = refLibrary.map(r => {
         const mode = (activeLinksMap && activeLinksMap[r.id]) || 'none';
         return `
@@ -1733,54 +1853,34 @@
       }).join('');
     }
 
-    function renderCreateRefsPicker() {
-      renderRefsPicker('create-refs-picker', createSelectedRefs, 'setCreateRefMode');
-    }
-    function setCreateRefMode(refId, mode) {
-      if (mode === 'none') delete createSelectedRefs[refId];
-      else createSelectedRefs[refId] = mode;
-    }
-
+    function renderCreateRefsPicker() { renderRefsPicker('create-refs-picker', createSelectedRefs, 'setCreateRefMode'); }
+    function setCreateRefMode(refId, mode) { if (mode === 'none') delete createSelectedRefs[refId]; else createSelectedRefs[refId] = mode; }
     function setStoryRefMode(refId, mode) {
-      const story = getCurrentStory();
-      if (!story) return;
+      const story = getCurrentStory(); if (!story) return;
       if (!story.refLinks) story.refLinks = {};
-      if (mode === 'none') delete story.refLinks[refId];
-      else story.refLinks[refId] = mode;
-      persistUserBundle();
-      renderReaderRefsStrip();
+      if (mode === 'none') delete story.refLinks[refId]; else story.refLinks[refId] = mode;
+      persistUserBundle(); renderReaderRefsStrip();
     }
 
     function sampleReferenceText(text, maxChars = 14000) {
       if (!text || text.length <= maxChars) return text;
-      const head = text.slice(0, 5000);
-      const midStart = Math.floor(text.length / 2) - 2250;
-      const mid = text.slice(midStart, midStart + 4500);
-      const tail = text.slice(-4500);
-      return `${head}\n\n[... lược bớt đoạn giữa ...]\n\n${mid}\n\n[... lược bớt đoạn sau ...]\n\n${tail}`;
+      const head = text.slice(0, 5000), midStart = Math.floor(text.length / 2) - 2250;
+      return `${head}\n\n[... lược bớt đoạn giữa ...]\n\n${text.slice(midStart, midStart + 4500)}\n\n[... lược bớt đoạn sau ...]\n\n${text.slice(-4500)}`;
     }
 
     function buildReferencesPromptBlock(refLinks) {
       if (!refLinks || typeof refLinks !== 'object') return '';
       const entries = Object.entries(refLinks).filter(([id, mode]) => mode && mode !== 'none');
       if (!entries.length) return '';
-
       const blocks = [];
       for (const [id, mode] of entries) {
-        const ref = refLibrary.find(r => r.id === id);
-        if (!ref) continue;
-        const focus = mode === 'style'
-          ? 'CHỈ THAM KHẢO VĂN PHONG (nhịp câu, giọng điệu, cách miêu tả, cách dùng từ và tạo không khí)'
-          : mode === 'plot'
-          ? 'CHỈ THAM KHẢO CÁCH XÂY DỰNG CỐT TRUYỆN & THẾ GIỚI (hệ thống sức mạnh, bố cục tình tiết, cách tạo cao trào và mâu thuẫn)'
-          : 'THAM KHẢO CẢ VĂN PHONG LẪN CÁCH XÂY DỰNG CỐT TRUYỆN & THẾ GIỚI';
-
+        const ref = refLibrary.find(r => r.id === id); if (!ref) continue;
+        const focus = mode === 'style' ? 'CHỈ THAM KHẢO VĂN PHONG' : mode === 'plot' ? 'CHỈ THAM KHẢO CỐT TRUYỆN & THẾ GIỚI' : 'THAM KHẢO CẢ VĂN PHONG LẪN CỐT TRUYỆN & THẾ GIỚI';
         blocks.push(`--- TÀI LIỆU THAM KHẢO: "${ref.name}" [${focus}] ---\n${sampleReferenceText(ref.content, 12000)}`);
       }
       if (!blocks.length) return '';
-
-      return `\n[TÀI LIỆU THAM KHẢO SÁNG TẠO — ĐỌC KỸ LUẬT BÊN DƯỚI]:
-⚠️ NGUYÊN TẮC THÉP: Các tài liệu sau CHỈ dùng để học hỏi nghệ thuật viết (văn phong, cấu trúc thế giới, cách dựng cao trào). TUYỆT ĐỐI KHÔNG sao chép nguyên văn câu chữ, KHÔNG bê nguyên si tên nhân vật hay cốt truyện gốc — phải sáng tạo hoàn toàn mới cho bộ truyện hiện tại!\n\n${blocks.join('\n\n')}\n`;
+      return `\n[TÀI LIỆU THAM KHẢO SÁNG TẠO]:
+⚠️ CHỈ học hỏi nghệ thuật viết (văn phong, cấu trúc thế giới, cách dựng cao trào). TUYỆT ĐỐI KHÔNG sao chép nguyên văn hay bê nguyên si cốt truyện gốc!\n\n${blocks.join('\n\n')}\n`;
     }
 
     // ============== 6. INIT APP ==============
@@ -1788,14 +1888,10 @@
       await ensureDefaultAdmin();
       const savedCloud = getCloudUrl();
       document.getElementById('auth-cloud-url').value = savedCloud;
-
       const rememberedUser = localStorage.getItem(LS_SESSION);
       if (rememberedUser && localUsers[rememberedUser]) {
-        // Auto-login remembered user
         let cloudData = null;
-        if (savedCloud) {
-          try { cloudData = await fetchUserFromCloud(rememberedUser); } catch (e) {}
-        }
+        if (savedCloud) { try { cloudData = await fetchUserFromCloud(rememberedUser); } catch (e) {} }
         await completeLogin(rememberedUser, cloudData, false);
       } else {
         document.getElementById('auth-screen').classList.remove('hidden');
@@ -1808,25 +1904,17 @@
       document.getElementById('set-apikey').value = settings.apiKey || '';
       document.getElementById('set-model').value = settings.model || 'gemini-3.8-flash';
       document.getElementById('set-custom-model').value = settings.customModel || '';
-      document.getElementById('set-temp').value = settings.temperature ?? 0.95;
-      document.getElementById('temp-val').textContent = settings.temperature ?? 0.95;
-      onModelSelectChange();
-      applyReaderAppearance();
-      updateQuickSyncBtn();
+      document.getElementById('set-temp').value = Math.min(1.0, settings.temperature ?? 0.95);
+      document.getElementById('temp-val').textContent = Math.min(1.0, settings.temperature ?? 0.95);
+      onModelSelectChange(); applyReaderAppearance(); updateQuickSyncBtn();
 
-      // Init tag chips listeners once
       if (!window._chipsBound) {
         window._chipsBound = true;
         document.querySelectorAll('#tag-chips .chip').forEach(chip => {
           chip.addEventListener('click', () => { chip.classList.toggle('selected'); saveCreateDraft(); });
         });
       }
-
-      loadCreateDraft();
-      renderLibrary();
-      renderRefLibrary();
-      renderCreateRefsPicker();
-      checkApiKeyBanner();
+      loadCreateDraft(); renderLibrary(); renderRefLibrary(); renderCreateRefsPicker(); checkApiKeyBanner();
       switchView('library');
     }
 
@@ -1854,9 +1942,7 @@
           if (draft.length) document.getElementById('create-length').value = draft.length;
           document.getElementById('create-pronouns').value = draft.pronouns || getDefaultPronounsForGenre(genreEl.value);
           document.getElementById('create-plot').value = draft.plot || '';
-          document.querySelectorAll('#tag-chips .chip').forEach(c => {
-            c.classList.toggle('selected', (draft.tags || []).includes(c.dataset.tag));
-          });
+          document.querySelectorAll('#tag-chips .chip').forEach(c => c.classList.toggle('selected', (draft.tags || []).includes(c.dataset.tag)));
           createSliders = Array.isArray(draft.sliders) && draft.sliders.length ? draft.sliders : getDefaultSlidersForGenre(genreEl.value);
         } else {
           createSliders = getDefaultSlidersForGenre(genreEl.value);
@@ -1903,26 +1989,18 @@
     }
 
     function openLastReadStory() {
-      if (currentStoryId && getCurrentStory()) {
-        renderReader();
-        switchView('reader');
-      } else if (stories.length > 0) {
-        openStory(stories[0].id);
-      } else {
-        switchView('create');
-      }
+      if (currentStoryId && getCurrentStory()) { renderReader(); switchView('reader'); }
+      else if (stories.length > 0) openStory(stories[0].id);
+      else switchView('create');
     }
 
-    // ============== 8. GEMINI API ENGINE (2000-3000 WORDS + STRICT PRONOUNS + REFS) ==============
-    function getActiveModel() {
-      return settings.model === 'custom' ? (settings.customModel || '').trim() : settings.model;
-    }
-    function getCurrentStory() {
-      return stories.find(s => s.id === currentStoryId) || null;
-    }
+    // ============== 8. GEMINI API ENGINE (THINKING-SAFE + ROBUST JSON) ==============
+    function getActiveModel() { return settings.model === 'custom' ? (settings.customModel || '').trim() : settings.model; }
+    function getCurrentStory() { return stories.find(s => s.id === currentStoryId) || null; }
 
-    function buildSystemPrompt(genre, tags, lengthDesc, sliders, pronounRules, refLinks) {
+    function buildSystemPrompt(genre, tags, lengthDesc, sliders, pronounRules, refLinks, charsForCorruption) {
       const refBlock = buildReferencesPromptBlock(refLinks);
+      const corruptionBlock = formatCorruptionForPrompt(charsForCorruption);
       return `Bạn là bậc thầy sáng tác tiểu thuyết mạng Trung Quốc (webnovel) chuyển ngữ sang tiếng Việt cực kỳ xuất sắc.
 THỂ LOẠI CHÍNH: ${genre}
 LƯU PHÁI / YẾU TỐ: ${tags.length ? tags.join(', ') : 'Tự do, kịch tính'}
@@ -1930,25 +2008,37 @@ LƯU PHÁI / YẾU TỐ: ${tags.length ? tags.join(', ') : 'Tự do, kịch tín
 [HỆ THỐNG XƯNG HÔ BẮT BUỘC — ĐỒNG BỘ XUYÊN SUỐT TOÀN BỘ TRUYỆN]:
 ${pronounRules || getDefaultPronounsForGenre(genre)}
 ⚠️ LUẬT THÉP VỀ XƯNG HÔ (VI PHẠM LÀ LỖI NGHIÊM TRỌNG):
-1. ĐỒNG BỘ 100%: Một khi hai nhân vật đã xác lập cách xưng hô (ví dụ: ta-nàng, tại hạ-cô nương, anh-em, tôi-cô, đệ tử-sư tôn...), PHẢI GIỮ ĐỒNG NHẤT xuyên suốt toàn bộ các chương, tuyệt đối không tự ý đổi xưng hô giữa chừng trừ khi có biến cố quan hệ rõ ràng được miêu tả.
-2. CẤM TUYỆT ĐỐI XƯNG "MÀY - TAO" GIỮA NAM VÀ NỮ trong mọi hoàn cảnh, mọi thể loại.
-3. CHỈ ĐƯỢC DÙNG "MÀY - TAO" khi ĐỒNG THỜI thỏa mãn: bối cảnh là HIỆN ĐẠI / ĐÔ THỊ VÀ là cuộc nói chuyện giữa bạn thân cùng giới hoặc kẻ thù đối đầu gay gắt cùng giới.
-4. Với CỔ TRANG, TIÊN HIỆP, HUYỀN HUYỄN, DỊ GIỚI: TUYỆT ĐỐI KHÔNG dùng "mày - tao" cho bất kỳ ai; luôn phân định xưng hô chuẩn vai vế, bối phận và quan hệ (ta-ngươi, tại hạ-đạo hữu, bổn tọa-tiểu tử, sư tôn-đệ tử, phu quân-nương tử, công tử-tiểu thư...).
+1. ĐẠI TỪ NGÔI THỨ BA CHO NHÂN VẬT NỮ (BẮT BUỘC TUYỆT ĐỐI): Trong toàn bộ phần lời kể, miêu tả ở ngôi thứ ba (kể cả trong nội dung chương, tóm tắt hay 8 lựa chọn rẽ nhánh), CHỈ ĐƯỢC DÙNG từ "nàng" (hoặc tên riêng / chức danh) để chỉ mọi nhân vật nữ. TUYỆT ĐỐI CẤM DÙNG các từ "cô", "cô ấy", "cô ta", "bà ta" ở ngôi thứ ba (áp dụng cho MỌI thể loại, kể cả đô thị / ngôn tình hiện đại!).
+2. ĐỒNG BỘ 100%: Một khi hai nhân vật đã xác lập cách xưng hô trong đối thoại (ví dụ: ta-nàng, tại hạ-cô nương, anh-em, tôi-em, đệ tử-sư tôn...), PHẢI GIỮ ĐỒNG NHẤT xuyên suốt toàn bộ các chương.
+3. CẤM TUYỆT ĐỐI XƯNG "MÀY - TAO" GIỮA NAM VÀ NỮ trong mọi hoàn cảnh, mọi thể loại.
+4. CHỈ ĐƯỢC DÙNG "MÀY - TAO" khi ĐỒNG THỜI thỏa mãn: bối cảnh là HIỆN ĐẠI / ĐÔ THỊ VÀ là cuộc nói chuyện giữa bạn thân cùng giới hoặc kẻ thù đối đầu gay gắt cùng giới.
+5. Với CỔ TRANG, TIÊN HIỆP, HUYỀN HUYỄN, DỊ GIỚI: TUYỆT ĐỐI KHÔNG dùng "mày - tao" cho bất kỳ ai.
 
-[BẢNG % ĐỊNH HƯỚNG CỐT TRUYỆN HIỆN TẠI — BẮT BUỘC PHẢN ÁNH VÀO MẠCH TRUYỆN]:
+[BẢNG % ĐỊNH HƯỚNG CỐT TRUYỆN HIỆN TẠI]:
 ${formatSlidersForPrompt(sliders)}
+
+[THANH % THA HÓA TỪNG NHÂN VẬT NỮ — BẮT BUỘC PHẢN ÁNH VÀO DIỄN BIẾN]:
+${corruptionBlock}
 ${refBlock}
 [YÊU CẦU ĐỘ DÀI & KỸ THUẬT VIẾT TỐI ƯU 2000–3000 CHỮ]:
 1. Độ dài mục tiêu của trường "content": ${lengthDesc}.
-2. ĐỂ VIẾT ĐẠT CHUẨN 2000–3000 CHỮ MÀ CỰC KỲ CUỐN HÚT (không tóm tắt lướt, không bôi chữ sáo rỗng), hãy triển khai mỗi chương thành 3–4 phân cảnh liền mạch:
-   - Phân cảnh 1: Mở cảnh giàu không khí, miêu tả bối cảnh, ánh sáng, thần thái và dòng suy nghĩ nội tâm.
-   - Phân cảnh 2: Tương tác nhân vật với nhiều lượt đối thoại tự nhiên, sắc sảo, có ẩn ý, ngôn ngữ cơ thể và đấu tâm lý.
-   - Phân cảnh 3: Đẩy cao trào (chiến đấu chi tiết từng chiêu thức/uy áp HOẶC drama tình cảm/đấu trí căng thẳng).
-   - Phân cảnh 4: Dư âm, phản ứng của các nhân vật xung quanh và nút thắt gây tò mò cuối chương (cliffhanger).
-3. Văn phong tiếng Việt thật mượt mà, giàu cảm xúc, dễ đọc (chuẩn truyện dịch chất lượng cao, TUYỆT ĐỐI không viết kiểu convert cứng nhắc). Chia đoạn rõ ràng bằng \\n\\n.
-4. Cập nhật đầy đủ danh sách "characters" (dàn nhân vật đã xuất hiện tính đến chương này, bao gồm trường "pronouns" ghi rõ cách xưng hô cố định giữa nhân vật đó với nhân vật chính!).
+2. Triển khai mỗi chương thành 3–4 phân cảnh liền mạch (Mở cảnh giàu không khí → Đối thoại tự nhiên sắc sảo & đấu tâm lý → Cao trào hành động/drama chi tiết → Phản ứng & nút thắt cuối chương) để đạt trọn vẹn 2000–3000 chữ cực kỳ cuốn hút, không tóm tắt lướt.
+3. Văn phong tiếng Việt mượt mà, giàu cảm xúc, dễ đọc. Chia đoạn rõ ràng bằng \\n\\n.
+4. Cập nhật đầy đủ danh sách "characters" (ghi rõ gender: "Nữ"/"Nam"/"Khác", trường "pronouns" và mức "corruption" từ 0-100).
 5. Đề xuất ĐÚNG 8 LỰA CHỌN RẼ NHÁNH ("choices") đa dạng phong cách cho chương tiếp theo:
    1. Bình thường / Ổn định | 2. Kịch tính / Chiến đấu | 3. Mưu trí / Ẩn nhẫn | 4. Tình cảm / Lãng mạn | 5. Nón xanh / Drama tình ái / Phản bội | 6. Bá đạo / Đả kiểm | 7. Hài hước / Khác người | 8. Bẻ lái táo bạo / Twist.`;
+    }
+
+    function extractRobustJson(rawText) {
+      let s = String(rawText || '').trim();
+      s = s.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+      try { return JSON.parse(s); } catch (_) {}
+      const firstBrace = s.indexOf('{');
+      const lastBrace = s.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        return JSON.parse(s.slice(firstBrace, lastBrace + 1));
+      }
+      throw new Error('JSON không hợp lệ');
     }
 
     async function callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema = true }) {
@@ -1958,12 +2048,16 @@ ${refBlock}
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
 
+      // Gemini 3.5+ and Gemini 4 deprecate temperature; only send temperature on older/3.1 models
+      const isNewerModel = /^gemini-(3\.[5-9]|4)/i.test(model);
+      const genConfig = { maxOutputTokens: 65536 };
+      if (!isNewerModel) {
+        genConfig.temperature = Math.min(1.0, Math.max(0.2, Number(settings.temperature) || 0.95));
+      }
+
       const body = {
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: Number(settings.temperature) || 0.95,
-          maxOutputTokens: 16384
-        },
+        generationConfig: genConfig,
         safetySettings: [
           { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
           { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
@@ -1981,36 +2075,33 @@ ${refBlock}
           properties: {
             storyTitle: { type: 'STRING', description: 'Tên bộ truyện' },
             chapterTitle: { type: 'STRING', description: 'Tiêu đề chương, VD: Chương 1: Tên Chương' },
-            content: { type: 'STRING', description: 'Nội dung chương truyện thật chi tiết, đầy đủ 3-4 phân cảnh đạt mục tiêu 2000-3000 chữ tiếng Việt, các đoạn cách nhau bằng \\n\\n' },
+            content: { type: 'STRING', description: 'Nội dung chương truyện chi tiết 2000-3000 chữ tiếng Việt; ngôi thứ ba chỉ nhân vật nữ CHỈ dùng "nàng" (cấm cô/cô ấy/cô ta/bà ta)' },
             summary: { type: 'STRING', description: 'Tóm tắt 3-5 câu các sự kiện chính chương này' },
             characterState: { type: 'STRING', description: 'Hồ sơ thế giới & trạng thái cốt truyện hiện tại' },
             characters: {
               type: 'ARRAY',
-              description: 'Danh sách đầy đủ dàn nhân vật tính đến hiện tại',
               items: {
                 type: 'OBJECT',
                 properties: {
                   name: { type: 'STRING' },
+                  gender: { type: 'STRING', description: 'Nữ, Nam, hoặc Khác' },
                   role: { type: 'STRING' },
                   realmOrStatus: { type: 'STRING' },
-                  pronouns: { type: 'STRING', description: 'Cách xưng hô cố định giữa nhân vật này và nhân vật chính' },
+                  pronouns: { type: 'STRING' },
                   personality: { type: 'STRING' },
                   relationshipToMC: { type: 'STRING' },
-                  affection: { type: 'INTEGER', description: '-100 đến 100' },
-                  notes: { type: 'STRING', description: 'Ghi chú / quan hệ chéo với nhân vật khác' }
+                  affection: { type: 'INTEGER' },
+                  corruption: { type: 'INTEGER', description: 'Mức độ tha hóa từ 0 đến 100 cho nhân vật nữ' },
+                  notes: { type: 'STRING' }
                 },
-                required: ['name', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection']
+                required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection']
               }
             },
             choices: {
               type: 'ARRAY',
-              description: 'Đúng 8 lựa chọn rẽ nhánh đa dạng phong cách',
               items: {
                 type: 'OBJECT',
-                properties: {
-                  style: { type: 'STRING' },
-                  text: { type: 'STRING' }
-                },
+                properties: { style: { type: 'STRING' }, text: { type: 'STRING' } },
                 required: ['style', 'text']
               }
             }
@@ -2020,32 +2111,28 @@ ${refBlock}
       }
 
       const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       });
 
       const data = await resp.json();
-      if (!resp.ok) {
-        const msg = data?.error?.message || `Lỗi HTTP ${resp.status}`;
-        throw new Error(`Lỗi Gemini API (${model}): ${msg}`);
-      }
+      if (!resp.ok) throw new Error(`Lỗi Gemini API (${model}): ${data?.error?.message || `HTTP ${resp.status}`}`);
 
       const candidate = data?.candidates?.[0];
-      if (!candidate) {
-        const blockReason = data?.promptFeedback?.blockReason || 'Không nhận được phản hồi';
-        throw new Error(`API từ chối trả về nội dung (Lý do: ${blockReason}).`);
-      }
+      if (!candidate) throw new Error(`API từ chối trả về nội dung (Lý do: ${data?.promptFeedback?.blockReason || 'unknown'}).`);
 
-      const rawText = candidate?.content?.parts?.map(p => p.text || '').join('') || '';
+      // CRITICAL: Filter out internal `thought` parts on Gemini 3.x / Gemini 4 models!
+      const parts = candidate?.content?.parts || [];
+      const outputParts = parts.filter(p => !p.thought && typeof p.text === 'string');
+      const rawText = (outputParts.length ? outputParts : parts).map(p => p.text || '').join('');
+
       if (!rawText) throw new Error(`Nội dung trống (finishReason: ${candidate.finishReason || 'unknown'}).`);
       if (!useJsonSchema) return rawText.trim();
 
       try {
-        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-        return JSON.parse(cleaned);
+        return extractRobustJson(rawText);
       } catch (e) {
-        throw new Error('AI trả về sai định dạng JSON (có thể do quá dài bị ngắt). Hãy bấm thử lại!');
+        const extra = candidate.finishReason === 'MAX_TOKENS' ? ' (bị cắt do vượt quá độ dài token)' : '';
+        throw new Error(`AI trả về JSON chưa hoàn chỉnh${extra}. Bạn hãy bấm viết lại một lần nữa!`);
       }
     }
 
@@ -2061,8 +2148,7 @@ ${refBlock}
       const genre = document.getElementById('create-genre').value;
       const tags = getSelectedTags();
 
-      btn.disabled = true;
-      btn.textContent = '⏳ Đang nghĩ...';
+      btn.disabled = true; btn.textContent = '⏳ Đang nghĩ...';
       try {
         const refBlock = buildReferencesPromptBlock(createSelectedRefs);
         const prompt = `Hãy sáng tạo 1 ý tưởng cốt truyện mở đầu thật cuốn hút cho truyện mạng Trung Quốc:
@@ -2070,16 +2156,14 @@ ${refBlock}
 - Lưu phái/Tags: ${tags.length ? tags.join(', ') : 'Bất kỳ, càng kịch tính càng tốt'}
 - Định hướng %: ${formatSlidersForPrompt(createSliders)}
 ${refBlock}
-Viết gọn 5-6 câu tiếng Việt nêu rõ: Nhân vật chính, bối cảnh, biến cố mở đầu hoặc bàn tay vàng. Chỉ sáng tạo mới, không copy nguyên si tài liệu tham khảo.`;
+Viết gọn 5-6 câu tiếng Việt (khi nhắc tới nhân vật nữ ở ngôi thứ ba CHỈ dùng "nàng", cấm dùng cô/cô ấy/cô ta/bà ta). Không copy nguyên si tài liệu tham khảo.`;
         const idea = await callGeminiAPI({ userPrompt: prompt, useJsonSchema: false });
         document.getElementById('create-plot').value = idea;
         saveCreateDraft();
       } catch (err) {
-        errBox.textContent = err.message;
-        errBox.style.display = 'block';
+        errBox.textContent = err.message; errBox.style.display = 'block';
       } finally {
-        btn.disabled = false;
-        btn.textContent = '🎲 AI Tự Nghĩ Cốt Truyện';
+        btn.disabled = false; btn.textContent = '🎲 AI Tự Nghĩ Cốt Truyện';
       }
     }
 
@@ -2098,28 +2182,28 @@ Viết gọn 5-6 câu tiếng Việt nêu rõ: Nhân vật chính, bối cảnh,
       const slidersCopy = JSON.parse(JSON.stringify(createSliders));
       const refLinksCopy = JSON.parse(JSON.stringify(createSelectedRefs));
 
-      btn.disabled = true;
-      loading.classList.add('active');
+      btn.disabled = true; loading.classList.add('active');
 
       try {
-        const systemPrompt = buildSystemPrompt(genre, tags, lengthDesc, slidersCopy, pronounRules, refLinksCopy);
+        const systemPrompt = buildSystemPrompt(genre, tags, lengthDesc, slidersCopy, pronounRules, refLinksCopy, []);
         const userPrompt = `Hãy khởi tạo và viết CHƯƠNG 1 thật dài, sâu sắc và cuốn hút (đạt mục tiêu ${lengthDesc}) cho bộ truyện mới:
 - Tên truyện dự kiến: ${customTitle || '(Hãy tự đặt tên truyện thật ấn tượng)'}
 - Cốt truyện / Ý tưởng ban đầu: ${plot || '(Hãy tự sáng tạo mở đầu cực kỳ lôi cuốn, giàu mâu thuẫn)'}
 
-Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, characterState, characters (ghi rõ trường pronouns cho từng nhân vật) và đúng 8 choices rẽ nhánh cho Chương 2.`;
+NHẮC LẠI LUẬT NGÔI THỨ BA: Khi kể về nhân vật nữ ở ngôi thứ ba CHỈ được dùng "nàng" (hoặc tên riêng), TUYỆT ĐỐI KHÔNG dùng "cô, cô ấy, cô ta, bà ta".
+Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, characterState, characters (ghi rõ gender: "Nữ"/"Nam") và đúng 8 choices rẽ nhánh cho Chương 2.`;
 
         const res = await callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema: true });
-        const chars = Array.isArray(res.characters) ? res.characters : [];
+        const chars = (Array.isArray(res.characters) ? res.characters : []).map(c => ({
+          ...c,
+          corruption: Math.min(100, Math.max(0, Number(c.corruption ?? 0))),
+          corruptionSpeed: 0
+        }));
 
         const newStory = {
           id: 'st_' + Date.now(),
           title: customTitle || res.storyTitle || 'Vô Danh Kỳ Thư',
-          genre,
-          tags,
-          lengthDesc,
-          pronounRules,
-          refLinks: refLinksCopy,
+          genre, tags, lengthDesc, pronounRules, refLinks: refLinksCopy,
           initialPlot: plot || res.summary,
           sliders: slidersCopy,
           characterState: res.characterState || '',
@@ -2142,11 +2226,9 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
         try { localStorage.removeItem('ht_draft_' + currentUser); } catch (e) {}
         openStory(newStory.id);
       } catch (err) {
-        errBox.textContent = err.message;
-        errBox.style.display = 'block';
+        errBox.textContent = err.message; errBox.style.display = 'block';
       } finally {
-        btn.disabled = false;
-        loading.classList.remove('active');
+        btn.disabled = false; loading.classList.remove('active');
       }
     }
 
@@ -2154,23 +2236,15 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
     function renderLibrary() {
       const container = document.getElementById('story-list');
       if (stories.length === 0) {
-        container.innerHTML = `
-          <div class="card" style="text-align:center; padding:32px 16px;">
-            <div style="font-size:40px; margin-bottom:10px;">📖</div>
-            <div class="card-title">Tủ truyện đang trống</div>
-            <p class="text-muted">Bấm "Tạo Bộ Truyện Mới" để bắt đầu viết truyện rẽ nhánh cùng Gemini AI!</p>
-          </div>`;
+        container.innerHTML = `<div class="card" style="text-align:center; padding:32px 16px;"><div style="font-size:40px; margin-bottom:10px;">📖</div><div class="card-title">Tủ truyện đang trống</div><p class="text-muted">Bấm "Tạo Bộ Truyện Mới" để bắt đầu viết truyện rẽ nhánh cùng Gemini AI!</p></div>`;
         return;
       }
-
       container.innerHTML = stories.map(s => `
         <div class="story-item" onclick="openStory('${s.id}')">
           <div class="story-item-header">
             <div>
               <div class="story-title">${escapeHtml(s.title)}</div>
-              <div class="story-meta">
-                ${escapeHtml(s.genre)} • <b>${s.chapters.length} chương</b> • ${(s.characters || []).length} nhân vật
-              </div>
+              <div class="story-meta">${escapeHtml(s.genre)} • <b>${s.chapters.length} chương</b> • ${(s.characters || []).length} nhân vật</div>
             </div>
             <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteStory('${s.id}')">🗑️</button>
           </div>
@@ -2183,24 +2257,20 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
     }
 
     function openStory(id) {
-      const story = stories.find(s => s.id === id);
-      if (!story) return;
+      const story = stories.find(s => s.id === id); if (!story) return;
       normalizeStory(story);
-      currentStoryId = id;
-      currentChapterIdx = story.chapters.length - 1;
-      renderReader();
-      switchView('reader');
+      currentStoryId = id; currentChapterIdx = story.chapters.length - 1;
+      renderReader(); switchView('reader');
     }
 
     async function deleteStory(id) {
       if (!confirm('Bạn chắc chắn muốn xóa bộ truyện này?')) return;
       stories = stories.filter(s => s.id !== id);
       if (currentStoryId === id) currentStoryId = null;
-      await persistUserBundle();
-      renderLibrary();
+      await persistUserBundle(); renderLibrary();
     }
 
-    // ============== 11. READER & 8-WAY BRANCHING ==============
+    // ============== 11. READER & SELECT-THEN-CONFIRM BRANCHING ==============
     function choiceBadgeClass(style) {
       const s = (style || '').toLowerCase();
       if (s.includes('nón xanh') || s.includes('drama') || s.includes('phản bội')) return 'drama';
@@ -2212,8 +2282,7 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
     }
 
     function renderReaderSlidersStrip() {
-      const story = getCurrentStory();
-      const strip = document.getElementById('reader-sliders-strip');
+      const story = getCurrentStory(), strip = document.getElementById('reader-sliders-strip');
       if (!story || !strip) return;
       strip.innerHTML = (story.sliders || []).map(sl => {
         const arrow = sl.trend === 'up' ? '↗' : sl.trend === 'down' ? '↘' : '';
@@ -2221,53 +2290,62 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
       }).join('');
     }
 
+    function renderReaderCorruptionStrip() {
+      const story = getCurrentStory(), strip = document.getElementById('reader-corruption-strip');
+      if (!story || !strip) return;
+      const females = (story.characters || []).filter(isFemaleCharacter);
+      if (!females.length) { strip.innerHTML = ''; return; }
+      strip.innerHTML = females.map(c => {
+        const pct = Number(c.corruption ?? 0);
+        const spd = Number(c.corruptionSpeed ?? 0);
+        const spdTxt = spd > 0 ? `↗+${spd}%` : spd < 0 ? `↘${spd}%` : '';
+        const st = getCorruptionStage(pct);
+        return `<span class="slider-pill" style="border-color:${st.color}; color:${st.color};">🥀 ${escapeHtml(c.name)}: <b>${pct}%</b> ${spdTxt}</span>`;
+      }).join('');
+    }
+
     function renderReaderRefsStrip() {
-      const story = getCurrentStory();
-      const strip = document.getElementById('reader-refs-strip');
+      const story = getCurrentStory(), strip = document.getElementById('reader-refs-strip');
       if (!story || !strip) return;
       const active = Object.entries(story.refLinks || {}).filter(([id, m]) => m && m !== 'none');
       if (!active.length) { strip.innerHTML = ''; return; }
       strip.innerHTML = active.map(([id, mode]) => {
-        const ref = refLibrary.find(r => r.id === id);
-        if (!ref) return '';
+        const ref = refLibrary.find(r => r.id === id); if (!ref) return '';
         const lbl = mode === 'style' ? 'Văn phong' : mode === 'plot' ? 'Cốt truyện/Thế giới' : 'Văn phong + Thế giới';
         return `<span class="slider-pill" style="border-color:var(--accent); color:#fde68a;">📎 ${escapeHtml(ref.name)} (${lbl})</span>`;
       }).join('');
     }
 
     function renderReader() {
-      const story = getCurrentStory();
-      if (!story) return;
-
+      const story = getCurrentStory(); if (!story) return;
       document.getElementById('topbar-title').textContent = story.title;
       document.getElementById('reader-error').style.display = 'none';
+
+      // Reset branch selection when rendering chapter
+      selectedBranchIdx = null;
+      selectedBranchAction = '';
+      const selBar = document.getElementById('selected-branch-bar');
+      if (selBar) selBar.style.display = 'none';
 
       const chap = story.chapters[currentChapterIdx];
       document.getElementById('reader-chapter-title').textContent = chap.title;
       document.getElementById('reader-chapter-stats').textContent = `📊 ${countWords(chap.content).toLocaleString('vi-VN')} chữ • Chương ${currentChapterIdx + 1}/${story.chapters.length}`;
       document.getElementById('reader-content').innerHTML = formatParagraphs(chap.content);
 
-      const isFirst = currentChapterIdx === 0;
-      const isLast = currentChapterIdx === story.chapters.length - 1;
-
+      const isFirst = currentChapterIdx === 0, isLast = currentChapterIdx === story.chapters.length - 1;
       document.getElementById('btn-prev-chap').disabled = isFirst;
       document.getElementById('btn-next-chap').disabled = isLast;
       document.getElementById('chapter-nav-row').style.display = story.chapters.length > 1 ? 'flex' : 'none';
 
-      const branchBox = document.getElementById('branch-box');
-      const forkBox = document.getElementById('fork-box');
-
+      const branchBox = document.getElementById('branch-box'), forkBox = document.getElementById('fork-box');
       if (isLast) {
-        branchBox.style.display = 'block';
-        forkBox.style.display = 'none';
-        renderReaderSlidersStrip();
-        renderReaderRefsStrip();
-
+        branchBox.style.display = 'block'; forkBox.style.display = 'none';
+        renderReaderSlidersStrip(); renderReaderCorruptionStrip(); renderReaderRefsStrip();
         const choicesHtml = (chap.choices || []).map((c, idx) => {
           const isObj = c && typeof c === 'object';
           const styleLabel = isObj ? c.style : `Hướng ${idx + 1}`;
           const textVal = isObj ? c.text : String(c);
-          return `<button class="choice-btn" onclick="selectChoice(${idx})">
+          return `<button type="button" class="choice-btn" id="choice-btn-${idx}" onclick="selectChoice(${idx})">
             <span class="choice-tag ${choiceBadgeClass(styleLabel)}">${idx + 1}. ${escapeHtml(styleLabel)}</span><br/>
             ${escapeHtml(textVal)}
           </button>`;
@@ -2275,27 +2353,39 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
         document.getElementById('choices-container').innerHTML = choicesHtml || '<p class="text-muted">Chưa có gợi ý nhánh.</p>';
         document.getElementById('custom-choice-input').value = '';
       } else {
-        branchBox.style.display = 'none';
-        forkBox.style.display = 'block';
+        branchBox.style.display = 'none'; forkBox.style.display = 'block';
         document.getElementById('fork-chap-num').textContent = (currentChapterIdx + 1);
       }
     }
 
     function goToChapter(idx) {
-      const story = getCurrentStory();
-      if (!story || idx < 0 || idx >= story.chapters.length) return;
-      currentChapterIdx = idx;
-      renderReader();
-      window.scrollTo(0, 0);
+      const story = getCurrentStory(); if (!story || idx < 0 || idx >= story.chapters.length) return;
+      currentChapterIdx = idx; renderReader(); window.scrollTo(0, 0);
     }
 
     function selectChoice(choiceIdx) {
-      const story = getCurrentStory();
-      if (!story) return;
-      const c = story.chapters[currentChapterIdx]?.choices?.[choiceIdx];
+      const story = getCurrentStory(); if (!story) return;
+      const chap = story.chapters[currentChapterIdx];
+      const c = chap?.choices?.[choiceIdx];
       if (!c) return;
-      const text = typeof c === 'object' ? `[${c.style}] ${c.text}` : c;
-      generateNextChapter(text);
+
+      const text = typeof c === 'object' ? `[${c.style}] ${c.text}` : String(c);
+      selectedBranchIdx = choiceIdx;
+      selectedBranchAction = text;
+
+      document.querySelectorAll('#choices-container .choice-btn').forEach((btn, i) => {
+        btn.classList.toggle('selected', i === choiceIdx);
+      });
+
+      const bar = document.getElementById('selected-branch-bar');
+      document.getElementById('selected-branch-preview').textContent = text;
+      bar.style.display = 'block';
+      bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function confirmSelectedBranch() {
+      if (!selectedBranchAction) return alert('Hãy bấm chọn một hướng rẽ nhánh ở trên trước!');
+      generateNextChapter(selectedBranchAction);
     }
 
     function submitCustomChoice() {
@@ -2305,25 +2395,20 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
     }
 
     function aiAutoBranch() {
-      const story = getCurrentStory();
-      if (!story) return;
-      const promptAction = `AI TỰ CHỌN HƯỚNG RẼ NHÁNH phù hợp nhất với Bảng % Định Hướng Cốt Truyện hiện tại:\n${formatSlidersForPrompt(story.sliders)}\nĐẩy tình tiết theo đúng tỷ lệ % cao nhất và xu hướng Tăng/Giảm dần một cách cực kỳ cuốn hút!`;
-      generateNextChapter(promptAction);
+      const story = getCurrentStory(); if (!story) return;
+      generateNextChapter(`AI TỰ CHỌN HƯỚNG RẼ NHÁNH phù hợp nhất với Bảng % Định Hướng & Độ tha hóa các nhân vật nữ:\n${formatSlidersForPrompt(story.sliders)}`);
     }
 
     async function generateNextChapter(chosenAction, isRegenerate = false) {
-      const story = getCurrentStory();
-      if (!story) return;
-
+      const story = getCurrentStory(); if (!story) return;
       const errBox = document.getElementById('reader-error');
       const loading = document.getElementById('reader-loading');
       const branchBox = document.getElementById('branch-box');
-      errBox.style.display = 'none';
-      branchBox.style.display = 'none';
-      loading.classList.add('active');
+      errBox.style.display = 'none'; branchBox.style.display = 'none'; loading.classList.add('active');
       document.getElementById('reader-loading-text').textContent = isRegenerate
         ? 'AI đang viết lại chương này (2000–3000 chữ)...'
         : 'AI đang múa bút viết chương tiếp theo (2000–3000 chữ) & cập nhật dàn nhân vật...';
+      loading.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
       try {
         const workingSliders = JSON.parse(JSON.stringify(story.sliders || getDefaultSlidersForGenre(story.genre)));
@@ -2337,23 +2422,34 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
         const targetChapters = isRegenerate ? story.chapters.slice(0, -1) : story.chapters;
         const nextNum = targetChapters.length + 1;
         const targetLength = story.lengthDesc || 'tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt';
-        const systemPrompt = buildSystemPrompt(
-          story.genre, story.tags, targetLength, workingSliders, story.pronounRules, story.refLinks
-        );
 
-        const prevChars = isRegenerate
+        const baseChars = isRegenerate
           ? (targetChapters.length ? (targetChapters[targetChapters.length - 1].charactersSnapshot || story.characters) : [])
           : (story.characters || []);
+        const workingChars = JSON.parse(JSON.stringify(baseChars));
+        if (!isRegenerate) {
+          workingChars.forEach(c => {
+            if (isFemaleCharacter(c)) {
+              const cur = Number(c.corruption ?? 0);
+              const spd = Number(c.corruptionSpeed ?? 0);
+              c.corruption = Math.min(100, Math.max(0, cur + spd));
+            }
+          });
+        }
+
+        const systemPrompt = buildSystemPrompt(
+          story.genre, story.tags, targetLength, workingSliders, story.pronounRules, story.refLinks, workingChars
+        );
+
         const prevBible = isRegenerate
           ? (targetChapters.length ? (targetChapters[targetChapters.length - 1].characterStateSnapshot || story.characterState) : '')
           : (story.characterState || '');
 
         let userPrompt = '';
         if (nextNum === 1) {
-          userPrompt = `Viết lại CHƯƠNG 1 thật sâu sắc (${targetLength}) cho bộ truyện "${story.title}":\n- Cốt truyện gốc: ${story.initialPlot}\nTrả về JSON đầy đủ gồm characters và 8 choices.`;
+          userPrompt = `Viết lại CHƯƠNG 1 thật sâu sắc (${targetLength}) cho bộ truyện "${story.title}":\n- Cốt truyện gốc: ${story.initialPlot}\nNHẮC LẠI: Ngôi thứ ba chỉ nhân vật nữ CHỈ dùng "nàng", cấm cô/cô ấy/cô ta/bà ta. Trả về JSON đầy đủ.`;
         } else {
-          const prevSummaries = targetChapters.slice(0, -1)
-            .map((c, i) => `- Chương ${i + 1} (${c.title}): ${c.summary}`).join('\n');
+          const prevSummaries = targetChapters.slice(0, -1).map((c, i) => `- Chương ${i + 1} (${c.title}): ${c.summary}`).join('\n');
           const lastChap = targetChapters[targetChapters.length - 1];
 
           userPrompt = `Tiếp tục viết CHƯƠNG ${nextNum} thật dài, sâu và cuốn hút (đạt mục tiêu ${targetLength}) cho bộ truyện "${story.title}".
@@ -2364,8 +2460,8 @@ ${story.initialPlot}
 [HỒ SƠ THẾ GIỚI HIỆN TẠI]:
 ${prevBible || 'Chưa có cập nhật'}
 
-[DÀN NHÂN VẬT, QUAN HỆ & XƯNG HÔ ĐÃ XÁC LẬP — BẮT BUỘC GIỮ ĐỒNG BỘ 100%]:
-${prevChars.length ? JSON.stringify(prevChars) : 'Hãy tổng hợp từ chương trước và ghi rõ trường pronouns cho từng nhân vật'}
+[DÀN NHÂN VẬT, QUAN HỆ, XƯNG HÔ & MỨC THA HÓA HIỆN TẠI — GIỮ ĐỒNG BỘ 100%]:
+${workingChars.length ? JSON.stringify(workingChars) : 'Hãy tổng hợp từ chương trước và ghi rõ gender + pronouns cho từng nhân vật'}
 
 ${prevSummaries ? `[TÓM TẮT CÁC CHƯƠNG TRƯỚC]:\n${prevSummaries}\n` : ''}
 [TOÀN VĂN CHƯƠNG LIỀN TRƯỚC (${lastChap.title})]:
@@ -2374,16 +2470,39 @@ ${lastChap.content}
 [HƯỚNG RẼ NHÁNH / HÀNH ĐỘNG ĐƯỢC CHỌN CHO CHƯƠNG ${nextNum}]:
 ${chosenAction}
 
-Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để đạt chuẩn 2000–3000 chữ, đồng bộ tuyệt đối hệ thống xưng hô, phản ánh rõ Bảng % Định Hướng, cập nhật lại characterState và mảng characters, tóm tắt summary và đưa ra đúng 8 lựa chọn rẽ nhánh mới cho Chương ${nextNum + 1}.`;
+⚠️ NHẮC LẠI QUAN TRỌNG:
+1. Ở ngôi thứ ba, mọi nhân vật nữ CHỈ ĐƯỢC DÙNG "nàng" (hoặc tên riêng), TUYỆT ĐỐI CẤM dùng "cô, cô ấy, cô ta, bà ta".
+2. Phản ánh chính xác mức % Tha hóa của từng nhân vật nữ (10-30% vẫn giữ mình, chỉ lộ hàng/đụng chạm nhẹ; càng cao càng dễ tiến tới nón xanh).
+3. Triển khai đủ 3–4 phân cảnh chi tiết để đạt chuẩn 2000–3000 chữ, đồng bộ tuyệt đối hệ thống xưng hô, cập nhật lại characterState, mảng characters và đưa ra đúng 8 lựa chọn rẽ nhánh mới.`;
         }
 
         const res = await callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema: true });
-        const updatedChars = Array.isArray(res.characters) && res.characters.length ? res.characters : prevChars;
+
+        // Merge returned characters while preserving user's corruptionSpeed and deterministic corruption progression
+        let updatedChars = workingChars;
+        if (Array.isArray(res.characters) && res.characters.length) {
+          const workingByName = new Map(workingChars.map(c => [(c.name || '').trim().toLowerCase(), c]));
+          updatedChars = res.characters.map(rc => {
+            const old = workingByName.get((rc.name || '').trim().toLowerCase());
+            if (old) {
+              return {
+                ...rc,
+                gender: old.gender || rc.gender,
+                corruption: isFemaleCharacter({ ...rc, gender: old.gender || rc.gender }) ? Number(old.corruption ?? 0) : 0,
+                corruptionSpeed: Number(old.corruptionSpeed ?? 0)
+              };
+            }
+            return {
+              ...rc,
+              corruption: isFemaleCharacter(rc) ? Math.min(100, Math.max(0, Number(rc.corruption ?? 0))) : 0,
+              corruptionSpeed: 0
+            };
+          });
+        }
 
         const newChap = {
           title: res.chapterTitle || `Chương ${nextNum}`,
-          content: res.content,
-          summary: res.summary,
+          content: res.content, summary: res.summary,
           choices: Array.isArray(res.choices) ? res.choices : [],
           chosenAction,
           characterStateSnapshot: res.characterState || prevBible,
@@ -2402,30 +2521,26 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
 
         stories = [story, ...stories.filter(s => s.id !== story.id)];
         await persistUserBundle();
-        renderReader();
-        window.scrollTo(0, 0);
+        renderReader(); window.scrollTo(0, 0);
       } catch (err) {
-        errBox.textContent = err.message;
+        errBox.textContent = '❌ ' + err.message;
         errBox.style.display = 'block';
         branchBox.style.display = 'block';
+        errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } finally {
         loading.classList.remove('active');
       }
     }
 
     function regenerateCurrentChapter() {
-      const story = getCurrentStory();
-      if (!story) return;
-      const chap = story.chapters[currentChapterIdx];
+      const story = getCurrentStory(); if (!story) return;
       if (!confirm('Bạn muốn AI viết lại toàn bộ chương hiện tại?')) return;
-      generateNextChapter(chap.chosenAction || 'Viết tiếp mạch truyện', true);
+      generateNextChapter(story.chapters[currentChapterIdx].chosenAction || 'Viết tiếp mạch truyện', true);
     }
 
     // ============== 12. FORK NEW STORY FROM ANY CHAPTER ==============
     async function forkFromChapter(chapIdx) {
-      const story = getCurrentStory();
-      if (!story || !story.chapters[chapIdx]) return;
-
+      const story = getCurrentStory(); if (!story || !story.chapters[chapIdx]) return;
       const defaultName = `${story.title} (Rẽ nhánh Ch.${chapIdx + 1})`;
       const newTitle = prompt(`Tạo một bộ truyện mới rẽ nhánh từ kết thúc Chương ${chapIdx + 1}.\nNhập tên cho bộ truyện mới:`, defaultName);
       if (newTitle === null) return;
@@ -2441,27 +2556,139 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
       forked.updatedAt = Date.now();
 
       stories.unshift(forked);
-      await persistUserBundle();
-      closeModal('modal-chapters');
-      openStory(forked.id);
+      await persistUserBundle(); closeModal('modal-chapters'); openStory(forked.id);
       alert(`✅ Đã tạo bộ truyện mới "${forked.title}" (giữ Chương 1 → ${chapIdx + 1})!`);
     }
 
-    // ============== 13. MODALS (CHARACTERS, STORY REFS/PRONOUNS/LENGTH, CHAPTERS, BIBLE) ==============
+    // ============== 13. CORRUPTION MODAL & CHARACTERS MODAL ==============
+    function openCorruptionModal() {
+      if (!getCurrentStory()) return;
+      renderCorruptionModal();
+      document.getElementById('modal-corruption').classList.add('open');
+    }
+
+    function renderCorruptionModal() {
+      const story = getCurrentStory(); if (!story) return;
+      const chars = story.characters || [];
+      const femaleItems = [];
+      const otherItems = [];
+
+      chars.forEach((c, idx) => {
+        if (isFemaleCharacter(c)) femaleItems.push({ c, idx });
+        else otherItems.push({ c, idx });
+      });
+
+      const listEl = document.getElementById('corruption-female-list');
+      if (!femaleItems.length) {
+        listEl.innerHTML = `<div class="alert alert-warn">Chưa có nhân vật nữ nào trong Dàn nhân vật. Hãy mở mục bên dưới để đánh dấu nhân vật nữ hoặc thêm ở nút 👥!</div>`;
+      } else {
+        listEl.innerHTML = femaleItems.map(({ c, idx }) => {
+          const pct = Math.min(100, Math.max(0, Number(c.corruption ?? 0)));
+          const spd = Number(c.corruptionSpeed ?? 0);
+          const st = getCorruptionStage(pct);
+          return `
+            <div class="slider-card" style="border-left: 4px solid ${st.color};">
+              <div class="slider-top">
+                <div>
+                  <span style="color:#fde68a; font-size:14px;">${escapeHtml(c.name)}</span>
+                  <span class="char-role" style="margin-left:4px;">${escapeHtml(c.role || 'Nhân vật nữ')}</span>
+                </div>
+                <span class="slider-val" id="cor-val-${idx}" style="color:${st.color};">${pct}%</span>
+              </div>
+              <div id="cor-stage-${idx}" style="font-size:12px; color:${st.color}; margin-bottom:6px;">
+                <b>${st.label}:</b> ${st.desc}
+              </div>
+              <div class="slider-controls">
+                <input type="range" min="0" max="100" step="1" value="${pct}" style="accent-color:${st.color};"
+                  oninput="updateCharCorruption(${idx}, this.value)" />
+              </div>
+              <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+                <span class="text-muted" style="font-size:11.5px; margin-right:4px;">Tốc độ/chương:</span>
+                ${[0, 3, 5, 10, 15, -5].map(v => `
+                  <button class="speed-chip ${spd === v ? 'active' : ''}" onclick="setCharCorruptionSpeed(${idx}, ${v})">
+                    ${v === 0 ? '━ 0%' : v > 0 ? `↗ +${v}%` : `↘ ${v}%`}
+                  </button>
+                `).join('')}
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      const otherEl = document.getElementById('corruption-other-chars');
+      if (!otherItems.length) {
+        otherEl.innerHTML = `<p class="text-muted">Tất cả nhân vật đã được liệt kê.</p>`;
+      } else {
+        otherEl.innerHTML = otherItems.map(({ c, idx }) => `
+          <div class="chapter-list-item">
+            <span>${escapeHtml(c.name)} (${escapeHtml(c.role || 'NV')})</span>
+            <button class="btn btn-secondary btn-sm" onclick="markCharAsFemale(${idx})">+ Đánh dấu Nữ</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function updateCharCorruption(idx, val) {
+      const story = getCurrentStory(); if (!story || !story.characters[idx]) return;
+      const pct = Number(val);
+      story.characters[idx].corruption = pct;
+      const lastChap = story.chapters[story.chapters.length - 1];
+      if (lastChap && Array.isArray(lastChap.charactersSnapshot) && lastChap.charactersSnapshot[idx]) {
+        lastChap.charactersSnapshot[idx].corruption = pct;
+      }
+      const st = getCorruptionStage(pct);
+      const valEl = document.getElementById(`cor-val-${idx}`);
+      const stEl = document.getElementById(`cor-stage-${idx}`);
+      if (valEl) { valEl.textContent = pct + '%'; valEl.style.color = st.color; }
+      if (stEl) { stEl.style.color = st.color; stEl.innerHTML = `<b>${st.label}:</b> ${st.desc}`; }
+      persistUserBundle();
+      renderReaderCorruptionStrip();
+    }
+
+    function setCharCorruptionSpeed(idx, speed) {
+      const story = getCurrentStory(); if (!story || !story.characters[idx]) return;
+      story.characters[idx].corruptionSpeed = speed;
+      const lastChap = story.chapters[story.chapters.length - 1];
+      if (lastChap && Array.isArray(lastChap.charactersSnapshot) && lastChap.charactersSnapshot[idx]) {
+        lastChap.charactersSnapshot[idx].corruptionSpeed = speed;
+      }
+      persistUserBundle();
+      renderCorruptionModal();
+      renderReaderCorruptionStrip();
+    }
+
+    function setAllCorruptionSpeed(speed) {
+      const story = getCurrentStory(); if (!story) return;
+      story.characters.forEach(c => { if (isFemaleCharacter(c)) c.corruptionSpeed = speed; });
+      const lastChap = story.chapters[story.chapters.length - 1];
+      if (lastChap && Array.isArray(lastChap.charactersSnapshot)) {
+        lastChap.charactersSnapshot.forEach(c => { if (isFemaleCharacter(c)) c.corruptionSpeed = speed; });
+      }
+      persistUserBundle();
+      renderCorruptionModal();
+      renderReaderCorruptionStrip();
+    }
+
+    function markCharAsFemale(idx) {
+      const story = getCurrentStory(); if (!story || !story.characters[idx]) return;
+      story.characters[idx].gender = 'Nữ';
+      if (story.characters[idx].corruption === undefined) story.characters[idx].corruption = 0;
+      if (story.characters[idx].corruptionSpeed === undefined) story.characters[idx].corruptionSpeed = 0;
+      persistUserBundle();
+      renderCorruptionModal();
+      renderReaderCorruptionStrip();
+    }
+
     function openStoryRefModal() {
-      const story = getCurrentStory();
-      if (!story) return;
+      const story = getCurrentStory(); if (!story) return;
       const lenSel = document.getElementById('story-edit-length');
-      const matchedOpt = Array.from(lenSel.options).some(o => o.value === story.lengthDesc);
-      lenSel.value = matchedOpt ? story.lengthDesc : lenSel.options[0].value;
+      lenSel.value = Array.from(lenSel.options).some(o => o.value === story.lengthDesc) ? story.lengthDesc : lenSel.options[0].value;
       document.getElementById('story-edit-pronouns').value = story.pronounRules || getDefaultPronounsForGenre(story.genre);
       renderRefsPicker('reader-refs-picker', story.refLinks || {}, 'setStoryRefMode');
       document.getElementById('modal-story-refs').classList.add('open');
     }
 
     async function saveStorySettingsQuick() {
-      const story = getCurrentStory();
-      if (!story) return;
+      const story = getCurrentStory(); if (!story) return;
       story.lengthDesc = document.getElementById('story-edit-length').value;
       story.pronounRules = document.getElementById('story-edit-pronouns').value.trim() || getDefaultPronounsForGenre(story.genre);
       await persistUserBundle();
@@ -2470,38 +2697,36 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
     function openCharactersModal() {
       if (!getCurrentStory()) return;
       document.getElementById('char-edit-form').style.display = 'none';
-      renderCharactersList();
-      document.getElementById('modal-characters').classList.add('open');
+      renderCharactersList(); document.getElementById('modal-characters').classList.add('open');
     }
 
     function getActiveCharactersForCurrentView() {
-      const story = getCurrentStory();
-      if (!story) return [];
+      const story = getCurrentStory(); if (!story) return [];
       const isLatest = currentChapterIdx === story.chapters.length - 1;
       const chap = story.chapters[currentChapterIdx];
-      if (!isLatest && Array.isArray(chap?.charactersSnapshot)) return chap.charactersSnapshot;
-      return story.characters || [];
+      return (!isLatest && Array.isArray(chap?.charactersSnapshot)) ? chap.charactersSnapshot : (story.characters || []);
     }
 
     function renderCharactersList() {
-      const chars = getActiveCharactersForCurrentView();
-      const container = document.getElementById('characters-list');
+      const chars = getActiveCharactersForCurrentView(), container = document.getElementById('characters-list');
       if (!chars.length) {
         container.innerHTML = `<div class="alert alert-warn">Chưa có dữ liệu nhân vật. Hãy viết thêm 1 chương mới hoặc bấm <b>+ Thêm NV</b>!</div>`;
         return;
       }
-
       container.innerHTML = chars.map((c, idx) => {
-        const aff = Number(c.affection ?? 0);
-        const pct = Math.min(100, Math.max(0, Math.round((aff + 100) / 2)));
+        const aff = Number(c.affection ?? 0), pct = Math.min(100, Math.max(0, Math.round((aff + 100) / 2)));
         const barColor = aff >= 50 ? '#ec4899' : aff >= 10 ? '#10b981' : aff >= -20 ? '#f59e0b' : '#ef4444';
         const affText = aff >= 70 ? 'Si mê / Trung thành' : aff >= 30 ? 'Thân thiết / Hảo cảm' : aff >= 0 ? 'Bình thường' : aff >= -40 ? 'Lạnh nhạt / Nghi ngờ' : 'Thù hận / Đối địch';
+        const isFem = isFemaleCharacter(c);
+        const cor = Number(c.corruption ?? 0);
+        const corSt = getCorruptionStage(cor);
         return `
           <div class="char-card">
             <div class="char-header">
               <div>
                 <span class="char-name">${escapeHtml(c.name)}</span>
                 <span class="char-role">${escapeHtml(c.role || 'Nhân vật')}</span>
+                ${isFem ? `<span class="char-role" style="background:rgba(236,72,153,0.2); color:#fbcfe8;">🥀 Tha hóa ${cor}%</span>` : ''}
               </div>
               <div style="display:flex; gap:5px;">
                 <button class="btn-icon" style="padding:3px 7px; font-size:12px;" onclick="editCharacter(${idx})">✏️</button>
@@ -2512,6 +2737,7 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
             ${c.pronouns ? `<div class="char-detail" style="color:#93c5fd;"><b>Xưng hô cố định:</b> ${escapeHtml(c.pronouns)}</div>` : ''}
             ${c.personality ? `<div class="char-detail"><b>Tính cách:</b> ${escapeHtml(c.personality)}</div>` : ''}
             <div class="char-detail"><b>Quan hệ với MC:</b> ${escapeHtml(c.relationshipToMC || 'Chưa rõ')}</div>
+            ${isFem ? `<div class="char-detail" style="color:${corSt.color};"><b>Trạng thái tha hóa:</b> ${cor}% (${corSt.label})</div>` : ''}
             ${c.notes ? `<div class="char-detail" style="color:#fcd34d;"><b>Ghi chú / Quan hệ khác:</b> ${escapeHtml(c.notes)}</div>` : ''}
             <div class="aff-bar-wrap">
               <div style="font-size:11.5px; color:var(--text-muted);">Hảo cảm: <b style="color:${barColor};">${aff > 0 ? '+' + aff : aff}</b> (${affText})</div>
@@ -2524,18 +2750,19 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
     function openAddCharForm() {
       document.getElementById('char-form-title').textContent = '➕ Thêm Nhân Vật Mới';
       document.getElementById('cf-index').value = '-1';
+      document.getElementById('cf-gender').value = 'Nữ';
       ['cf-name', 'cf-role', 'cf-realm', 'cf-pronouns', 'cf-personality', 'cf-rel', 'cf-notes'].forEach(id => document.getElementById(id).value = '');
-      document.getElementById('cf-aff').value = 0;
-      document.getElementById('cf-aff-val').textContent = '0';
+      document.getElementById('cf-aff').value = 0; document.getElementById('cf-aff-val').textContent = '0';
+      document.getElementById('cf-cor').value = 0; document.getElementById('cf-cor-val').textContent = '0%';
       document.getElementById('char-edit-form').style.display = 'block';
     }
 
     function editCharacter(idx) {
-      const c = getActiveCharactersForCurrentView()[idx];
-      if (!c) return;
+      const c = getActiveCharactersForCurrentView()[idx]; if (!c) return;
       document.getElementById('char-form-title').textContent = '✏️ Sửa Thông Tin Nhân Vật';
       document.getElementById('cf-index').value = String(idx);
       document.getElementById('cf-name').value = c.name || '';
+      document.getElementById('cf-gender').value = isFemaleCharacter(c) ? 'Nữ' : (c.gender || 'Nam');
       document.getElementById('cf-role').value = c.role || '';
       document.getElementById('cf-realm').value = c.realmOrStatus || '';
       document.getElementById('cf-pronouns').value = c.pronouns || '';
@@ -2543,49 +2770,48 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
       document.getElementById('cf-rel').value = c.relationshipToMC || '';
       document.getElementById('cf-aff').value = c.affection ?? 0;
       document.getElementById('cf-aff-val').textContent = String(c.affection ?? 0);
+      document.getElementById('cf-cor').value = c.corruption ?? 0;
+      document.getElementById('cf-cor-val').textContent = String(c.corruption ?? 0) + '%';
       document.getElementById('cf-notes').value = c.notes || '';
       document.getElementById('char-edit-form').style.display = 'block';
     }
 
     async function saveCharacterFromForm() {
-      const story = getCurrentStory();
-      if (!story) return;
-      const name = document.getElementById('cf-name').value.trim();
-      if (!name) return alert('Hãy nhập tên nhân vật!');
+      const story = getCurrentStory(); if (!story) return;
+      const name = document.getElementById('cf-name').value.trim(); if (!name) return alert('Hãy nhập tên nhân vật!');
+      const idx = Number(document.getElementById('cf-index').value);
+      const oldSpeed = (idx >= 0 && story.characters[idx]) ? Number(story.characters[idx].corruptionSpeed ?? 0) : 0;
       const charObj = {
         name,
+        gender: document.getElementById('cf-gender').value,
         role: document.getElementById('cf-role').value.trim() || 'Nhân vật phụ',
         realmOrStatus: document.getElementById('cf-realm').value.trim(),
         pronouns: document.getElementById('cf-pronouns').value.trim(),
         personality: document.getElementById('cf-personality').value.trim(),
         relationshipToMC: document.getElementById('cf-rel').value.trim(),
         affection: Number(document.getElementById('cf-aff').value),
+        corruption: Number(document.getElementById('cf-cor').value),
+        corruptionSpeed: oldSpeed,
         notes: document.getElementById('cf-notes').value.trim()
       };
-      const idx = Number(document.getElementById('cf-index').value);
       if (!Array.isArray(story.characters)) story.characters = [];
-      if (idx >= 0 && idx < story.characters.length) story.characters[idx] = charObj;
-      else story.characters.push(charObj);
+      if (idx >= 0 && idx < story.characters.length) story.characters[idx] = charObj; else story.characters.push(charObj);
       const lastChap = story.chapters[story.chapters.length - 1];
       if (lastChap) lastChap.charactersSnapshot = JSON.parse(JSON.stringify(story.characters));
-      await persistUserBundle();
-      document.getElementById('char-edit-form').style.display = 'none';
-      renderCharactersList();
+      await persistUserBundle(); document.getElementById('char-edit-form').style.display = 'none';
+      renderCharactersList(); renderReaderCorruptionStrip();
     }
 
     async function deleteCharacter(idx) {
-      const story = getCurrentStory();
-      if (!story || !confirm('Xóa nhân vật này?')) return;
+      const story = getCurrentStory(); if (!story || !confirm('Xóa nhân vật này?')) return;
       story.characters.splice(idx, 1);
       const lastChap = story.chapters[story.chapters.length - 1];
       if (lastChap) lastChap.charactersSnapshot = JSON.parse(JSON.stringify(story.characters));
-      await persistUserBundle();
-      renderCharactersList();
+      await persistUserBundle(); renderCharactersList(); renderReaderCorruptionStrip();
     }
 
     function openChapterModal() {
-      const story = getCurrentStory();
-      if (!story) return;
+      const story = getCurrentStory(); if (!story) return;
       document.getElementById('modal-chapters-list').innerHTML = story.chapters.map((c, idx) => `
         <div class="chapter-list-item ${idx === currentChapterIdx ? 'current' : ''}">
           <div class="chapter-list-title" onclick="goToChapter(${idx}); closeModal('modal-chapters');">
@@ -2598,27 +2824,23 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
     }
 
     function openSlidersModal() {
-      const story = getCurrentStory();
-      if (!story) return;
+      const story = getCurrentStory(); if (!story) return;
       renderSlidersUI('reader-sliders-editor', story.sliders, 'reader');
       document.getElementById('modal-sliders').classList.add('open');
     }
 
     function openExportModal() { document.getElementById('modal-export').classList.add('open'); }
     function openBibleModal() {
-      const story = getCurrentStory();
-      if (!story) return;
+      const story = getCurrentStory(); if (!story) return;
       document.getElementById('bible-textarea').value = story.characterState || '';
       document.getElementById('modal-bible').classList.add('open');
     }
     async function saveStoryBible() {
-      const story = getCurrentStory();
-      if (!story) return;
+      const story = getCurrentStory(); if (!story) return;
       story.characterState = document.getElementById('bible-textarea').value.trim();
       const lastChap = story.chapters[story.chapters.length - 1];
       if (lastChap) lastChap.characterStateSnapshot = story.characterState;
-      await persistUserBundle();
-      closeModal('modal-bible');
+      await persistUserBundle(); closeModal('modal-bible');
     }
     function openStyleModal() { document.getElementById('modal-style').classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -2627,10 +2849,8 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
     // ============== 14. EXPORTERS (TXT, DOCX, PDF, EPUB, MOBI) ==============
     function safeFilename(name) { return (name || 'truyen').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 80) || 'truyen'; }
     function triggerDownload(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = filename;
-      document.body.appendChild(a); a.click();
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click();
       setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
     }
     function escapeXml(str) {
@@ -2651,9 +2871,7 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
       const pc = document.getElementById('print-container');
       let html = `<div class="print-cover"><h1>${escapeHtml(story.title)}</h1><p style="text-align:center; text-indent:0;"><b>Thể loại:</b> ${escapeHtml(story.genre)}</p><p style="text-align:center; text-indent:0;">Tổng số: ${story.chapters.length} chương • Huyền Thư AI</p></div>`;
       story.chapters.forEach(c => { html += `<div class="print-chap"><h2>${escapeHtml(c.title)}</h2>${formatParagraphs(c.content)}</div>`; });
-      pc.innerHTML = html;
-      closeModal('modal-export');
-      setTimeout(() => window.print(), 250);
+      pc.innerHTML = html; closeModal('modal-export'); setTimeout(() => window.print(), 250);
     }
 
     async function exportStoryDocx() {
@@ -2672,8 +2890,7 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
       });
       zip.folder('word').file('document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${bodyXml}<w:sectPr/></w:body></w:document>`);
       const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-      triggerDownload(blob, `${safeFilename(story.title)}.docx`);
-      closeModal('modal-export');
+      triggerDownload(blob, `${safeFilename(story.title)}.docx`); closeModal('modal-export');
     }
 
     async function exportStoryEpub() {
@@ -2698,8 +2915,7 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
       oebps.file('toc.ncx', `<?xml version="1.0" encoding="UTF-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${bookUid}"/></head><docTitle><text>${escapeXml(story.title)}</text></docTitle><navMap>${navPoints}</navMap></ncx>`);
       oebps.file('content.opf', `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="BookId" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${escapeXml(story.title)}</dc:title><dc:creator>Huyền Thư AI</dc:creator><dc:language>vi</dc:language><dc:identifier id="BookId">${bookUid}</dc:identifier></metadata><manifest>${manifestItems}</manifest><spine toc="ncx">${spineItems}</spine></package>`);
       const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip' });
-      triggerDownload(blob, `${safeFilename(story.title)}.epub`);
-      closeModal('modal-export');
+      triggerDownload(blob, `${safeFilename(story.title)}.epub`); closeModal('modal-export');
     }
 
     function exportStoryMobi() {
@@ -2717,8 +2933,7 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
       while (pos < htmlBytes.length) {
         let end = Math.min(pos + 4096, htmlBytes.length);
         if (end < htmlBytes.length) { while (end > pos && (htmlBytes[end] & 0xC0) === 0x80) end--; }
-        textChunks.push(htmlBytes.subarray(pos, end));
-        pos = end;
+        textChunks.push(htmlBytes.subarray(pos, end)); pos = end;
       }
       const fullNameOffset = 248, rec0Len = ((fullNameOffset + titleBytes.length + 2) + 3) & ~3;
       const rec0 = new Uint8Array(rec0Len), r0v = new DataView(rec0.buffer);
@@ -2765,16 +2980,10 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
           const data = JSON.parse(reader.result);
           if (!Array.isArray(data.stories)) throw new Error('File backup không đúng định dạng!');
           const merge = confirm(`Tìm thấy ${data.stories.length} bộ truyện & ${(data.refLibrary || []).length} file tham khảo.\nOK để GỘP thêm (Hủy để thay thế hoàn toàn).`);
-          if (merge) {
-            stories = mergeStoriesById(stories, data.stories);
-            refLibrary = mergeRefsById(refLibrary, data.refLibrary || []);
-          } else {
-            stories = data.stories;
-            refLibrary = data.refLibrary || [];
-          }
+          if (merge) { stories = mergeStoriesById(stories, data.stories); refLibrary = mergeRefsById(refLibrary, data.refLibrary || []); }
+          else { stories = data.stories; refLibrary = data.refLibrary || []; }
           stories.forEach(normalizeStory);
-          await persistUserBundle();
-          renderLibrary(); renderRefLibrary();
+          await persistUserBundle(); renderLibrary(); renderRefLibrary();
           alert('✅ Khôi phục dữ liệu thành công!');
         } catch (err) { alert('❌ Lỗi khôi phục: ' + err.message); }
         e.target.value = '';
@@ -2806,8 +3015,7 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
       settings.customModel = document.getElementById('set-custom-model').value.trim();
       settings.temperature = parseFloat(document.getElementById('set-temp').value);
       await persistUserBundle();
-      showSettingsMsg('✅ Đã lưu cài đặt thành công!', 'alert-ok');
-      checkApiKeyBanner();
+      showSettingsMsg('✅ Đã lưu cài đặt thành công!', 'alert-ok'); checkApiKeyBanner();
     }
     async function testApiConnection() {
       await saveSettings();
@@ -2823,12 +3031,8 @@ Hãy triển khai Chương ${nextNum} đủ 3–4 phân cảnh chi tiết để 
     }
 
     // ============== UTILS ==============
-    function countWords(str) {
-      return String(str || '').trim().split(/\s+/).filter(Boolean).length;
-    }
-    function escapeHtml(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+    function countWords(str) { return String(str || '').trim().split(/\s+/).filter(Boolean).length; }
+    function escapeHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function formatParagraphs(text) {
       return String(text || '').split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => `<p>${escapeHtml(p)}</p>`).join('');
     }
