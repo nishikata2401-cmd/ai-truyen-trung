@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Huyền Thư AI v3.2 - Viết Truyện Rẽ Nhánh</title>
+  <title>Huyền Thư AI v3.3 - Viết Truyện Rẽ Nhánh</title>
   <link rel="manifest" href="manifest.json" />
   <!-- JSZip dùng để đọc/xuất file .DOCX và .EPUB -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -333,9 +333,7 @@
       display: block;
       transition: 0.15s;
     }
-    .choice-btn:hover {
-      border-color: rgba(245, 158, 11, 0.55);
-    }
+    .choice-btn:hover { border-color: rgba(245, 158, 11, 0.55); }
     .choice-btn.selected {
       border-color: var(--accent);
       background: rgba(245, 158, 11, 0.16);
@@ -725,7 +723,7 @@
         <button class="btn btn-secondary" id="btn-next-chap" onclick="goToChapter(currentChapterIdx + 1)">Chương sau ➡</button>
       </div>
 
-      <!-- Error placed right near branching/loading so it's ALWAYS visible -->
+      <!-- Error placed right near branching/loading -->
       <div id="reader-error" class="alert alert-err mt-16" style="display:none;"></div>
 
       <!-- Loading while generating next chapter -->
@@ -745,7 +743,6 @@
           </div>
         </div>
 
-        <!-- Quick display strips -->
         <div id="reader-sliders-strip" class="slider-summary-strip" onclick="openSlidersModal()"></div>
         <div id="reader-corruption-strip" class="slider-summary-strip" onclick="openCorruptionModal()"></div>
         <div id="reader-refs-strip" class="slider-summary-strip" onclick="openStoryRefModal()"></div>
@@ -759,18 +756,18 @@
             <b style="color:var(--accent);">✓ Hướng đã chọn:</b>
             <span id="selected-branch-preview"></span>
           </div>
-          <button class="btn btn-primary" onclick="confirmSelectedBranch()">✍️ Viết Tiếp Chương Sau Theo Hướng Này</button>
+          <button type="button" class="btn btn-primary" onclick="confirmSelectedBranch()">✍️ Viết Tiếp Chương Sau Theo Hướng Này</button>
         </div>
 
         <label style="margin-top:12px;">Hoặc tự nhập hướng đi / bẻ lái cốt truyện theo ý bạn:</label>
         <div class="row">
-          <input type="text" id="custom-choice-input" placeholder="VD: Đột nhiên một vị nữ ma đầu xuất hiện..." />
-          <button class="btn btn-primary" style="flex:0 0 auto; width:auto;" onclick="submitCustomChoice()">✍️ Viết Tiếp</button>
+          <input type="text" id="custom-choice-input" placeholder="VD: Đột nhiên một vị nữ ma đầu xuất hiện..." onkeydown="if(event.key==='Enter') submitCustomChoice();" />
+          <button type="button" class="btn btn-secondary" style="flex:0 0 auto; width:auto;" onclick="submitCustomChoice()">✍️ Viết Ý Tự Nhập</button>
         </div>
 
         <div class="row mt-12">
-          <button class="btn btn-success btn-sm" onclick="aiAutoBranch()">⚡ AI Tự Chọn Theo Thanh %</button>
-          <button class="btn btn-secondary btn-sm" onclick="regenerateCurrentChapter()">🔄 Viết Lại Chương Này</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="aiAutoBranch()">⚡ AI Tự Chọn Theo Thanh %</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="regenerateCurrentChapter()">🔄 Viết Lại Chương Này</button>
         </div>
       </div>
 
@@ -788,7 +785,6 @@
 
   <!-- VIEW 5: SETTINGS -->
   <div id="view-settings" class="view">
-    <!-- ACCOUNT CARD -->
     <div class="card">
       <div class="card-title">👤 Tài Khoản & Đồng Bộ Đám Mây</div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -805,7 +801,6 @@
       <div id="cloud-sync-msg" class="alert mt-8" style="display:none;"></div>
     </div>
 
-    <!-- API CARD -->
     <div class="card">
       <div class="card-title">🤖 Cấu Hình Gemini API</div>
 
@@ -843,7 +838,6 @@
       </div>
     </div>
 
-    <!-- BACKUP CARD -->
     <div class="card">
       <div class="card-title">🛡️ Sao Lưu & Khôi Phục Thủ Công (.JSON)</div>
       <div class="row">
@@ -1994,7 +1988,7 @@
       else switchView('create');
     }
 
-    // ============== 8. GEMINI API ENGINE (THINKING-SAFE + ROBUST JSON) ==============
+    // ============== 8. GEMINI API ENGINE ==============
     function getActiveModel() { return settings.model === 'custom' ? (settings.customModel || '').trim() : settings.model; }
     function getCurrentStory() { return stories.find(s => s.id === currentStoryId) || null; }
 
@@ -2025,7 +2019,7 @@ ${refBlock}
 2. Triển khai mỗi chương thành 3–4 phân cảnh liền mạch (Mở cảnh giàu không khí → Đối thoại tự nhiên sắc sảo & đấu tâm lý → Cao trào hành động/drama chi tiết → Phản ứng & nút thắt cuối chương) để đạt trọn vẹn 2000–3000 chữ cực kỳ cuốn hút, không tóm tắt lướt.
 3. Văn phong tiếng Việt mượt mà, giàu cảm xúc, dễ đọc. Chia đoạn rõ ràng bằng \\n\\n.
 4. Cập nhật đầy đủ danh sách "characters" (ghi rõ gender: "Nữ"/"Nam"/"Khác", trường "pronouns" và mức "corruption" từ 0-100).
-5. Đề xuất ĐÚNG 8 LỰA CHỌN RẼ NHÁNH ("choices") đa dạng phong cách cho chương tiếp theo:
+5. Đề xuất ĐÚNG 8 LỰA CHỌN RẼ NHÁNH ("choices") đa dạng phong cách cho chương tiếp theo (chú ý trong câu mô tả choices cũng PHẢI dùng "nàng" cho nhân vật nữ, không dùng cô/cô ấy/cô ta):
    1. Bình thường / Ổn định | 2. Kịch tính / Chiến đấu | 3. Mưu trí / Ẩn nhẫn | 4. Tình cảm / Lãng mạn | 5. Nón xanh / Drama tình ái / Phản bội | 6. Bá đạo / Đả kiểm | 7. Hài hước / Khác người | 8. Bẻ lái táo bạo / Twist.`;
     }
 
@@ -2048,7 +2042,6 @@ ${refBlock}
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
 
-      // Gemini 3.5+ and Gemini 4 deprecate temperature; only send temperature on older/3.1 models
       const isNewerModel = /^gemini-(3\.[5-9]|4)/i.test(model);
       const genConfig = { maxOutputTokens: 65536 };
       if (!isNewerModel) {
@@ -2120,7 +2113,6 @@ ${refBlock}
       const candidate = data?.candidates?.[0];
       if (!candidate) throw new Error(`API từ chối trả về nội dung (Lý do: ${data?.promptFeedback?.blockReason || 'unknown'}).`);
 
-      // CRITICAL: Filter out internal `thought` parts on Gemini 3.x / Gemini 4 models!
       const parts = candidate?.content?.parts || [];
       const outputParts = parts.filter(p => !p.thought && typeof p.text === 'string');
       const rawText = (outputParts.length ? outputParts : parts).map(p => p.text || '').join('');
@@ -2132,7 +2124,7 @@ ${refBlock}
         return extractRobustJson(rawText);
       } catch (e) {
         const extra = candidate.finishReason === 'MAX_TOKENS' ? ' (bị cắt do vượt quá độ dài token)' : '';
-        throw new Error(`AI trả về JSON chưa hoàn chỉnh${extra}. Bạn hãy bấm viết lại một lần nữa!`);
+        throw new Error(`AI trả về JSON chưa hoàn chỉnh${extra}. Bạn hãy bấm thử lại!`);
       }
     }
 
@@ -2321,7 +2313,6 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
       document.getElementById('topbar-title').textContent = story.title;
       document.getElementById('reader-error').style.display = 'none';
 
-      // Reset branch selection when rendering chapter
       selectedBranchIdx = null;
       selectedBranchAction = '';
       const selBar = document.getElementById('selected-branch-bar');
@@ -2390,8 +2381,14 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
 
     function submitCustomChoice() {
       const val = document.getElementById('custom-choice-input').value.trim();
-      if (!val) return alert('Hãy nhập hướng rẽ nhánh bạn muốn!');
-      generateNextChapter(val);
+      if (val) {
+        generateNextChapter(val);
+      } else if (selectedBranchAction) {
+        // Nếu người dùng đã chọn 1 trong 8 hướng rồi bấm nhầm nút này, vẫn tự động chạy theo hướng đã chọn!
+        generateNextChapter(selectedBranchAction);
+      } else {
+        alert('Hãy bấm chọn 1 trong 8 hướng ở trên hoặc tự nhập hướng đi vào ô trống!');
+      }
     }
 
     function aiAutoBranch() {
@@ -2470,15 +2467,14 @@ ${lastChap.content}
 [HƯỚNG RẼ NHÁNH / HÀNH ĐỘNG ĐƯỢC CHỌN CHO CHƯƠNG ${nextNum}]:
 ${chosenAction}
 
-⚠️ NHẮC LẠI QUAN TRỌNG:
-1. Ở ngôi thứ ba, mọi nhân vật nữ CHỈ ĐƯỢC DÙNG "nàng" (hoặc tên riêng), TUYỆT ĐỐI CẤM dùng "cô, cô ấy, cô ta, bà ta".
+⚠️ NHẮC LẠI QUAN TRỌNG (GHI ĐÈ MỌI LỖI XƯNG HÔ CỦA CHƯƠNG CŨ):
+1. Ở ngôi thứ ba (kể cả trong content, summary và 8 choices), mọi nhân vật nữ CHỈ ĐƯỢC DÙNG "nàng" (hoặc tên riêng), TUYỆT ĐỐI CẤM dùng "cô, cô ấy, cô ta, bà ta". Nếu các chương trước có lỡ dùng "cô/cô ấy/cô ta/bà ta" ở ngôi thứ ba, từ CHƯƠNG ${nextNum} NÀY TRỞ ĐI BẮT BUỘC CHUYỂN HẾT SANG "nàng"!
 2. Phản ánh chính xác mức % Tha hóa của từng nhân vật nữ (10-30% vẫn giữ mình, chỉ lộ hàng/đụng chạm nhẹ; càng cao càng dễ tiến tới nón xanh).
 3. Triển khai đủ 3–4 phân cảnh chi tiết để đạt chuẩn 2000–3000 chữ, đồng bộ tuyệt đối hệ thống xưng hô, cập nhật lại characterState, mảng characters và đưa ra đúng 8 lựa chọn rẽ nhánh mới.`;
         }
 
         const res = await callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema: true });
 
-        // Merge returned characters while preserving user's corruptionSpeed and deterministic corruption progression
         let updatedChars = workingChars;
         if (Array.isArray(res.characters) && res.characters.length) {
           const workingByName = new Map(workingChars.map(c => [(c.name || '').trim().toLowerCase(), c]));
