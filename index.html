@@ -3,45 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#070b14" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Huyền Thư AI v3.3 - Viết Truyện Rẽ Nhánh</title>
+  <title>Huyền Thư AI v4.0 - Sáng Tạo & Viết Tiếp Truyện</title>
   <link rel="manifest" href="manifest.json" />
-  <!-- JSZip dùng để đọc/xuất file .DOCX và .EPUB -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #334155;
+      --bg: #070b14;
+      --bg-grad: radial-gradient(circle at 15% 0%, rgba(245, 158, 11, 0.08), transparent 45%), radial-gradient(circle at 85% 10%, rgba(168, 85, 247, 0.08), transparent 40%);
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --surface-glass: rgba(17, 24, 39, 0.84);
       --text: #e2e8f0;
       --text-muted: #94a3b8;
       --accent: #f59e0b;
-      --accent-hover: #d97706;
+      --accent-2: #fbbf24;
       --danger: #ef4444;
       --success: #10b981;
       --pink: #ec4899;
       --purple: #a855f7;
-      --border: #334155;
-      --reader-bg: #0f172a;
+      --info: #38bdf8;
+      --border: rgba(148, 163, 184, 0.16);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --reader-bg: #090d16;
       --reader-text: #e2e8f0;
-      --reader-font: system-ui, -apple-system, sans-serif;
+      --reader-font: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
       --reader-size: 18px;
     }
 
-    body.theme-sepia { --reader-bg: #f4ecd8; --reader-text: #3d3124; }
-    body.theme-light { --reader-bg: #ffffff; --reader-text: #1e293b; }
+    body.theme-sepia { --reader-bg: #f4ecd8; --reader-text: #3a2e21; }
+    body.theme-light { --reader-bg: #fcfcfd; --reader-text: #1e293b; }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 99px; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-grad);
+      background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: 76px;
+      padding-bottom: 80px;
     }
 
     #print-container { display: none; }
@@ -50,10 +61,8 @@
       body > *:not(#print-container) { display: none !important; }
       #print-container {
         display: block !important;
-        font-family: Georgia, "Times New Roman", serif;
-        color: #111;
-        line-height: 1.7;
-        padding: 10mm;
+        font-family: "Lora", Georgia, serif;
+        color: #111; line-height: 1.75; padding: 10mm;
       }
       #print-container .print-cover { text-align: center; page-break-after: always; padding-top: 30%; }
       #print-container .print-chap { page-break-before: always; }
@@ -64,297 +73,287 @@
 
     /* Auth Screen */
     #auth-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 70%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      overflow-y: auto;
+      position: fixed; inset: 0; z-index: 200;
+      background: radial-gradient(circle at top, #1e293b 0%, #070b14 75%);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px; overflow-y: auto;
     }
     #auth-screen.hidden { display: none; }
     .auth-card {
-      width: 100%;
-      max-width: 420px;
-      background: var(--surface);
+      width: 100%; max-width: 420px;
+      background: rgba(17, 24, 39, 0.92);
+      backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      border-radius: 22px; padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
     }
-    .auth-logo { text-align: center; margin-bottom: 14px; }
-    .auth-logo .emoji { font-size: 42px; }
-    .auth-logo h2 { margin: 6px 0 4px; color: var(--accent); font-size: 22px; }
+    .auth-logo { text-align: center; margin-bottom: 16px; }
+    .auth-logo .emoji {
+      width: 62px; height: 62px; margin: 0 auto 8px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.25), rgba(168,85,247,0.22));
+      border: 1px solid rgba(245,158,11,0.4);
+      border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 32px;
+    }
+    .auth-logo h2 { margin: 4px 0; color: var(--accent-2); font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
     .auth-tabs {
-      display: flex;
-      background: #0f172a;
-      border-radius: 10px;
-      padding: 4px;
-      margin-bottom: 14px;
+      display: flex; background: #070b14; border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; margin-bottom: 14px;
     }
     .auth-tab {
-      flex: 1;
-      text-align: center;
-      padding: 8px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-muted);
-      cursor: pointer;
-      border: none;
-      background: transparent;
+      flex: 1; text-align: center; padding: 9px; border-radius: 9px;
+      font-size: 13.5px; font-weight: 600; color: var(--text-muted);
+      cursor: pointer; border: none; background: transparent; transition: 0.2s;
     }
-    .auth-tab.active { background: var(--accent); color: #0f172a; }
+    .auth-tab.active {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #070b14; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
 
     /* Header */
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(15, 23, 42, 0.96);
-      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(7, 11, 20, 0.88);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .topbar-left { min-width: 0; flex: 1; }
     .topbar h1 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--accent);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.2px;
+      background: linear-gradient(90deg, #fbbf24, #f59e0b);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .autosave-pill { font-size: 10px; color: #6ee7b7; opacity: 0; transition: opacity 0.3s; }
+    .autosave-pill { font-size: 10px; color: #34d399; opacity: 0; transition: opacity 0.3s; font-weight: 500; }
     .autosave-pill.show { opacity: 1; }
-    .topbar-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+    .topbar-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; overflow-x: auto; max-width: 68%; }
 
-    /* Bottom Nav */
+    /* Bottom Nav (6 clean tabs) */
     .bottom-nav {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      z-index: 60;
-      background: #0b1220;
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: rgba(7, 11, 20, 0.94);
+      backdrop-filter: blur(16px);
       border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 7px 0 env(safe-area-inset-bottom, 7px);
+      display: flex; justify-content: space-around;
+      padding: 6px 2px env(safe-area-inset-bottom, 6px);
     }
     .nav-btn {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 10.5px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      cursor: pointer;
-      padding: 4px 8px;
+      flex: 1; position: relative;
+      background: none; border: none; color: var(--text-muted);
+      font-size: 10px; font-weight: 500;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      cursor: pointer; padding: 5px 2px; transition: 0.15s;
     }
-    .nav-btn .icon { font-size: 18px; }
-    .nav-btn.active { color: var(--accent); font-weight: 600; }
+    .nav-btn .icon { font-size: 17px; transition: transform 0.15s; }
+    .nav-btn.active { color: var(--accent-2); font-weight: 700; }
+    .nav-btn.active .icon { transform: translateY(-1px); }
+    .nav-btn.active::before {
+      content: ""; position: absolute; top: -6px; width: 24px; height: 3px;
+      border-radius: 0 0 4px 4px; background: var(--accent);
+    }
 
     /* Views */
-    .view { display: none; padding: 14px; max-width: 840px; margin: 0 auto; }
+    .view { display: none; padding: 14px; max-width: 860px; margin: 0 auto; animation: fadeIn 0.18s ease; }
     .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Hero Banner */
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(168, 85, 247, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 16px; padding: 14px 16px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
 
     /* Cards & Forms */
     .card {
-      background: var(--surface);
+      background: var(--surface-glass);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px;
+      border-radius: 16px;
+      padding: 16px;
       margin-bottom: 14px;
+      box-shadow: var(--shadow);
     }
-    .card-title { font-size: 16px; font-weight: 700; margin: 0 0 10px; color: #f8fafc; }
+    .card-title {
+      font-size: 15.5px; font-weight: 700; margin: 0 0 10px; color: #f8fafc;
+      display: flex; align-items: center; gap: 7px;
+    }
     label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin: 12px 0 6px;
+      display: block; font-size: 12.5px; font-weight: 600;
+      color: var(--text-muted); margin: 12px 0 6px;
     }
     input[type="text"], input[type="password"], input[type="url"], input[type="number"], select, textarea {
-      width: 100%;
-      background: #0f172a;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 14px;
-      font-family: inherit;
-      outline: none;
+      width: 100%; background: #070b14; color: var(--text);
+      border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 12px; font-size: 14px; font-family: inherit; outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-    textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+    }
+    textarea { min-height: 88px; resize: vertical; line-height: 1.55; }
 
     /* Buttons */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 11px; padding: 10px 14px;
+      font-size: 13.5px; font-weight: 600; font-family: inherit;
+      cursor: pointer; transition: 0.15s;
     }
-    .btn:active { transform: scale(0.98); }
+    .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #0f172a; width: 100%; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-secondary { background: var(--surface-2); color: var(--text); }
+    .btn-primary {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #070b14; width: 100%;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
+    }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-purple {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(99, 102, 241, 0.22));
+      color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.5); width: 100%;
+    }
+    .btn-info {
+      background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.4);
+    }
     .btn-success { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
-    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
     .btn-icon {
-      background: var(--surface-2);
-      color: var(--text);
-      padding: 6px 7px;
-      font-size: 13.5px;
-      border-radius: 8px;
-      border: none;
-      cursor: pointer;
+      background: rgba(30, 41, 59, 0.9); color: var(--text);
+      padding: 6px 8px; font-size: 13.5px; border-radius: 9px;
+      border: 1px solid var(--border); cursor: pointer;
     }
 
     /* Chips */
     .chips { display: flex; flex-wrap: wrap; gap: 7px; }
     .chip {
-      padding: 6px 11px;
-      border-radius: 20px;
-      font-size: 12px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      cursor: pointer;
-      user-select: none;
+      padding: 6px 11px; border-radius: 20px; font-size: 12px;
+      background: #070b14; border: 1px solid var(--border);
+      color: var(--text-muted); cursor: pointer; user-select: none; transition: 0.15s;
     }
     .chip.selected {
-      background: rgba(245, 158, 11, 0.2);
-      border-color: var(--accent);
-      color: #fde68a;
-      font-weight: 600;
+      background: rgba(245, 158, 11, 0.2); border-color: var(--accent);
+      color: #fde68a; font-weight: 600;
     }
 
-    /* Story & Ref Items */
+    /* Story Cards in Library */
     .story-item {
-      background: var(--surface);
+      position: relative;
+      background: var(--surface-glass);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
-      cursor: pointer;
+      border-left: 4px solid var(--accent);
+      border-radius: 15px; padding: 14px 14px 12px;
+      margin-bottom: 12px; cursor: pointer;
+      box-shadow: var(--shadow); transition: transform 0.15s, border-color 0.15s;
     }
+    .story-item:hover { border-color: rgba(245, 158, 11, 0.55); transform: translateY(-1px); }
     .story-item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .story-title { font-size: 16px; font-weight: 700; color: #fde68a; margin: 0 0 5px; }
-    .story-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 7px; line-height: 1.4; }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: rgba(245, 158, 11, 0.15);
-      color: #fcd34d;
-      margin-right: 4px;
-      margin-bottom: 4px;
+    .story-title { font-size: 16px; font-weight: 700; color: #fde68a; margin: 0 0 5px; line-height: 1.35; }
+    .story-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.45; }
+    .story-actions-bar {
+      display: flex; gap: 6px; margin-top: 10px; padding-top: 9px;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
     }
+    .badge {
+      display: inline-block; font-size: 11px; padding: 3px 8px;
+      border-radius: 6px; background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d; margin-right: 4px; margin-bottom: 4px; font-weight: 500;
+    }
+    .badge-purple { background: rgba(168, 85, 247, 0.2); color: #e9d5ff; }
+    .badge-blue { background: rgba(56, 189, 248, 0.18); color: #bae6fd; }
+
+    /* Blueprint & Continuation Cards */
+    .blueprint-box {
+      background: rgba(168, 85, 247, 0.07);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 15px; padding: 14px; margin-top: 14px;
+    }
+    .bp-char-card {
+      background: #070b14; border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px; margin-bottom: 9px;
+    }
+    .bp-char-card input, .bp-char-card select { padding: 7px 9px; font-size: 13px; }
+    .bp-char-card label { margin: 6px 0 3px; font-size: 11.5px; }
+
+    .dir-card {
+      background: #070b14; border: 1.5px solid var(--border);
+      border-radius: 12px; padding: 11px 13px; margin-bottom: 8px;
+      cursor: pointer; transition: 0.15s;
+    }
+    .dir-card.selected {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
     .ref-row {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
+      background: #070b14; border: 1px solid var(--border);
+      border-radius: 11px; padding: 10px 12px; margin-bottom: 8px;
     }
     .ref-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
     .ref-row select { padding: 6px 8px; font-size: 12.5px; }
 
     /* Reader View */
     #view-reader {
-      padding: 0;
-      max-width: 100%;
-      background: var(--reader-bg);
-      color: var(--reader-text);
+      padding: 0; max-width: 100%;
+      background: var(--reader-bg); color: var(--reader-text);
       min-height: calc(100vh - 54px);
     }
-    .reader-container {
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 16px 16px 100px;
-    }
+    .reader-container { max-width: 760px; margin: 0 auto; padding: 20px 18px 104px; }
     .chapter-heading {
-      font-size: 21px;
-      font-weight: 800;
-      margin: 4px 0 6px;
-      line-height: 1.35;
-      color: var(--accent);
+      font-size: 22px; font-weight: 800; margin: 4px 0 8px; line-height: 1.35;
+      color: var(--accent); letter-spacing: -0.2px;
     }
-    .chapter-stats { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+    .chapter-stats {
+      font-size: 12px; color: var(--text-muted); margin-bottom: 18px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
     .chapter-content {
       font-family: var(--reader-font);
       font-size: var(--reader-size);
-      line-height: 1.82;
-      text-align: justify;
+      line-height: 1.88; text-align: justify;
     }
-    .chapter-content p { margin: 0 0 15px; text-indent: 1.2em; }
+    .chapter-content p { margin: 0 0 16px; text-indent: 1.4em; }
+
+    /* Plan Progress Bar */
+    .plan-banner {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;
+      font-size: 12.5px; color: #bae6fd;
+    }
+    .progress-track { height: 6px; background: rgba(148,163,184,0.2); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #f59e0b); border-radius: 4px; }
 
     /* Branching Box */
     .branch-box {
-      margin-top: 24px;
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 15px;
+      margin-top: 26px; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 18px; padding: 16px;
+      box-shadow: var(--shadow);
     }
-    .branch-box h3 { margin: 0 0 10px; font-size: 15px; color: var(--accent); }
+    .branch-box h3 { margin: 0 0 10px; font-size: 15px; color: var(--accent-2); }
     .choice-btn {
-      width: 100%;
-      text-align: left;
-      background: #0f172a;
-      color: var(--text);
-      border: 1.5px solid var(--border);
-      border-radius: 11px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      font-size: 13.5px;
-      line-height: 1.45;
-      cursor: pointer;
-      display: block;
-      transition: 0.15s;
+      width: 100%; text-align: left; background: #070b14; color: var(--text);
+      border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 11px 13px; margin-bottom: 8px; font-size: 13.5px;
+      line-height: 1.48; cursor: pointer; display: block; transition: 0.15s;
     }
     .choice-btn:hover { border-color: rgba(245, 158, 11, 0.55); }
     .choice-btn.selected {
-      border-color: var(--accent);
-      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--accent); background: rgba(245, 158, 11, 0.14);
       box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
     }
     .selected-branch-bar {
       background: rgba(245, 158, 11, 0.12);
       border: 1px solid var(--accent);
-      border-radius: 12px;
-      padding: 12px;
-      margin: 12px 0;
+      border-radius: 12px; padding: 12px; margin: 12px 0;
     }
     .choice-tag {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 5px;
-      margin-bottom: 4px;
-      background: rgba(168, 85, 247, 0.22);
-      color: #e9d5ff;
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 5px; margin-bottom: 4px;
+      background: rgba(168, 85, 247, 0.22); color: #e9d5ff;
     }
     .choice-tag.drama { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
     .choice-tag.action { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
@@ -364,59 +363,37 @@
 
     /* Sliders & Corruption Cards */
     .slider-card {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 10px 12px;
-      margin-bottom: 9px;
+      background: #070b14; border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 12px; margin-bottom: 9px;
     }
     .slider-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 6px;
-      font-size: 13px;
-      font-weight: 600;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 6px; margin-bottom: 6px; font-size: 13px; font-weight: 600;
     }
-    .slider-val { color: var(--accent); font-weight: 700; min-width: 38px; text-align: right; }
+    .slider-val { color: var(--accent-2); font-weight: 700; min-width: 38px; text-align: right; }
     .slider-controls { display: flex; align-items: center; gap: 8px; }
     .slider-controls input[type="range"] { flex: 1; accent-color: var(--accent); }
     .trend-btn {
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-muted);
-      cursor: pointer;
-      white-space: nowrap;
+      font-size: 11px; padding: 4px 8px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-muted); cursor: pointer; white-space: nowrap;
     }
     .trend-btn.up { border-color: #10b981; color: #6ee7b7; background: rgba(16,185,129,0.15); }
     .trend-btn.down { border-color: #ef4444; color: #fca5a5; background: rgba(239,68,68,0.15); }
     .speed-chip {
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-muted);
-      cursor: pointer;
+      font-size: 11px; padding: 5px 9px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-muted); cursor: pointer;
     }
     .speed-chip.active {
-      border-color: var(--pink);
-      color: #fbcfe8;
-      background: rgba(236, 72, 153, 0.2);
-      font-weight: 700;
+      border-color: var(--pink); color: #fbcfe8;
+      background: rgba(236, 72, 153, 0.22); font-weight: 700;
     }
 
     /* Character Cards */
     .char-card {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
+      background: #070b14; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
     }
     .char-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .char-name { font-size: 15px; font-weight: 700; color: #fde68a; }
@@ -428,54 +405,36 @@
 
     /* Modals */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.74);
-      z-index: 100;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px); z-index: 100;
+      display: none; align-items: flex-end; justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: var(--surface);
-      color: var(--text);
-      width: 100%;
-      max-width: 700px;
-      max-height: 86vh;
-      border-radius: 20px 20px 0 0;
-      padding: 18px;
-      overflow-y: auto;
-      border-top: 1px solid var(--border);
+      background: var(--surface); color: var(--text);
+      width: 100%; max-width: 720px; max-height: 87vh;
+      border-radius: 22px 22px 0 0; padding: 18px;
+      overflow-y: auto; border-top: 1px solid var(--border);
+      box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
     }
     .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      gap: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; gap: 8px;
     }
-    .modal-header h3 { margin: 0; font-size: 16px; color: var(--accent); }
+    .modal-header h3 { margin: 0; font-size: 16px; color: var(--accent-2); }
 
     /* Loader */
     .loading-box {
-      display: none;
-      text-align: center;
-      padding: 24px 16px;
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--accent);
-      border-radius: 14px;
-      margin-top: 18px;
+      display: none; text-align: center; padding: 24px 16px;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--accent); border-radius: 16px; margin-top: 18px;
+      box-shadow: var(--shadow);
     }
     .loading-box.active { display: block; }
     .spinner {
-      width: 32px; height: 32px;
-      border: 3px solid var(--surface-2);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin: 0 auto 10px;
+      width: 34px; height: 34px; border: 3px solid var(--surface-2);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin: 0 auto 10px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -487,42 +446,25 @@
     .mt-16 { margin-top: 16px; }
     .text-muted { color: var(--text-muted); font-size: 12.5px; }
     .alert {
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      margin-bottom: 12px;
-      line-height: 1.45;
+      padding: 10px 12px; border-radius: 11px; font-size: 13px;
+      margin-bottom: 12px; line-height: 1.45;
     }
     .alert-warn { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; }
     .alert-err { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; }
     .alert-ok { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0; }
 
     .chapter-list-item {
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 13.5px;
+      padding: 10px 8px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px;
     }
     .chapter-list-title { flex: 1; cursor: pointer; }
-    .chapter-list-item.current .chapter-list-title { color: var(--accent); font-weight: 700; }
+    .chapter-list-item.current .chapter-list-title { color: var(--accent-2); font-weight: 700; }
 
-    .slider-summary-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 8px;
-    }
+    .slider-summary-strip { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
     .slider-pill {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 12px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: #cbd5e1;
-      cursor: pointer;
+      font-size: 11px; padding: 3px 8px; border-radius: 12px;
+      background: #070b14; border: 1px solid var(--border);
+      color: #cbd5e1; cursor: pointer;
     }
   </style>
 </head>
@@ -537,7 +479,7 @@
       <div class="auth-logo">
         <div class="emoji">📜</div>
         <h2>Huyền Thư AI</h2>
-        <div class="text-muted">Đăng nhập để đồng bộ tủ truyện & file tham khảo</div>
+        <div class="text-muted">Studio sáng tác & viết tiếp tiểu thuyết rẽ nhánh</div>
       </div>
 
       <div class="auth-tabs">
@@ -598,20 +540,27 @@
       ⚠️ Bạn chưa nhập <b>Gemini API Key</b>. Hãy vào mục <b>Cài đặt ⚙️</b> để dán Key trước khi tạo truyện nhé!
     </div>
 
-    <div class="row" style="margin-bottom:14px;">
-      <button class="btn btn-primary" onclick="switchView('create')">✨ Tạo Bộ Truyện Mới</button>
-      <button class="btn btn-secondary" id="btn-quick-sync" style="flex:0 0 auto; display:none;" onclick="manualCloudSync()">☁️ Đồng bộ</button>
+    <div class="hero-banner">
+      <div>
+        <div style="font-size:15px; font-weight:800; color:#fde68a;">📚 Tủ Truyện Của Bạn</div>
+        <div class="text-muted" id="lib-summary-stats">Sáng tác mới hoặc viết tiếp / phiên ngoại từ truyện có sẵn</div>
+      </div>
+      <div style="display:flex; gap:7px;">
+        <button class="btn btn-secondary btn-sm" id="btn-quick-sync" style="display:none;" onclick="manualCloudSync()">☁️ Đồng bộ</button>
+        <button class="btn btn-info btn-sm" onclick="switchView('continue')">✍️ Viết tiếp</button>
+        <button class="btn btn-primary btn-sm" style="width:auto;" onclick="switchView('create')">✨ Tạo mới</button>
+      </div>
     </div>
 
     <div id="story-list"></div>
   </div>
 
-  <!-- VIEW 2: CREATE STORY -->
+  <!-- VIEW 2: CREATE NEW STORY -->
   <div id="view-create" class="view">
     <div class="card">
-      <div class="card-title">🖋️ Khởi Tạo Thế Giới Truyện</div>
+      <div class="card-title">🖋️ Khởi Tạo Thế Giới Truyện Mới</div>
 
-      <label>Tên truyện (để trống AI sẽ tự đặt)</label>
+      <label>Tên truyện (có thể để trống để AI gợi ý ở bước dựng thế giới)</label>
       <input type="text" id="create-title" placeholder="VD: Ta Ở Ma Tông Tu Thành Trường Sinh..." oninput="saveCreateDraft()" />
 
       <label>Thể loại chính</label>
@@ -646,16 +595,17 @@
       <select id="create-length" onchange="saveCreateDraft()">
         <option value="tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt" selected>Tối ưu hay & sâu (2000 – 3000 chữ - Khuyên dùng)</option>
         <option value="vừa đủ khoảng 1200 đến 1600 chữ tiếng Việt">Vừa (~1400 chữ)</option>
+        <option value="ngắn gọn khoảng 600 đến 800 chữ tiếng Việt">Ngắn (~700 chữ)</option>
         <option value="rất dài, đại chương chi tiết từ 3000 đến 4000 chữ tiếng Việt">Đại chương (3000 – 4000 chữ)</option>
       </select>
 
       <label>🗣️ Hệ thống Xưng hô cố định của bộ truyện (Đồng bộ toàn truyện)</label>
       <textarea id="create-pronouns" style="min-height:78px;" oninput="saveCreateDraft()" placeholder="Tự động điền theo thể loại, bạn có thể sửa thêm..."></textarea>
       <div class="text-muted mt-8" style="font-size:11.5px;">
-        🔒 Luật mặc định đã khóa: <b>Ngôi thứ ba chỉ nhân vật nữ CHỈ dùng "nàng"</b> (cấm cô, cô ấy, cô ta, bà ta). Không xưng mày/tao giữa nam & nữ; chỉ dùng mày/tao ở hiện đại giữa bạn thân cùng giới hoặc kẻ thù cùng giới.
+        🔒 Luật mặc định đã khóa: <b>Ngôi thứ ba chỉ nhân vật nữ CHỈ dùng "nàng"</b> (cấm cô, cô ấy, cô ta, bà ta). Không xưng mày/tao giữa nam & nữ.
       </div>
 
-      <label>📎 Chọn File Tham Khảo cho bộ truyện này (Tùy chọn)</label>
+      <label>📎 Chọn File Tham Khảo để AI biến tấu & cải thiện (Tùy chọn)</label>
       <div id="create-refs-picker"></div>
 
       <label>🎛️ Thanh % Xu hướng cốt truyện (tự động ảnh hưởng AI)</label>
@@ -665,29 +615,177 @@
         <button class="btn btn-secondary btn-sm" style="flex:0 0 auto;" onclick="addCustomSlider('create')">+ Thêm</button>
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
-        <label style="margin:0;">Cốt truyện ban đầu / Nhân vật chính</label>
-        <button class="btn btn-secondary btn-sm" id="btn-suggest-plot" onclick="suggestPlot()">🎲 AI Tự Nghĩ Cốt Truyện</button>
+      <label>Ý tưởng sơ khởi của bạn (có thể để trống nếu muốn AI tự nghĩ từ đầu hoặc dựa vào File tham khảo)</label>
+      <textarea id="create-plot" style="min-height:86px;" oninput="saveCreateDraft()" placeholder="Nhập ý tưởng sơ khởi (nếu có)... Hoặc bấm nút tím bên dưới để AI tự dựng Thế giới, Cốt truyện & Dàn nhân vật hoàn chỉnh rồi bạn chỉnh sửa trước khi viết Chương 1!"></textarea>
+
+      <button type="button" class="btn btn-purple mt-12" id="btn-build-blueprint" onclick="generateStoryBlueprint()">
+        🔮 AI Xây Dựng Cốt Truyện, Thế Giới & Nhân Vật (Biến tấu & Cải thiện)
+      </button>
+
+      <div id="create-blueprint-section" class="blueprint-box" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+          <b style="color:#e9d5ff; font-size:14.5px;">🗺️ Bản Nháp Thế Giới & Dàn Nhân Vật (Tự do sửa trước khi viết)</b>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="clearBlueprint()">Xóa nháp</button>
+        </div>
+        <p class="text-muted" style="margin:0 0 8px;">
+          Bạn có thể <b>sửa lại Tên truyện, Thế giới, Cốt truyện</b> và <b>đổi tên/tính cách từng nhân vật bên dưới</b>. Khi bấm viết Chương 1, AI sẽ dùng đúng các tên & thiết lập bạn đã sửa!
+        </p>
+
+        <label style="margin-top:6px;">🌍 Bối cảnh Thế giới & Hệ thống sức mạnh / Quy tắc</label>
+        <textarea id="create-world" style="min-height:110px;" oninput="saveCreateDraft()" placeholder="Mô tả bối cảnh thế giới, cảnh giới, thế lực..."></textarea>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; margin-bottom:6px;">
+          <label style="margin:0;">👥 Dàn Nhân Vật Khởi Đầu (Đổi tên & sửa chi tiết trực tiếp)</label>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addBlueprintChar()">+ Thêm NV</button>
+        </div>
+        <div id="create-chars-editor"></div>
       </div>
-      <textarea id="create-plot" style="margin-top:6px;" oninput="saveCreateDraft()" placeholder="Nhập ý tưởng của bạn HOẶC để trống / bấm 'AI Tự Nghĩ Cốt Truyện' để AI tự sáng tạo."></textarea>
 
       <div id="create-error" class="alert alert-err mt-12" style="display:none;"></div>
 
       <div id="create-loading" class="loading-box">
         <div class="spinner"></div>
-        <div id="create-loading-text">AI đang vận công viết Chương 1 (2000–3000 chữ) & dựng dàn nhân vật...</div>
+        <div id="create-loading-text">AI đang vận công...</div>
       </div>
 
-      <button class="btn btn-primary mt-16" id="btn-start-story" onclick="startNewStory()">🚀 Bắt Đầu Viết Chương 1</button>
+      <button type="button" class="btn btn-primary mt-16" id="btn-start-story" onclick="startNewStory()">🚀 Bắt Đầu Viết Chương 1</button>
     </div>
   </div>
 
-  <!-- VIEW 3: REFERENCE LIBRARY -->
+  <!-- VIEW 3: CONTINUE STORY / SIDE STORY (NEW!) -->
+  <div id="view-continue" class="view">
+    <div class="card">
+      <div class="card-title">✍️ Viết Tiếp Truyện & Phiên Ngoại (Từ truyện đã End hoặc Chưa End)</div>
+      <p class="text-muted" style="margin-top:0; line-height:1.5;">
+        AI sẽ đọc bộ truyện nguồn (từ Tủ truyện, File sách trên máy hoặc Kho tham khảo) để <b>hệ thống hóa toàn bộ cốt truyện, văn phong, nhân vật</b> và đề xuất các hướng viết tiếp hoặc phiên ngoại.
+      </p>
+
+      <label>1. Chọn nguồn truyện muốn viết tiếp</label>
+      <div class="auth-tabs" style="margin-bottom:10px;">
+        <button type="button" class="auth-tab active" id="cs-tab-lib" onclick="switchContSource('lib')">📚 Tủ truyện</button>
+        <button type="button" class="auth-tab" id="cs-tab-file" onclick="switchContSource('file')">📂 Tải File</button>
+        <button type="button" class="auth-tab" id="cs-tab-ref" onclick="switchContSource('ref')">📎 Tham khảo / Dán</button>
+      </div>
+
+      <!-- Source A: Library -->
+      <div id="cont-src-lib">
+        <select id="cont-lib-select" onchange="onContLibChange()"></select>
+      </div>
+
+      <!-- Source B: Upload File -->
+      <div id="cont-src-file" style="display:none;">
+        <button type="button" class="btn btn-secondary" style="width:100%;" onclick="document.getElementById('cont-file-input').click()">
+          📂 Chọn File Truyện (.TXT, .DOCX, .EPUB, .MOBI)
+        </button>
+        <input type="file" id="cont-file-input" accept=".txt,.md,.docx,.epub,.mobi,.prc" style="display:none;" onchange="handleContFileUpload(event)" />
+        <div id="cont-file-status" class="text-muted mt-8">Chưa chọn file nào.</div>
+      </div>
+
+      <!-- Source C: Reference Library or Paste -->
+      <div id="cont-src-ref" style="display:none;">
+        <select id="cont-ref-select" onchange="onContRefSelect()"></select>
+        <label>Hoặc dán trực tiếp nội dung / tóm tắt các chương cuối của bộ truyện:</label>
+        <textarea id="cont-paste-text" style="min-height:110px;" placeholder="Dán nội dung truyện (hoặc phần cuối truyện) vào đây..."></textarea>
+      </div>
+
+      <button type="button" class="btn btn-purple mt-16" id="btn-analyze-cont" onclick="analyzeStoryForContinuation()">
+        🧠 AI Đọc, Hệ Thống Hóa & Đề Xuất Hướng Viết Tiếp / Phiên Ngoại
+      </button>
+
+      <div id="cont-error" class="alert alert-err mt-12" style="display:none;"></div>
+
+      <div id="cont-loading" class="loading-box">
+        <div class="spinner"></div>
+        <div id="cont-loading-text">AI đang đọc & hệ thống hóa toàn bộ cốt truyện, văn phong và nhân vật...</div>
+      </div>
+    </div>
+
+    <!-- Step 2: Continuation Blueprint & Length Config -->
+    <div id="cont-blueprint-panel" class="card" style="display:none; border-color: rgba(56, 189, 248, 0.4);">
+      <div class="card-title" style="color:#bae6fd;">🗺️ Kết Quả Hệ Thống Hóa & Cấu Hình Viết Tiếp</div>
+
+      <div id="cont-ending-status" class="alert alert-ok" style="margin-bottom:10px;"></div>
+
+      <label style="margin-top:4px;">Tên phần viết tiếp / Phiên ngoại</label>
+      <input type="text" id="cont-title" />
+
+      <div id="cont-save-mode-wrap" style="display:none;">
+        <label>Cách lưu vào Tủ truyện</label>
+        <select id="cont-save-mode">
+          <option value="new_story">🌿 Tạo thành bộ Phần 2 / Phiên ngoại mới (Giữ nguyên bộ gốc)</option>
+          <option value="append_existing">➕ Viết nối tiếp trực tiếp vào cuối bộ truyện gốc</option>
+        </select>
+      </div>
+
+      <label>✍️ Văn phong học theo tác phẩm gốc (AI giữ đúng giọng văn này)</label>
+      <textarea id="cont-style" style="min-height:76px;"></textarea>
+
+      <label>📖 Hệ thống hóa Cốt truyện, Thế giới & Điểm dừng hiện tại (Có thể tự sửa)</label>
+      <textarea id="cont-summary" style="min-height:120px;"></textarea>
+
+      <label>🗣️ Hệ thống Xưng hô đồng bộ</label>
+      <textarea id="cont-pronouns" style="min-height:66px;"></textarea>
+
+      <label>👥 Dàn nhân vật hiện tại (Bấm để xem/sửa tên nhanh)</label>
+      <div id="cont-chars-editor"></div>
+
+      <label style="margin-top:14px;">🧭 2. Chọn Hướng Đi Tiếp Theo / Phiên Ngoại (AI đề xuất hoặc tự nhập)</label>
+      <div id="cont-directions-list"></div>
+      <textarea id="cont-chosen-direction" class="mt-8" style="min-height:72px;" placeholder="Bấm chọn 1 hướng ở trên HOẶC tự gõ ý tưởng viết tiếp / phiên ngoại của bạn..."></textarea>
+
+      <label style="margin-top:14px;">📏 3. Chọn Số Lượng Chương & Độ Dài Phần Viết Tiếp</label>
+      <div class="grid-2">
+        <div>
+          <label style="margin-top:4px;">Hình thức</label>
+          <select id="cont-type">
+            <option value="Viết tiếp chính truyện">Viết tiếp chính truyện (Phần tiếp)</option>
+            <option value="Phiên ngoại">Phiên ngoại (Ngoại truyện)</option>
+          </select>
+        </div>
+        <div>
+          <label style="margin-top:4px;">Số chương dự kiến (0 = Vô hạn)</label>
+          <input type="number" id="cont-chap-count" min="0" max="200" value="5" />
+        </div>
+      </div>
+
+      <div class="chips mt-8">
+        <div class="chip" onclick="setContChapCount(1)">1 ch (Phiên ngoại nhanh)</div>
+        <div class="chip" onclick="setContChapCount(3)">3 ch (Ngắn)</div>
+        <div class="chip" onclick="setContChapCount(5)">5 ch</div>
+        <div class="chip" onclick="setContChapCount(10)">10 ch (Vừa)</div>
+        <div class="chip" onclick="setContChapCount(20)">20 ch (Dài)</div>
+        <div class="chip" onclick="setContChapCount(30)">30 ch (Đại bộ)</div>
+        <div class="chip" onclick="setContChapCount(0)">♾️ Không giới hạn</div>
+      </div>
+
+      <label>Độ dài chữ mỗi chương viết tiếp</label>
+      <select id="cont-chap-length">
+        <option value="ngắn gọn khoảng 600 đến 800 chữ tiếng Việt">Ngắn (~700 chữ - Nhanh)</option>
+        <option value="vừa đủ khoảng 1200 đến 1600 chữ tiếng Việt">Vừa (~1400 chữ)</option>
+        <option value="tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt" selected>Tối ưu hay & sâu (2000 – 3000 chữ - Khuyên dùng)</option>
+        <option value="rất dài, đại chương chi tiết từ 3000 đến 4000 chữ tiếng Việt">Đại chương (3000 – 4000 chữ)</option>
+      </select>
+
+      <div id="cont-start-loading" class="loading-box">
+        <div class="spinner"></div>
+        <div id="cont-start-loading-text">AI đang viết chương mở đầu cho phần viết tiếp...</div>
+      </div>
+
+      <div class="row mt-16">
+        <button type="button" class="btn btn-primary" id="btn-start-cont" onclick="startContinuationStory(false)">🚀 Bắt Đầu Viết Chương 1 Phần Này</button>
+      </div>
+      <button type="button" class="btn btn-info mt-8" style="width:100%;" id="btn-start-cont-auto" onclick="startContinuationStory(true)">
+        ⚡ Tự Động Viết Luôn Nhiều Chương (Theo số chương đã chọn)
+      </button>
+    </div>
+  </div>
+
+  <!-- VIEW 4: REFERENCE LIBRARY -->
   <div id="view-refs" class="view">
     <div class="card">
       <div class="card-title">📎 Kho File Tham Khảo (Văn phong & Thế giới)</div>
       <p class="text-muted" style="margin-top:0; line-height:1.5;">
-        Tải lên file truyện mẫu (<b>.TXT, .MD, .DOCX, .EPUB, .MOBI</b>) hoặc dán đoạn văn hay để làm tư liệu. Khi viết bất kỳ bộ truyện nào (kể cả truyện đang viết dở), bạn có thể bấm nút <b>📎</b> để chọn AI học văn phong hay cách xây dựng cốt truyện từ từng file (chỉ học & sáng tạo mới, không bê nguyên si).
+        Tải lên file truyện mẫu (<b>.TXT, .MD, .DOCX, .EPUB, .MOBI</b>) hoặc dán đoạn văn hay để làm tư liệu. Khi tạo truyện mới hoặc viết tiếp truyện cũ, AI sẽ dựa vào đó để học văn phong hoặc biến tấu sáng tạo.
       </p>
 
       <div class="row">
@@ -710,30 +808,37 @@
     <div id="ref-library-list"></div>
   </div>
 
-  <!-- VIEW 4: READER -->
+  <!-- VIEW 5: READER -->
   <div id="view-reader" class="view">
     <div class="reader-container">
       <div class="chapter-heading" id="reader-chapter-title"></div>
       <div class="chapter-stats" id="reader-chapter-stats"></div>
       <div class="chapter-content" id="reader-content"></div>
 
-      <!-- Prev/Next Chapter Nav -->
       <div class="row mt-16" id="chapter-nav-row">
         <button class="btn btn-secondary" id="btn-prev-chap" onclick="goToChapter(currentChapterIdx - 1)">⬅ Chương trước</button>
         <button class="btn btn-secondary" id="btn-next-chap" onclick="goToChapter(currentChapterIdx + 1)">Chương sau ➡</button>
       </div>
 
-      <!-- Error placed right near branching/loading -->
       <div id="reader-error" class="alert alert-err mt-16" style="display:none;"></div>
 
-      <!-- Loading while generating next chapter -->
       <div id="reader-loading" class="loading-box">
         <div class="spinner"></div>
-        <div id="reader-loading-text">AI đang múa bút viết chương tiếp theo (2000–3000 chữ)...</div>
+        <div id="reader-loading-text">AI đang múa bút viết chương tiếp theo...</div>
+        <button type="button" class="btn btn-danger btn-sm mt-12" id="btn-stop-autobatch" style="display:none;" onclick="cancelAutoBatch()">⏹️ Dừng viết tự động sau chương này</button>
       </div>
 
       <!-- Branching Box (Shown on latest chapter) -->
       <div id="branch-box" class="branch-box" style="display:none;">
+        <!-- Planned Chapters Progress Banner -->
+        <div id="reader-plan-banner" class="plan-banner" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span id="reader-plan-text"></span>
+            <button type="button" class="btn btn-info btn-sm" style="padding:3px 8px; font-size:11px;" onclick="editPlannedChapters()">✏️ Đổi</button>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="reader-plan-fill" style="width:0%;"></div></div>
+        </div>
+
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
           <h3 style="margin:0;">🌿 8 Hướng Rẽ Nhánh Chương Tiếp Theo</h3>
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
@@ -750,7 +855,6 @@
         <p class="text-muted" style="margin:0 0 8px;">Bấm chọn 1 hướng bên dưới, sau đó bấm nút xác nhận để viết tiếp:</p>
         <div id="choices-container"></div>
 
-        <!-- Confirm Selected Direction Bar -->
         <div id="selected-branch-bar" class="selected-branch-bar" style="display:none;">
           <div style="font-size:13px; line-height:1.45; margin-bottom:8px;">
             <b style="color:var(--accent);">✓ Hướng đã chọn:</b>
@@ -769,9 +873,19 @@
           <button type="button" class="btn btn-success btn-sm" onclick="aiAutoBranch()">⚡ AI Tự Chọn Theo Thanh %</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="regenerateCurrentChapter()">🔄 Viết Lại Chương Này</button>
         </div>
+
+        <!-- Auto Write Batch Row -->
+        <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+          <span class="text-muted" style="font-size:12px;">⚡ Tự động viết liên tiếp:</span>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="speed-chip" onclick="startAutoWriteBatch(2)">+2 chương</button>
+            <button type="button" class="speed-chip" onclick="startAutoWriteBatch(3)">+3 chương</button>
+            <button type="button" class="speed-chip" onclick="startAutoWriteBatch(5)">+5 chương</button>
+            <button type="button" class="speed-chip" onclick="promptAutoWriteBatch()">Tùy chọn...</button>
+          </div>
+        </div>
       </div>
 
-      <!-- Fork from older chapter -->
       <div id="fork-box" class="branch-box" style="display:none;">
         <h3>⏳ Đang đọc lại Chương <span id="fork-chap-num"></span></h3>
         <p class="text-muted" style="margin:0 0 10px;">
@@ -783,7 +897,7 @@
     </div>
   </div>
 
-  <!-- VIEW 5: SETTINGS -->
+  <!-- VIEW 6: SETTINGS -->
   <div id="view-settings" class="view">
     <div class="card">
       <div class="card-title">👤 Tài Khoản & Đồng Bộ Đám Mây</div>
@@ -848,13 +962,16 @@
     </div>
   </div>
 
-  <!-- BOTTOM NAV -->
+  <!-- BOTTOM NAV (6 TABS) -->
   <div class="bottom-nav">
     <button class="nav-btn active" id="nav-library" onclick="switchView('library')">
       <span class="icon">📚</span><span>Tủ truyện</span>
     </button>
     <button class="nav-btn" id="nav-create" onclick="switchView('create')">
       <span class="icon">✨</span><span>Tạo mới</span>
+    </button>
+    <button class="nav-btn" id="nav-continue" onclick="switchView('continue')">
+      <span class="icon">✍️</span><span>Viết tiếp</span>
     </button>
     <button class="nav-btn" id="nav-refs" onclick="switchView('refs')">
       <span class="icon">📎</span><span>Tham khảo</span>
@@ -924,7 +1041,7 @@
       </div>
       <p class="text-muted" style="margin-top:0;">Cập nhật tự động theo chương đang đọc. Có thể sửa giới tính, xưng hô, hảo cảm hoặc độ tha hóa.</p>
 
-      <div id="char-edit-form" class="card" style="display:none; background:#0f172a; margin-bottom:12px;">
+      <div id="char-edit-form" class="card" style="display:none; background:#070b14; margin-bottom:12px;">
         <div class="card-title" id="char-form-title" style="font-size:14px;">Thêm / Sửa Nhân Vật</div>
         <input type="hidden" id="cf-index" value="-1" />
         <div class="grid-2">
@@ -983,31 +1100,34 @@
     </div>
   </div>
 
-  <!-- MODAL 4: STORY REFERENCES + PRONOUNS + LENGTH -->
+  <!-- MODAL 4: STORY REFERENCES + PRONOUNS + LENGTH + STYLE -->
   <div class="modal-backdrop" id="modal-story-refs" onclick="closeModalOnBackdrop(event, 'modal-story-refs')">
     <div class="modal">
       <div class="modal-header">
-        <h3>📎 Tham Khảo, Độ Dài & Xưng Hô Truyện Này</h3>
+        <h3>📎 Tham Khảo, Độ Dài, Văn Phong & Xưng Hô</h3>
         <button class="btn-icon" onclick="closeModal('modal-story-refs')">✕</button>
       </div>
 
       <label style="margin-top:0;">📏 Độ dài chương sắp tới</label>
       <select id="story-edit-length" onchange="saveStorySettingsQuick()">
-        <option value="tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt">Tối ưu hay & sâu (2000 – 3000 chữ)</option>
+        <option value="ngắn gọn khoảng 600 đến 800 chữ tiếng Việt">Ngắn (~700 chữ)</option>
         <option value="vừa đủ khoảng 1200 đến 1600 chữ tiếng Việt">Vừa (~1400 chữ)</option>
+        <option value="tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt">Tối ưu hay & sâu (2000 – 3000 chữ)</option>
         <option value="rất dài, đại chương chi tiết từ 3000 đến 4000 chữ tiếng Việt">Đại chương (3000 – 4000 chữ)</option>
       </select>
 
+      <label>✍️ Văn phong đặc trưng cần giữ (nếu đang viết tiếp)</label>
+      <textarea id="story-edit-style" style="min-height:64px;" onchange="saveStorySettingsQuick()" placeholder="VD: Giọng văn trầm lắng, hài hước, hay miêu tả tâm lý..."></textarea>
+
       <label>🗣️ Hệ thống Xưng hô cố định của bộ truyện</label>
-      <textarea id="story-edit-pronouns" style="min-height:74px;" onchange="saveStorySettingsQuick()"></textarea>
+      <textarea id="story-edit-pronouns" style="min-height:70px;" onchange="saveStorySettingsQuick()"></textarea>
 
       <label>📎 Chọn File Tham Khảo áp dụng cho chương tiếp theo</label>
-      <p class="text-muted" style="margin:0 0 8px;">AI chỉ học hỏi văn phong / cách xây dựng cốt truyện & thế giới rồi sáng tạo mới, không bê nguyên si.</p>
       <div id="reader-refs-picker"></div>
 
       <div class="row mt-12">
         <button class="btn btn-primary" onclick="saveStorySettingsQuick(); closeModal('modal-story-refs'); renderReaderRefsStrip();">💾 Lưu & Áp Dụng</button>
-        <button class="btn btn-secondary" style="flex:0 0 auto;" onclick="closeModal('modal-story-refs'); switchView('refs');">+ Quản lý Kho File</button>
+        <button class="btn btn-secondary" style="flex:0 0 auto;" onclick="closeModal('modal-story-refs'); switchView('refs');">+ Kho File</button>
       </div>
     </div>
   </div>
@@ -1187,7 +1307,7 @@
       temperature: 0.95,
       theme: 'dark',
       fontSize: 18,
-      fontFamily: 'sans'
+      fontFamily: 'serif'
     };
     let currentStoryId = null;
     let currentChapterIdx = 0;
@@ -1195,8 +1315,20 @@
     let selectedBranchAction = '';
     let createSliders = [];
     let createSelectedRefs = {};
+    let createBlueprintChars = [];
     let autosaveTimer = null;
     let cloudSyncTimer = null;
+
+    // Continuation state
+    let contSourceMode = 'lib';
+    let contUploadedRawText = '';
+    let contUploadedFileName = '';
+    let contAnalysis = null;
+    let contBlueprintChars = [];
+    let contSelectedDirIdx = -1;
+
+    // Auto-batch state
+    let autoBatchCancelled = false;
 
     function getCloudUrl() {
       const saved = (localStorage.getItem(LS_CLOUD_URL) || '').trim();
@@ -1289,10 +1421,7 @@
     async function ensureDefaultAdmin() {
       localUsers = (await DB.get('users_index')) || JSON.parse(localStorage.getItem('ht_users_index') || '{}');
       if (!localUsers['admin']) {
-        localUsers['admin'] = {
-          passHash: sha256(atob('RGFuOTYyNA==')),
-          createdAt: Date.now()
-        };
+        localUsers['admin'] = { passHash: sha256(atob('RGFuOTYyNA==')), createdAt: Date.now() };
         await DB.set('users_index', localUsers);
         try { localStorage.setItem('ht_users_index', JSON.stringify(localUsers)); } catch (e) {}
       }
@@ -1309,9 +1438,7 @@
 
     function showAuthMsg(msg, cls) {
       const box = document.getElementById('auth-msg');
-      box.className = 'alert ' + cls;
-      box.textContent = msg;
-      box.style.display = 'block';
+      box.className = 'alert ' + cls; box.textContent = msg; box.style.display = 'block';
     }
 
     async function handleAuthSubmit() {
@@ -1350,7 +1477,6 @@
             showAuthMsg('☁️ Đang kết nối Đám mây để kiểm tra & đồng bộ...', 'alert-warn');
             try { cloudData = await fetchUserFromCloud(usernameRaw); } catch (e) { console.warn(e); }
           }
-
           if (cloudData && cloudData.passHash) {
             if (cloudData.passHash !== passHash) { btn.disabled = false; return showAuthMsg('❌ Sai mật khẩu!', 'alert-err'); }
             localUsers[usernameRaw] = { passHash, createdAt: Date.now() };
@@ -1375,8 +1501,7 @@
     async function completeLogin(username, cloudData = null, shouldPushAfter = false) {
       currentUser = username;
       const remember = document.getElementById('auth-remember').checked;
-      if (remember) localStorage.setItem(LS_SESSION, username);
-      else localStorage.removeItem(LS_SESSION);
+      if (remember) localStorage.setItem(LS_SESSION, username); else localStorage.removeItem(LS_SESSION);
 
       let localBundle = await DB.get('user_data_' + username);
       let localStories = localBundle?.stories || JSON.parse(localStorage.getItem('ht_u_' + username + '_stories') || '[]');
@@ -1401,9 +1526,7 @@
         settings = Object.assign({}, settings, cloudData.settings || {}, localSettings || {});
         if (!settings.apiKey && cloudData.settings?.apiKey) settings.apiKey = cloudData.settings.apiKey;
       } else {
-        stories = localStories;
-        refLibrary = localRefs;
-        settings = Object.assign({}, settings, localSettings || {});
+        stories = localStories; refLibrary = localRefs; settings = Object.assign({}, settings, localSettings || {});
       }
 
       stories.forEach(normalizeStory);
@@ -1423,6 +1546,8 @@
       });
       if (!s.pronounRules) s.pronounRules = getDefaultPronounsForGenre(s.genre || 'Tiên Hiệp');
       if (!s.refLinks || typeof s.refLinks !== 'object') s.refLinks = {};
+      if (s.plannedChapters === undefined) s.plannedChapters = 0;
+      if (!s.styleMimic) s.styleMimic = '';
     }
 
     function logoutAccount() {
@@ -1435,8 +1560,7 @@
     }
 
     async function openChangePassPrompt() {
-      const oldP = prompt('Nhập mật khẩu hiện tại:');
-      if (!oldP) return;
+      const oldP = prompt('Nhập mật khẩu hiện tại:'); if (!oldP) return;
       if (sha256(oldP) !== localUsers[currentUser]?.passHash) return alert('❌ Mật khẩu hiện tại không đúng!');
       const newP = prompt('Nhập mật khẩu mới (ít nhất 4 ký tự):');
       if (!newP || newP.length < 4) return alert('Mật khẩu mới quá ngắn!');
@@ -1451,11 +1575,7 @@
       const val = document.getElementById('set-cloud-url').value.trim().replace(/\/+$/, '');
       localStorage.setItem(LS_CLOUD_URL, val);
       document.getElementById('auth-cloud-url').value = val;
-      if (!val) {
-        showCloudMsg('Đã tắt đồng bộ đám mây (chỉ lưu cục bộ trên máy này).', 'alert-warn');
-        updateQuickSyncBtn();
-        return;
-      }
+      if (!val) { showCloudMsg('Đã tắt đồng bộ đám mây (chỉ lưu cục bộ).', 'alert-warn'); updateQuickSyncBtn(); return; }
       await manualCloudSync();
     }
 
@@ -1477,15 +1597,12 @@
           renderLibrary(); renderRefLibrary();
           showCloudMsg(`✅ Đồng bộ thành công! Hiện có ${stories.length} bộ truyện và ${refLibrary.length} file tham khảo.`, 'alert-ok');
         }
-      } catch (err) {
-        showCloudMsg('❌ Lỗi đồng bộ: ' + err.message, 'alert-err');
-      }
+      } catch (err) { showCloudMsg('❌ Lỗi đồng bộ: ' + err.message, 'alert-err'); }
       updateQuickSyncBtn();
     }
 
     function showCloudMsg(msg, cls) {
-      const box = document.getElementById('cloud-sync-msg');
-      if (!box) return;
+      const box = document.getElementById('cloud-sync-msg'); if (!box) return;
       box.className = 'alert mt-8 ' + cls; box.textContent = msg; box.style.display = 'block';
     }
     function updateQuickSyncBtn() {
@@ -1493,7 +1610,7 @@
       if (btn) btn.style.display = getCloudUrl() ? 'inline-flex' : 'none';
     }
 
-    // ============== 4. PRONOUNS, SLIDERS & FEMALE CORRUPTION SYSTEM ==============
+    // ============== 4. PRONOUNS, SLIDERS & FEMALE CORRUPTION ==============
     function isFemaleCharacter(c) {
       if (!c) return false;
       const g = (c.gender || '').trim().toLowerCase();
@@ -1634,8 +1751,8 @@
       document.getElementById('create-pronouns').value = getDefaultPronounsForGenre(genre);
     }
 
-    // ============== 5. REFERENCE FILES SYSTEM (TXT, MD, DOCX, EPUB, MOBI) ==============
-    async function extractTextFromMobi(file) {
+    // ============== 5. SMART FILE EXTRACTOR (TXT, MD, DOCX, EPUB, MOBI) ==============
+    async function extractTextFromMobi(file, { fullSampling = false } = {}) {
       const buf = await file.arrayBuffer();
       if (buf.byteLength < 80) throw new Error('File .mobi quá nhỏ hoặc bị lỗi.');
       const view = new DataView(buf);
@@ -1671,62 +1788,66 @@
       }
 
       const maxRec = Math.min(recordCount, numRecords - 1);
-      const decodedChunks = [];
-      let totalBytes = 0;
+      // Choose records: if fullSampling and huge book, sample opening + middle + ending records!
+      let recIndices = [];
+      if (fullSampling && maxRec > 130) {
+        for (let i = 1; i <= 40; i++) recIndices.push(i);
+        const mid = Math.floor(maxRec / 2);
+        for (let i = mid - 15; i <= mid + 15; i++) recIndices.push(i);
+        for (let i = maxRec - 59; i <= maxRec; i++) recIndices.push(i);
+      } else {
+        for (let i = 1; i <= maxRec; i++) recIndices.push(i);
+      }
 
-      for (let i = 1; i <= maxRec; i++) {
+      const decodeRecord = (i) => {
         const start = offsets[i];
         let end = offsets[i + 1];
-        if (start >= end || end > buf.byteLength) continue;
-
+        if (start >= end || end > buf.byteLength) return new Uint8Array(0);
         if (extraFlags > 0) {
           for (let bit = 15; bit >= 1; bit--) {
             if (extraFlags & (1 << bit)) {
               let p = end, val = 0, shift = 0;
               while (p > start) {
-                const b = bytes[--p];
-                val |= (b & 0x7F) << shift;
-                shift += 7;
+                const b = bytes[--p]; val |= (b & 0x7F) << shift; shift += 7;
                 if (b & 0x80) break;
               }
               if (val > 0 && end - val >= start) end -= val;
             }
           }
-          if (extraFlags & 1) {
-            if (end > start) {
-              const mb = (bytes[end - 1] & 0x03) + 1;
-              if (end - mb >= start) end -= mb;
-            }
+          if ((extraFlags & 1) && end > start) {
+            const mb = (bytes[end - 1] & 0x03) + 1;
+            if (end - mb >= start) end -= mb;
           }
         }
-
         const recSlice = bytes.subarray(start, end);
-        let outRec;
-        if (compression === 1) {
-          outRec = recSlice;
-        } else {
-          const out = [];
-          let j = 0;
-          while (j < recSlice.length) {
-            const b = recSlice[j++];
-            if (b === 0x00 || (b >= 0x09 && b <= 0x7F)) out.push(b);
-            else if (b >= 0x01 && b <= 0x08) { for (let k = 0; k < b && j < recSlice.length; k++) out.push(recSlice[j++]); }
-            else if (b >= 0x80 && b <= 0xBF) {
-              if (j >= recSlice.length) break;
-              const b2 = recSlice[j++], code = (b << 8) | b2, dist = (code >> 3) & 0x7FF, len = (code & 0x07) + 3;
-              if (dist > 0 && dist <= out.length) { for (let k = 0; k < len; k++) out.push(out[out.length - dist]); }
-            } else out.push(0x20, b ^ 0x80);
-          }
-          outRec = new Uint8Array(out);
+        if (compression === 1) return recSlice;
+        const out = [];
+        let j = 0;
+        while (j < recSlice.length) {
+          const b = recSlice[j++];
+          if (b === 0x00 || (b >= 0x09 && b <= 0x7F)) out.push(b);
+          else if (b >= 0x01 && b <= 0x08) { for (let k = 0; k < b && j < recSlice.length; k++) out.push(recSlice[j++]); }
+          else if (b >= 0x80 && b <= 0xBF) {
+            if (j >= recSlice.length) break;
+            const b2 = recSlice[j++], code = (b << 8) | b2, dist = (code >> 3) & 0x7FF, len = (code & 0x07) + 3;
+            if (dist > 0 && dist <= out.length) { for (let k = 0; k < len; k++) out.push(out[out.length - dist]); }
+          } else out.push(0x20, b ^ 0x80);
         }
-        decodedChunks.push(outRec);
-        totalBytes += outRec.length;
-        if (totalBytes >= 450000) break;
+        return new Uint8Array(out);
+      };
+
+      const chunks = [];
+      let totalBytes = 0;
+      for (const idx of recIndices) {
+        const chunk = decodeRecord(idx);
+        chunks.push(chunk);
+        totalBytes += chunk.length;
+        if (!fullSampling && totalBytes >= 450000) break;
       }
 
       const allBytes = new Uint8Array(totalBytes);
       let off = 0;
-      for (const chunk of decodedChunks) { allBytes.set(chunk, off); off += chunk.length; }
+      for (const chunk of chunks) { allBytes.set(chunk, off); off += chunk.length; }
 
       const rawHtml = new TextDecoder(encoding, { fatal: false }).decode(allBytes);
       const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
@@ -1736,10 +1857,10 @@
         .replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     }
 
-    async function extractTextFromFile(file) {
+    async function extractTextFromFile(file, { fullSampling = false } = {}) {
       const ext = (file.name.split('.').pop() || '').toLowerCase();
       if (ext === 'txt' || ext === 'md') return await file.text();
-      if (ext === 'mobi' || ext === 'prc') return await extractTextFromMobi(file);
+      if (ext === 'mobi' || ext === 'prc') return await extractTextFromMobi(file, { fullSampling });
 
       if (ext === 'docx') {
         if (typeof JSZip === 'undefined') throw new Error('Cần mạng để tải JSZip đọc file .docx!');
@@ -1753,18 +1874,35 @@
       if (ext === 'epub') {
         if (typeof JSZip === 'undefined') throw new Error('Cần mạng để tải JSZip đọc file .epub!');
         const zip = await JSZip.loadAsync(file);
-        const htmlFiles = Object.keys(zip.files).filter(k => /\.(xhtml|html|htm)$/i.test(k) && !zip.files[k].dir).sort();
+        let htmlFiles = Object.keys(zip.files).filter(k => /\.(xhtml|html|htm)$/i.test(k) && !zip.files[k].dir).sort();
+        if (fullSampling && htmlFiles.length > 40) {
+          const mid = Math.floor(htmlFiles.length / 2);
+          htmlFiles = [
+            ...htmlFiles.slice(0, 12),
+            ...htmlFiles.slice(mid - 5, mid + 5),
+            ...htmlFiles.slice(-18)
+          ];
+        }
         const parts = [];
         for (const path of htmlFiles) {
           const doc = new DOMParser().parseFromString(await zip.file(path).async('string'), 'text/html');
           doc.querySelectorAll('script, style').forEach(el => el.remove());
           const text = (doc.body?.textContent || '').replace(/\s+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
           if (text.length > 40) parts.push(text);
-          if (parts.join('\n\n').length >= 120000) break;
+          if (!fullSampling && parts.join('\n\n').length >= 120000) break;
         }
         return parts.join('\n\n');
       }
       throw new Error('Định dạng chưa hỗ trợ. Hãy chọn .txt, .md, .docx, .epub hoặc .mobi!');
+    }
+
+    function sampleStoryForContinuation(text, maxChars = 48000) {
+      if (!text || text.length <= maxChars) return text;
+      const head = text.slice(0, 12000);
+      const midStart = Math.floor(text.length / 2) - 6000;
+      const mid = text.slice(midStart, midStart + 12000);
+      const tail = text.slice(-24000);
+      return `[PHẦN MỞ ĐẦU TRUYỆN]:\n${head}\n\n[... PHẦN GIỮA TRUYỆN ...]:\n${mid}\n\n[PHẦN KẾT / DIỄN BIẾN MỚI NHẤT]:\n${tail}`;
     }
 
     async function handleRefFileUpload(e) {
@@ -1828,7 +1966,7 @@
 
     function renderRefsPicker(containerId, activeLinksMap, onChangeFnName) {
       const container = document.getElementById(containerId);
-      if (!refLibrary.length) { container.innerHTML = `<p class="text-muted" style="margin:4px 0;">Chưa có file tham khảo nào. Vào tab <b>📎 Tham khảo</b> ở thanh dưới để thêm file nhé!</p>`; return; }
+      if (!refLibrary.length) { container.innerHTML = `<p class="text-muted" style="margin:4px 0;">Chưa có file tham khảo nào. Vào tab <b>📎 Tham khảo</b> để thêm file nhé!</p>`; return; }
       container.innerHTML = refLibrary.map(r => {
         const mode = (activeLinksMap && activeLinksMap[r.id]) || 'none';
         return `
@@ -1848,7 +1986,10 @@
     }
 
     function renderCreateRefsPicker() { renderRefsPicker('create-refs-picker', createSelectedRefs, 'setCreateRefMode'); }
-    function setCreateRefMode(refId, mode) { if (mode === 'none') delete createSelectedRefs[refId]; else createSelectedRefs[refId] = mode; }
+    function setCreateRefMode(refId, mode) {
+      if (mode === 'none') delete createSelectedRefs[refId]; else createSelectedRefs[refId] = mode;
+      saveCreateDraft();
+    }
     function setStoryRefMode(refId, mode) {
       const story = getCurrentStory(); if (!story) return;
       if (!story.refLinks) story.refLinks = {};
@@ -1874,10 +2015,10 @@
       }
       if (!blocks.length) return '';
       return `\n[TÀI LIỆU THAM KHẢO SÁNG TẠO]:
-⚠️ CHỈ học hỏi nghệ thuật viết (văn phong, cấu trúc thế giới, cách dựng cao trào). TUYỆT ĐỐI KHÔNG sao chép nguyên văn hay bê nguyên si cốt truyện gốc!\n\n${blocks.join('\n\n')}\n`;
+⚠️ CHỈ học hỏi nghệ thuật viết (văn phong, cấu trúc thế giới, cách dựng cao trào). TUYỆT ĐỐI KHÔNG sao chép nguyên văn hay bê nguyên si tên nhân vật / cốt truyện gốc!\n\n${blocks.join('\n\n')}\n`;
     }
 
-    // ============== 6. INIT APP ==============
+    // ============== 6. INIT APP & DRAFT ==============
     async function bootApp() {
       await ensureDefaultAdmin();
       const savedCloud = getCloudUrl();
@@ -1919,9 +2060,12 @@
         genre: document.getElementById('create-genre').value,
         length: document.getElementById('create-length').value,
         pronouns: document.getElementById('create-pronouns').value,
+        world: document.getElementById('create-world').value,
         plot: document.getElementById('create-plot').value,
         tags: getSelectedTags(),
-        sliders: createSliders
+        sliders: createSliders,
+        refLinks: createSelectedRefs,
+        blueprintChars: createBlueprintChars
       };
       try { localStorage.setItem('ht_draft_' + currentUser, JSON.stringify(draft)); } catch (e) {}
     }
@@ -1935,18 +2079,30 @@
           if (draft.genre) genreEl.value = draft.genre;
           if (draft.length) document.getElementById('create-length').value = draft.length;
           document.getElementById('create-pronouns').value = draft.pronouns || getDefaultPronounsForGenre(genreEl.value);
+          document.getElementById('create-world').value = draft.world || '';
           document.getElementById('create-plot').value = draft.plot || '';
           document.querySelectorAll('#tag-chips .chip').forEach(c => c.classList.toggle('selected', (draft.tags || []).includes(c.dataset.tag)));
           createSliders = Array.isArray(draft.sliders) && draft.sliders.length ? draft.sliders : getDefaultSlidersForGenre(genreEl.value);
+          createSelectedRefs = (draft.refLinks && typeof draft.refLinks === 'object') ? draft.refLinks : {};
+          createBlueprintChars = Array.isArray(draft.blueprintChars) ? draft.blueprintChars : [];
         } else {
           createSliders = getDefaultSlidersForGenre(genreEl.value);
           document.getElementById('create-pronouns').value = getDefaultPronounsForGenre(genreEl.value);
+          document.getElementById('create-world').value = '';
+          createSelectedRefs = {}; createBlueprintChars = [];
         }
       } catch (e) {
         createSliders = getDefaultSlidersForGenre(genreEl.value);
         document.getElementById('create-pronouns').value = getDefaultPronounsForGenre(genreEl.value);
+        createSelectedRefs = {}; createBlueprintChars = [];
       }
       renderSlidersUI('create-sliders-container', createSliders, 'create');
+      if (document.getElementById('create-world').value.trim() || createBlueprintChars.length) {
+        document.getElementById('create-blueprint-section').style.display = 'block';
+        renderBlueprintChars();
+      } else {
+        document.getElementById('create-blueprint-section').style.display = 'none';
+      }
     }
 
     function checkApiKeyBanner() {
@@ -1971,6 +2127,7 @@
       } else {
         toolbar.style.display = 'none';
         titleEl.textContent = viewName === 'create' ? '✨ Tạo Truyện Mới'
+                            : viewName === 'continue' ? '✍️ Viết Tiếp & Phiên Ngoại'
                             : viewName === 'refs' ? '📎 Kho File Tham Khảo'
                             : viewName === 'settings' ? '⚙️ Cài Đặt & Đồng Bộ'
                             : `📜 Huyền Thư AI (${currentUser || ''})`;
@@ -1979,6 +2136,7 @@
       if (viewName === 'library') { renderLibrary(); checkApiKeyBanner(); }
       if (viewName === 'refs') renderRefLibrary();
       if (viewName === 'create') renderCreateRefsPicker();
+      if (viewName === 'continue') populateContinuePickers();
       window.scrollTo(0, 0);
     }
 
@@ -1992,13 +2150,14 @@
     function getActiveModel() { return settings.model === 'custom' ? (settings.customModel || '').trim() : settings.model; }
     function getCurrentStory() { return stories.find(s => s.id === currentStoryId) || null; }
 
-    function buildSystemPrompt(genre, tags, lengthDesc, sliders, pronounRules, refLinks, charsForCorruption) {
+    function buildSystemPrompt(genre, tags, lengthDesc, sliders, pronounRules, refLinks, charsForCorruption, styleMimic = '') {
       const refBlock = buildReferencesPromptBlock(refLinks);
       const corruptionBlock = formatCorruptionForPrompt(charsForCorruption);
+      const styleBlock = styleMimic ? `\n[VĂN PHONG CẦN GIỮ ĐÚNG CHẤT BẢN GỐC]:\n${styleMimic}\n` : '';
       return `Bạn là bậc thầy sáng tác tiểu thuyết mạng Trung Quốc (webnovel) chuyển ngữ sang tiếng Việt cực kỳ xuất sắc.
 THỂ LOẠI CHÍNH: ${genre}
 LƯU PHÁI / YẾU TỐ: ${tags.length ? tags.join(', ') : 'Tự do, kịch tính'}
-
+${styleBlock}
 [HỆ THỐNG XƯNG HÔ BẮT BUỘC — ĐỒNG BỘ XUYÊN SUỐT TOÀN BỘ TRUYỆN]:
 ${pronounRules || getDefaultPronounsForGenre(genre)}
 ⚠️ LUẬT THÉP VỀ XƯNG HÔ (VI PHẠM LÀ LỖI NGHIÊM TRỌNG):
@@ -2014,9 +2173,9 @@ ${formatSlidersForPrompt(sliders)}
 [THANH % THA HÓA TỪNG NHÂN VẬT NỮ — BẮT BUỘC PHẢN ÁNH VÀO DIỄN BIẾN]:
 ${corruptionBlock}
 ${refBlock}
-[YÊU CẦU ĐỘ DÀI & KỸ THUẬT VIẾT TỐI ƯU 2000–3000 CHỮ]:
+[YÊU CẦU ĐỘ DÀI & KỸ THUẬT VIẾT]:
 1. Độ dài mục tiêu của trường "content": ${lengthDesc}.
-2. Triển khai mỗi chương thành 3–4 phân cảnh liền mạch (Mở cảnh giàu không khí → Đối thoại tự nhiên sắc sảo & đấu tâm lý → Cao trào hành động/drama chi tiết → Phản ứng & nút thắt cuối chương) để đạt trọn vẹn 2000–3000 chữ cực kỳ cuốn hút, không tóm tắt lướt.
+2. Triển khai mỗi chương thành 3–4 phân cảnh liền mạch (Mở cảnh giàu không khí → Đối thoại tự nhiên sắc sảo & đấu tâm lý → Cao trào hành động/drama chi tiết → Phản ứng & nút thắt cuối chương) để đạt trọn vẹn độ dài yêu cầu, không tóm tắt lướt.
 3. Văn phong tiếng Việt mượt mà, giàu cảm xúc, dễ đọc. Chia đoạn rõ ràng bằng \\n\\n.
 4. Cập nhật đầy đủ danh sách "characters" (ghi rõ gender: "Nữ"/"Nam"/"Khác", trường "pronouns" và mức "corruption" từ 0-100).
 5. Đề xuất ĐÚNG 8 LỰA CHỌN RẼ NHÁNH ("choices") đa dạng phong cách cho chương tiếp theo (chú ý trong câu mô tả choices cũng PHẢI dùng "nàng" cho nhân vật nữ, không dùng cô/cô ấy/cô ta):
@@ -2027,15 +2186,105 @@ ${refBlock}
       let s = String(rawText || '').trim();
       s = s.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
       try { return JSON.parse(s); } catch (_) {}
-      const firstBrace = s.indexOf('{');
-      const lastBrace = s.lastIndexOf('}');
-      if (firstBrace !== -1 && lastBrace > firstBrace) {
-        return JSON.parse(s.slice(firstBrace, lastBrace + 1));
-      }
+      const firstBrace = s.indexOf('{'), lastBrace = s.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace > firstBrace) return JSON.parse(s.slice(firstBrace, lastBrace + 1));
       throw new Error('JSON không hợp lệ');
     }
 
-    async function callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema = true }) {
+    const CHAPTER_JSON_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        storyTitle: { type: 'STRING', description: 'Tên bộ truyện' },
+        chapterTitle: { type: 'STRING', description: 'Tiêu đề chương, VD: Chương 1: Tên Chương' },
+        content: { type: 'STRING', description: 'Nội dung chương truyện chi tiết theo độ dài yêu cầu; ngôi thứ ba chỉ nhân vật nữ CHỈ dùng "nàng" (cấm cô/cô ấy/cô ta/bà ta)' },
+        summary: { type: 'STRING', description: 'Tóm tắt 3-5 câu các sự kiện chính chương này' },
+        characterState: { type: 'STRING', description: 'Hồ sơ thế giới & trạng thái cốt truyện hiện tại' },
+        characters: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING' }, gender: { type: 'STRING' }, role: { type: 'STRING' },
+              realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' },
+              relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' },
+              corruption: { type: 'INTEGER' }, notes: { type: 'STRING' }
+            },
+            required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection']
+          }
+        },
+        choices: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: { style: { type: 'STRING' }, text: { type: 'STRING' } },
+            required: ['style', 'text']
+          }
+        }
+      },
+      required: ['chapterTitle', 'content', 'summary', 'characterState', 'characters', 'choices']
+    };
+
+    const BLUEPRINT_JSON_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        storyTitle: { type: 'STRING' },
+        worldSetting: { type: 'STRING' },
+        plotOutline: { type: 'STRING' },
+        characters: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING' }, gender: { type: 'STRING' }, role: { type: 'STRING' },
+              realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' },
+              relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' }, notes: { type: 'STRING' }
+            },
+            required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'personality', 'relationshipToMC', 'affection']
+          }
+        }
+      },
+      required: ['storyTitle', 'worldSetting', 'plotOutline', 'characters']
+    };
+
+    const CONTINUE_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        storyTitle: { type: 'STRING', description: 'Tên bộ truyện gốc' },
+        genre: { type: 'STRING', description: 'Thể loại phù hợp nhất trong danh sách chuẩn' },
+        endingStatus: { type: 'STRING', description: 'Tình trạng truyện: Đã kết thúc (End) hay Chưa end, nêu rõ điểm dừng cuối cùng' },
+        writingStyle: { type: 'STRING', description: 'Phân tích cụ thể văn phong, nhịp điệu, cách dùng từ và miêu tả của bản gốc để viết tiếp giữ đúng phong cách' },
+        pronounRules: { type: 'STRING', description: 'Hệ thống xưng hô đồng bộ (ngôi thứ ba nữ chỉ dùng nàng)' },
+        worldAndSummary: { type: 'STRING', description: 'Hệ thống hóa đầy đủ bối cảnh thế giới, cảnh giới/quyền lực, tóm tắt cốt truyện đã qua và các nút thắt còn bỏ ngỏ' },
+        characters: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING' }, gender: { type: 'STRING' }, role: { type: 'STRING' },
+              realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' },
+              relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' }, notes: { type: 'STRING' }
+            },
+            required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection']
+          }
+        },
+        directions: {
+          type: 'ARRAY',
+          description: '6 hướng đi tiếp theo đa dạng (gồm cả hướng Viết tiếp chính truyện/Hậu truyện và hướng Phiên ngoại)',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              type: { type: 'STRING', description: 'Viết tiếp chính truyện hoặc Phiên ngoại' },
+              title: { type: 'STRING', description: 'Tên ngắn gọn hấp dẫn của hướng đi' },
+              description: { type: 'STRING', description: 'Mô tả chi tiết tình tiết mở ra hoặc nội dung phiên ngoại' }
+            },
+            required: ['type', 'title', 'description']
+          }
+        }
+      },
+      required: ['storyTitle', 'genre', 'endingStatus', 'writingStyle', 'pronounRules', 'worldAndSummary', 'characters', 'directions']
+    };
+
+    async function callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema = true, customSchema = null }) {
       if (!settings.apiKey) throw new Error('Bạn chưa nhập Gemini API Key trong mục Cài đặt!');
       const model = getActiveModel();
       if (!model) throw new Error('Tên Model không hợp lệ. Vui lòng kiểm tra trong Cài đặt.');
@@ -2044,9 +2293,7 @@ ${refBlock}
 
       const isNewerModel = /^gemini-(3\.[5-9]|4)/i.test(model);
       const genConfig = { maxOutputTokens: 65536 };
-      if (!isNewerModel) {
-        genConfig.temperature = Math.min(1.0, Math.max(0.2, Number(settings.temperature) || 0.95));
-      }
+      if (!isNewerModel) genConfig.temperature = Math.min(1.0, Math.max(0.2, Number(settings.temperature) || 0.95));
 
       const body = {
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
@@ -2060,53 +2307,12 @@ ${refBlock}
       };
 
       if (systemPrompt) body.systemInstruction = { parts: [{ text: systemPrompt }] };
-
       if (useJsonSchema) {
         body.generationConfig.responseMimeType = 'application/json';
-        body.generationConfig.responseSchema = {
-          type: 'OBJECT',
-          properties: {
-            storyTitle: { type: 'STRING', description: 'Tên bộ truyện' },
-            chapterTitle: { type: 'STRING', description: 'Tiêu đề chương, VD: Chương 1: Tên Chương' },
-            content: { type: 'STRING', description: 'Nội dung chương truyện chi tiết 2000-3000 chữ tiếng Việt; ngôi thứ ba chỉ nhân vật nữ CHỈ dùng "nàng" (cấm cô/cô ấy/cô ta/bà ta)' },
-            summary: { type: 'STRING', description: 'Tóm tắt 3-5 câu các sự kiện chính chương này' },
-            characterState: { type: 'STRING', description: 'Hồ sơ thế giới & trạng thái cốt truyện hiện tại' },
-            characters: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  name: { type: 'STRING' },
-                  gender: { type: 'STRING', description: 'Nữ, Nam, hoặc Khác' },
-                  role: { type: 'STRING' },
-                  realmOrStatus: { type: 'STRING' },
-                  pronouns: { type: 'STRING' },
-                  personality: { type: 'STRING' },
-                  relationshipToMC: { type: 'STRING' },
-                  affection: { type: 'INTEGER' },
-                  corruption: { type: 'INTEGER', description: 'Mức độ tha hóa từ 0 đến 100 cho nhân vật nữ' },
-                  notes: { type: 'STRING' }
-                },
-                required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection']
-              }
-            },
-            choices: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: { style: { type: 'STRING' }, text: { type: 'STRING' } },
-                required: ['style', 'text']
-              }
-            }
-          },
-          required: ['chapterTitle', 'content', 'summary', 'characterState', 'characters', 'choices']
-        };
+        body.generationConfig.responseSchema = customSchema || CHAPTER_JSON_SCHEMA;
       }
 
-      const resp = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-      });
-
+      const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const data = await resp.json();
       if (!resp.ok) throw new Error(`Lỗi Gemini API (${model}): ${data?.error?.message || `HTTP ${resp.status}`}`);
 
@@ -2120,49 +2326,139 @@ ${refBlock}
       if (!rawText) throw new Error(`Nội dung trống (finishReason: ${candidate.finishReason || 'unknown'}).`);
       if (!useJsonSchema) return rawText.trim();
 
-      try {
-        return extractRobustJson(rawText);
-      } catch (e) {
+      try { return extractRobustJson(rawText); }
+      catch (e) {
         const extra = candidate.finishReason === 'MAX_TOKENS' ? ' (bị cắt do vượt quá độ dài token)' : '';
         throw new Error(`AI trả về JSON chưa hoàn chỉnh${extra}. Bạn hãy bấm thử lại!`);
       }
     }
 
-    // ============== 9. CREATE STORY ==============
+    // ============== 9. CREATE NEW STORY & EDITABLE BLUEPRINT ==============
     function getSelectedTags() {
       return Array.from(document.querySelectorAll('#tag-chips .chip.selected')).map(c => c.dataset.tag);
     }
 
-    async function suggestPlot() {
-      const btn = document.getElementById('btn-suggest-plot');
+    async function generateStoryBlueprint() {
+      const btnBp = document.getElementById('btn-build-blueprint');
+      const btnStart = document.getElementById('btn-start-story');
       const errBox = document.getElementById('create-error');
+      const loading = document.getElementById('create-loading');
       errBox.style.display = 'none';
+
+      const customTitle = document.getElementById('create-title').value.trim();
       const genre = document.getElementById('create-genre').value;
       const tags = getSelectedTags();
+      const pronounRules = document.getElementById('create-pronouns').value.trim() || getDefaultPronounsForGenre(genre);
+      const seedIdea = document.getElementById('create-plot').value.trim();
+      const refBlock = buildReferencesPromptBlock(createSelectedRefs);
+      const hasRefs = !!refBlock;
 
-      btn.disabled = true; btn.textContent = '⏳ Đang nghĩ...';
+      btnBp.disabled = true; btnStart.disabled = true;
+      document.getElementById('create-loading-text').textContent = hasRefs
+        ? '🔮 AI đang đọc File tham khảo để biến tấu thế giới, cốt truyện & dàn nhân vật mới hay hơn...'
+        : '🔮 AI đang xây dựng thế giới, cốt truyện & dàn nhân vật khởi đầu...';
+      loading.classList.add('active');
+      loading.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
       try {
-        const refBlock = buildReferencesPromptBlock(createSelectedRefs);
-        const prompt = `Hãy sáng tạo 1 ý tưởng cốt truyện mở đầu thật cuốn hút cho truyện mạng Trung Quốc:
-- Thể loại: ${genre}
-- Lưu phái/Tags: ${tags.length ? tags.join(', ') : 'Bất kỳ, càng kịch tính càng tốt'}
-- Định hướng %: ${formatSlidersForPrompt(createSliders)}
+        const systemPrompt = `Bạn là Tổng biên tập & Kiến trúc sư thế giới tiểu thuyết mạng Trung Quốc xuất sắc.
+⚠️ LUẬT NGÔI THỨ BA: Khi miêu tả nhân vật nữ ở ngôi thứ ba trong worldSetting, plotOutline hay notes, CHỈ dùng "nàng" (hoặc tên riêng), TUYỆT ĐỐI CẤM dùng "cô, cô ấy, cô ta, bà ta".`;
+
+        const userPrompt = `Hãy xây dựng Bản thiết kế Thế giới, Cốt truyện & Dàn nhân vật cho bộ truyện mới:
+- Thể loại chính: ${genre}
+- Lưu phái / Tags: ${tags.length ? tags.join(', ') : 'Tự do, kịch tính'}
+- Tên truyện dự kiến: ${customTitle || '(Chưa có — hãy đặt 1 tên thật hay)'}
+- Ý tưởng sơ khởi: ${seedIdea || '(Chưa có — hãy sáng tạo từ đầu hoặc biến tấu từ file tham khảo)'}
+- Hệ thống xưng hô: ${pronounRules}
+- Định hướng %:
+${formatSlidersForPrompt(createSliders)}
 ${refBlock}
-Viết gọn 5-6 câu tiếng Việt (khi nhắc tới nhân vật nữ ở ngôi thứ ba CHỈ dùng "nàng", cấm dùng cô/cô ấy/cô ta/bà ta). Không copy nguyên si tài liệu tham khảo.`;
-        const idea = await callGeminiAPI({ userPrompt: prompt, useJsonSchema: false });
-        document.getElementById('create-plot').value = idea;
-        saveCreateDraft();
+${hasRefs ? `⚠️ TIÊU CHÍ BIẾN TẤU TỪ FILE THAM KHẢO: Học tinh hoa để biến tấu sáng tạo và cải thiện hay hơn, logic hơn; BẮT BUỘC đặt tên mới hoàn toàn cho nhân vật & thế lực!` : ''}
+Trả về JSON gồm storyTitle, worldSetting, plotOutline, và 4-6 characters khởi đầu.`;
+
+        const res = await callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema: true, customSchema: BLUEPRINT_JSON_SCHEMA });
+        if (!customTitle && res.storyTitle) document.getElementById('create-title').value = res.storyTitle;
+        document.getElementById('create-world').value = res.worldSetting || '';
+        document.getElementById('create-plot').value = res.plotOutline || '';
+
+        createBlueprintChars = (Array.isArray(res.characters) ? res.characters : []).map(c => ({
+          ...c, _origName: c.name || '', corruption: 0, corruptionSpeed: 0
+        }));
+
+        const bpSection = document.getElementById('create-blueprint-section');
+        bpSection.style.display = 'block';
+        renderBlueprintChars(); saveCreateDraft();
+        bpSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch (err) {
-        errBox.textContent = err.message; errBox.style.display = 'block';
+        errBox.textContent = '❌ ' + err.message; errBox.style.display = 'block';
+        errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } finally {
-        btn.disabled = false; btn.textContent = '🎲 AI Tự Nghĩ Cốt Truyện';
+        btnBp.disabled = false; btnStart.disabled = false; loading.classList.remove('active');
       }
     }
 
+    function renderBlueprintChars() {
+      const container = document.getElementById('create-chars-editor');
+      if (!createBlueprintChars.length) {
+        container.innerHTML = `<p class="text-muted">Chưa có nhân vật nào. Bấm "+ Thêm NV" để tự thêm nếu muốn.</p>`;
+        return;
+      }
+      container.innerHTML = createBlueprintChars.map((c, idx) => `
+        <div class="bp-char-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+            <b style="color:#fde68a; font-size:13px;">Nhân vật #${idx + 1}</b>
+            <button type="button" class="btn btn-danger btn-sm" style="padding:3px 8px;" onclick="removeBlueprintChar(${idx})">🗑️</button>
+          </div>
+          <div class="grid-2">
+            <div><label>Tên nhân vật (Sửa tự do)</label><input type="text" value="${escapeHtml(c.name || '')}" oninput="updateBlueprintChar(${idx}, 'name', this.value)" /></div>
+            <div><label>Giới tính</label>
+              <select onchange="updateBlueprintChar(${idx}, 'gender', this.value)">
+                <option value="Nữ" ${isFemaleCharacter(c) ? 'selected' : ''}>Nữ</option>
+                <option value="Nam" ${!isFemaleCharacter(c) && (c.gender || '').toLowerCase() !== 'khác' ? 'selected' : ''}>Nam</option>
+                <option value="Khác" ${(c.gender || '').toLowerCase() === 'khác' ? 'selected' : ''}>Khác</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div><label>Vai trò</label><input type="text" value="${escapeHtml(c.role || '')}" oninput="updateBlueprintChar(${idx}, 'role', this.value)" /></div>
+            <div><label>Cảnh giới / Thân phận</label><input type="text" value="${escapeHtml(c.realmOrStatus || '')}" oninput="updateBlueprintChar(${idx}, 'realmOrStatus', this.value)" /></div>
+          </div>
+          <label>Xưng hô với MC</label>
+          <input type="text" value="${escapeHtml(c.pronouns || '')}" oninput="updateBlueprintChar(${idx}, 'pronouns', this.value)" />
+          <label>Tính cách & Quan hệ với MC</label>
+          <input type="text" value="${escapeHtml((c.personality ? c.personality + ' — ' : '') + (c.relationshipToMC || ''))}"
+            oninput="updateBlueprintChar(${idx}, 'relationshipToMC', this.value); updateBlueprintChar(${idx}, 'personality', '');" />
+          <label>Ghi chú thêm</label>
+          <input type="text" value="${escapeHtml(c.notes || '')}" oninput="updateBlueprintChar(${idx}, 'notes', this.value)" />
+        </div>
+      `).join('');
+    }
+
+    function updateBlueprintChar(idx, field, val) { if (!createBlueprintChars[idx]) return; createBlueprintChars[idx][field] = val; saveCreateDraft(); }
+    function addBlueprintChar() {
+      createBlueprintChars.push({ name: 'Nhân vật mới', _origName: '', gender: 'Nữ', role: 'Nữ phụ', realmOrStatus: '', pronouns: '', personality: '', relationshipToMC: '', affection: 0, notes: '', corruption: 0, corruptionSpeed: 0 });
+      document.getElementById('create-blueprint-section').style.display = 'block';
+      renderBlueprintChars(); saveCreateDraft();
+    }
+    function removeBlueprintChar(idx) { createBlueprintChars.splice(idx, 1); renderBlueprintChars(); saveCreateDraft(); }
+    function clearBlueprint() {
+      if (!confirm('Xóa bản nháp Thế giới & Nhân vật hiện tại?')) return;
+      document.getElementById('create-world').value = ''; createBlueprintChars = [];
+      document.getElementById('create-blueprint-section').style.display = 'none'; saveCreateDraft();
+    }
+
+    function applyRenamedCharsToText(text, chars) {
+      let out = String(text || '');
+      (chars || []).forEach(c => {
+        const oldN = (c._origName || '').trim(), newN = (c.name || '').trim();
+        if (oldN && newN && oldN !== newN && oldN.length >= 2) out = out.split(oldN).join(newN);
+      });
+      return out;
+    }
+
     async function startNewStory() {
-      const errBox = document.getElementById('create-error');
-      const loading = document.getElementById('create-loading');
-      const btn = document.getElementById('btn-start-story');
+      const errBox = document.getElementById('create-error'), loading = document.getElementById('create-loading');
+      const btnStart = document.getElementById('btn-start-story'), btnBp = document.getElementById('btn-build-blueprint');
       errBox.style.display = 'none';
 
       const customTitle = document.getElementById('create-title').value.trim();
@@ -2170,45 +2466,65 @@ Viết gọn 5-6 câu tiếng Việt (khi nhắc tới nhân vật nữ ở ngô
       const tags = getSelectedTags();
       const lengthDesc = document.getElementById('create-length').value;
       const pronounRules = document.getElementById('create-pronouns').value.trim() || getDefaultPronounsForGenre(genre);
-      const plot = document.getElementById('create-plot').value.trim();
+
+      const worldSetting = applyRenamedCharsToText(document.getElementById('create-world').value.trim(), createBlueprintChars);
+      const plot = applyRenamedCharsToText(document.getElementById('create-plot').value.trim(), createBlueprintChars);
+      document.getElementById('create-world').value = worldSetting;
+      document.getElementById('create-plot').value = plot;
+
+      const cleanBlueprintChars = createBlueprintChars.map(({ _origName, ...rest }) => ({
+        ...rest,
+        corruption: isFemaleCharacter(rest) ? Math.min(100, Math.max(0, Number(rest.corruption ?? 0))) : 0,
+        corruptionSpeed: Number(rest.corruptionSpeed ?? 0)
+      }));
+
       const slidersCopy = JSON.parse(JSON.stringify(createSliders));
       const refLinksCopy = JSON.parse(JSON.stringify(createSelectedRefs));
 
-      btn.disabled = true; loading.classList.add('active');
+      btnStart.disabled = true; btnBp.disabled = true;
+      document.getElementById('create-loading-text').textContent = 'AI đang vận công viết Chương 1 theo đúng Thế giới & Nhân vật bạn đã chốt...';
+      loading.classList.add('active'); loading.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
       try {
-        const systemPrompt = buildSystemPrompt(genre, tags, lengthDesc, slidersCopy, pronounRules, refLinksCopy, []);
-        const userPrompt = `Hãy khởi tạo và viết CHƯƠNG 1 thật dài, sâu sắc và cuốn hút (đạt mục tiêu ${lengthDesc}) cho bộ truyện mới:
-- Tên truyện dự kiến: ${customTitle || '(Hãy tự đặt tên truyện thật ấn tượng)'}
-- Cốt truyện / Ý tưởng ban đầu: ${plot || '(Hãy tự sáng tạo mở đầu cực kỳ lôi cuốn, giàu mâu thuẫn)'}
-
+        const systemPrompt = buildSystemPrompt(genre, tags, lengthDesc, slidersCopy, pronounRules, refLinksCopy, cleanBlueprintChars);
+        const userPrompt = `Hãy khởi tạo và viết CHƯƠNG 1 thật sâu sắc (đạt mục tiêu ${lengthDesc}) cho bộ truyện mới:
+- Tên truyện: ${customTitle || '(Hãy tự đặt tên truyện thật ấn tượng)'}
+${worldSetting ? `\n[THIẾT LẬP THẾ GIỚI ĐÃ CHỐT — TUÂN THỦ 100%]:\n${worldSetting}\n` : ''}
+- Cốt truyện chính: ${plot || '(Hãy tự sáng tạo mở đầu cực kỳ lôi cuốn, giàu mâu thuẫn)'}
+${cleanBlueprintChars.length ? `\n[DÀN NHÂN VẬT CỐ ĐỊNH DO NGƯỜI DÙNG CHỐT]:\n${JSON.stringify(cleanBlueprintChars)}\n` : ''}
 NHẮC LẠI LUẬT NGÔI THỨ BA: Khi kể về nhân vật nữ ở ngôi thứ ba CHỈ được dùng "nàng" (hoặc tên riêng), TUYỆT ĐỐI KHÔNG dùng "cô, cô ấy, cô ta, bà ta".
-Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, characterState, characters (ghi rõ gender: "Nữ"/"Nam") và đúng 8 choices rẽ nhánh cho Chương 2.`;
+Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, characterState, characters và đúng 8 choices.`;
 
         const res = await callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema: true });
-        const chars = (Array.isArray(res.characters) ? res.characters : []).map(c => ({
-          ...c,
-          corruption: Math.min(100, Math.max(0, Number(c.corruption ?? 0))),
-          corruptionSpeed: 0
-        }));
 
+        let finalChars = cleanBlueprintChars;
+        const aiChars = Array.isArray(res.characters) ? res.characters : [];
+        if (cleanBlueprintChars.length && aiChars.length) {
+          const bpMap = new Map(cleanBlueprintChars.map(c => [(c.name || '').trim().toLowerCase(), c]));
+          const merged = [...cleanBlueprintChars];
+          aiChars.forEach(ac => {
+            if (!bpMap.has((ac.name || '').trim().toLowerCase())) {
+              merged.push({ ...ac, corruption: isFemaleCharacter(ac) ? Math.min(100, Math.max(0, Number(ac.corruption ?? 0))) : 0, corruptionSpeed: 0 });
+            }
+          });
+          finalChars = merged;
+        } else if (aiChars.length) {
+          finalChars = aiChars.map(c => ({ ...c, corruption: isFemaleCharacter(c) ? Math.min(100, Math.max(0, Number(c.corruption ?? 0))) : 0, corruptionSpeed: 0 }));
+        }
+
+        const combinedBible = worldSetting ? `[THẾ GIỚI]:\n${worldSetting}\n\n[TRẠNG THÁI HIỆN TẠI]:\n${res.characterState || ''}` : (res.characterState || '');
         const newStory = {
           id: 'st_' + Date.now(),
           title: customTitle || res.storyTitle || 'Vô Danh Kỳ Thư',
           genre, tags, lengthDesc, pronounRules, refLinks: refLinksCopy,
           initialPlot: plot || res.summary,
-          sliders: slidersCopy,
-          characterState: res.characterState || '',
-          characters: chars,
-          updatedAt: Date.now(),
+          sliders: slidersCopy, characterState: combinedBible, characters: finalChars,
+          plannedChapters: 0, styleMimic: '', updatedAt: Date.now(),
           chapters: [{
-            title: res.chapterTitle || 'Chương 1',
-            content: res.content,
-            summary: res.summary,
-            choices: Array.isArray(res.choices) ? res.choices : [],
-            chosenAction: 'Mở đầu truyện',
-            characterStateSnapshot: res.characterState || '',
-            charactersSnapshot: JSON.parse(JSON.stringify(chars)),
+            title: res.chapterTitle || 'Chương 1', content: res.content, summary: res.summary,
+            choices: Array.isArray(res.choices) ? res.choices : [], chosenAction: 'Mở đầu truyện',
+            characterStateSnapshot: combinedBible,
+            charactersSnapshot: JSON.parse(JSON.stringify(finalChars)),
             slidersSnapshot: JSON.parse(JSON.stringify(slidersCopy))
           }]
         };
@@ -2216,42 +2532,362 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
         stories.unshift(newStory);
         await persistUserBundle();
         try { localStorage.removeItem('ht_draft_' + currentUser); } catch (e) {}
+        createBlueprintChars = [];
+        document.getElementById('create-world').value = '';
+        document.getElementById('create-blueprint-section').style.display = 'none';
         openStory(newStory.id);
       } catch (err) {
-        errBox.textContent = err.message; errBox.style.display = 'block';
+        errBox.textContent = '❌ ' + err.message; errBox.style.display = 'block';
+        errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } finally {
+        btnStart.disabled = false; btnBp.disabled = false; loading.classList.remove('active');
+      }
+    }
+
+    // ============== 10. CONTINUE STORY / SIDE STORY MODULE ==============
+    function openContinueForStory(storyId, e) {
+      if (e) e.stopPropagation();
+      switchView('continue');
+      switchContSource('lib');
+      document.getElementById('cont-lib-select').value = storyId;
+    }
+
+    function switchContSource(mode) {
+      contSourceMode = mode;
+      ['lib', 'file', 'ref'].forEach(m => {
+        document.getElementById('cs-tab-' + m).classList.toggle('active', m === mode);
+        document.getElementById('cont-src-' + m).style.display = m === mode ? 'block' : 'none';
+      });
+      document.getElementById('cont-save-mode-wrap').style.display = mode === 'lib' ? 'block' : 'none';
+    }
+
+    function populateContinuePickers() {
+      const libSel = document.getElementById('cont-lib-select');
+      if (!stories.length) {
+        libSel.innerHTML = `<option value="">-- Tủ truyện đang trống --</option>`;
+      } else {
+        libSel.innerHTML = stories.map(s => `<option value="${s.id}">${escapeHtml(s.title)} (${s.chapters.length} ch)</option>`).join('');
+      }
+      const refSel = document.getElementById('cont-ref-select');
+      if (!refLibrary.length) {
+        refSel.innerHTML = `<option value="">-- Kho tham khảo trống (dán văn bản bên dưới) --</option>`;
+      } else {
+        refSel.innerHTML = `<option value="">-- Chọn 1 file trong Kho Tham Khảo --</option>` +
+          refLibrary.map(r => `<option value="${r.id}">${escapeHtml(r.name)} (~${r.wordCount.toLocaleString('vi-VN')} chữ)</option>`).join('');
+      }
+      document.getElementById('cont-save-mode-wrap').style.display = contSourceMode === 'lib' ? 'block' : 'none';
+    }
+
+    function onContLibChange() {}
+    function onContRefSelect() {
+      const id = document.getElementById('cont-ref-select').value;
+      const ref = refLibrary.find(r => r.id === id);
+      if (ref) document.getElementById('cont-paste-text').value = sampleStoryForContinuation(ref.content, 48000);
+    }
+
+    async function handleContFileUpload(e) {
+      const file = e.target.files?.[0];
+      const status = document.getElementById('cont-file-status');
+      if (!file) return;
+      status.textContent = '⏳ Đang đọc toàn bộ file (đầu, giữa & kết cuối)...';
+      try {
+        const raw = (await extractTextFromFile(file, { fullSampling: true })).trim();
+        if (!raw) throw new Error('File không có nội dung văn bản.');
+        contUploadedRawText = raw;
+        contUploadedFileName = file.name;
+        status.innerHTML = `✅ Đã nạp <b>${escapeHtml(file.name)}</b> (~${countWords(raw).toLocaleString('vi-VN')} chữ trích xuất). Bấm nút tím bên dưới để AI hệ thống hóa!`;
+      } catch (err) {
+        contUploadedRawText = '';
+        status.innerHTML = `<span style="color:#fca5a5;">❌ ${escapeHtml(err.message)}</span>`;
+      }
+      e.target.value = '';
+    }
+
+    function setContChapCount(n) {
+      document.getElementById('cont-chap-count').value = n;
+    }
+
+    async function analyzeStoryForContinuation() {
+      const errBox = document.getElementById('cont-error');
+      const loading = document.getElementById('cont-loading');
+      const btn = document.getElementById('btn-analyze-cont');
+      const panel = document.getElementById('cont-blueprint-panel');
+      errBox.style.display = 'none';
+
+      let sourceTitle = '';
+      let sourceText = '';
+      let existingMeta = '';
+
+      if (contSourceMode === 'lib') {
+        const sid = document.getElementById('cont-lib-select').value;
+        const st = stories.find(s => s.id === sid);
+        if (!st) { errBox.textContent = '❌ Hãy chọn 1 bộ truyện trong Tủ truyện (hoặc đổi sang tab Tải File / Dán)!'; errBox.style.display = 'block'; return; }
+        sourceTitle = st.title;
+        existingMeta = `Thể loại: ${st.genre}\nLưu phái: ${(st.tags || []).join(', ')}\nHồ sơ thế giới hiện có:\n${st.characterState || ''}\nNhân vật hiện có:\n${JSON.stringify(st.characters || [])}`;
+        const chapSummaries = st.chapters.slice(0, -2).map((c, i) => `Ch.${i + 1} (${c.title}): ${c.summary}`).join('\n');
+        const lastChaps = st.chapters.slice(-2).map(c => `[${c.title}]\n${c.content}`).join('\n\n');
+        sourceText = sampleStoryForContinuation(`${chapSummaries}\n\n${lastChaps}`, 48000);
+      } else if (contSourceMode === 'file') {
+        if (!contUploadedRawText) { errBox.textContent = '❌ Hãy chọn và tải lên 1 file truyện (.txt, .docx, .epub, .mobi) trước!'; errBox.style.display = 'block'; return; }
+        sourceTitle = contUploadedFileName;
+        sourceText = sampleStoryForContinuation(contUploadedRawText, 48000);
+      } else {
+        const pasted = document.getElementById('cont-paste-text').value.trim();
+        if (pasted.length < 100) { errBox.textContent = '❌ Hãy chọn file từ Kho tham khảo hoặc dán ít nhất vài đoạn truyện vào ô trống!'; errBox.style.display = 'block'; return; }
+        sourceTitle = 'Truyện dán thủ công';
+        sourceText = sampleStoryForContinuation(pasted, 48000);
+      }
+
+      btn.disabled = true;
+      loading.classList.add('active');
+      loading.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      try {
+        const systemPrompt = `Bạn là Tổng biên tập chuyên đọc hiểu, hệ thống hóa tiểu thuyết mạng và lên kế hoạch viết tiếp / phiên ngoại.
+⚠️ LUẬT NGÔI THỨ BA: Khi viết tóm tắt hay mô tả hướng đi ở ngôi thứ ba, với nhân vật nữ CHỈ dùng "nàng" (hoặc tên riêng), CẤM dùng "cô, cô ấy, cô ta, bà ta".`;
+
+        const userPrompt = `Hãy đọc kỹ tác phẩm sau đây (có thể là bộ truyện ĐÃ KẾT THÚC/END hoặc CHƯA END) và hệ thống hóa toàn diện để chuẩn bị viết tiếp hoặc viết phiên ngoại:
+
+[TÊN NGUỒN]: ${sourceTitle}
+${existingMeta ? `[DỮ LIỆU HỆ THỐNG HIỆN CÓ]:\n${existingMeta}\n` : ''}
+[NỘI DUNG TRUYỆN]:
+${sourceText}
+
+Hãy trả về JSON đúng schema gồm:
+1. storyTitle: Tên bộ truyện gốc.
+2. genre: Thể loại chính (VD: Tiên Hiệp / Tu Tiên, Cổ Trang / Cung Đấu / Kiếm Hiệp, Đô Thị / Dị Năng, Ngôn Tình Hiện Đại, Ngôn Tình Cổ Đại, Huyền Huyễn...).
+3. endingStatus: Nhận định truyện này Đã End hay Chưa End, và điểm dừng cuối cùng hiện tại là gì.
+4. writingStyle: Phân tích rõ văn phong, giọng điệu, nhịp kể, cách miêu tả và dùng từ của tác giả gốc để viết tiếp giữ đúng phong cách đó.
+5. pronounRules: Hệ thống xưng hô chuẩn của các nhân vật trong truyện (nhớ giữ luật ngôi thứ ba nữ CHỈ dùng "nàng").
+6. worldAndSummary: Hệ thống hóa toàn bộ bối cảnh thế giới, hệ thống sức mạnh, tóm tắt mạch truyện đã diễn ra và các tuyến bí ẩn/nhân vật/hố truyện còn bỏ ngỏ.
+7. characters: Danh sách 4–8 nhân vật quan trọng nhất tính đến thời điểm kết thúc/dừng truyện (kèm trạng thái, cảnh giới, mối quan hệ hiện tại).
+8. directions: ĐÚNG 6 hướng đi tiếp theo đa dạng gồm cả "Viết tiếp chính truyện" (hậu truyện / map mới / xử lý nút thắt còn lại) lẫn "Phiên ngoại" (ngoại truyện ngọt ngào hậu hôn nhân, ngoại truyện góc nhìn nhân vật phụ, ngoại truyện drama/nón xanh hoặc rẽ nhánh What-if).`;
+
+        const res = await callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema: true, customSchema: CONTINUE_SCHEMA });
+        contAnalysis = res;
+        contBlueprintChars = (Array.isArray(res.characters) ? res.characters : []).map(c => ({
+          ...c, _origName: c.name || '', corruption: 0, corruptionSpeed: 0
+        }));
+        contSelectedDirIdx = -1;
+
+        document.getElementById('cont-ending-status').innerHTML = `<b>📌 Hiện trạng bản gốc:</b> ${escapeHtml(res.endingStatus || '')}`;
+        document.getElementById('cont-title').value = `${res.storyTitle || sourceTitle} (Viết tiếp)`;
+        document.getElementById('cont-style').value = res.writingStyle || '';
+        document.getElementById('cont-summary').value = res.worldAndSummary || '';
+        document.getElementById('cont-pronouns').value = res.pronounRules || getDefaultPronounsForGenre(res.genre || 'Tiên Hiệp');
+        document.getElementById('cont-chosen-direction').value = '';
+
+        renderContCharsEditor();
+        renderContDirections(res.directions || []);
+
+        panel.style.display = 'block';
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (err) {
+        errBox.textContent = '❌ ' + err.message; errBox.style.display = 'block';
+        errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } finally {
         btn.disabled = false; loading.classList.remove('active');
       }
     }
 
-    // ============== 10. LIBRARY ==============
-    function renderLibrary() {
-      const container = document.getElementById('story-list');
-      if (stories.length === 0) {
-        container.innerHTML = `<div class="card" style="text-align:center; padding:32px 16px;"><div style="font-size:40px; margin-bottom:10px;">📖</div><div class="card-title">Tủ truyện đang trống</div><p class="text-muted">Bấm "Tạo Bộ Truyện Mới" để bắt đầu viết truyện rẽ nhánh cùng Gemini AI!</p></div>`;
+    function renderContCharsEditor() {
+      const container = document.getElementById('cont-chars-editor');
+      if (!contBlueprintChars.length) {
+        container.innerHTML = `<p class="text-muted">Chưa có nhân vật.</p>`;
         return;
       }
-      container.innerHTML = stories.map(s => `
-        <div class="story-item" onclick="openStory('${s.id}')">
-          <div class="story-item-header">
-            <div>
-              <div class="story-title">${escapeHtml(s.title)}</div>
-              <div class="story-meta">${escapeHtml(s.genre)} • <b>${s.chapters.length} chương</b> • ${(s.characters || []).length} nhân vật</div>
-            </div>
-            <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteStory('${s.id}')">🗑️</button>
+      container.innerHTML = contBlueprintChars.map((c, idx) => `
+        <div class="bp-char-card">
+          <div class="grid-2">
+            <div><label>Tên nhân vật</label><input type="text" value="${escapeHtml(c.name || '')}" oninput="contBlueprintChars[${idx}].name=this.value" /></div>
+            <div><label>Vai trò & Trạng thái</label><input type="text" value="${escapeHtml((c.role || '') + (c.realmOrStatus ? ' • ' + c.realmOrStatus : ''))}" oninput="contBlueprintChars[${idx}].realmOrStatus=this.value" /></div>
           </div>
-          <div>${(s.tags || []).slice(0, 5).map(t => `<span class="badge">${escapeHtml(t)}</span>`).join('')}</div>
-          <div class="text-muted" style="margin-top:5px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
-            Mới nhất: ${escapeHtml(s.chapters[s.chapters.length - 1]?.title || '')}
-          </div>
+          <label>Quan hệ & Xưng hô</label>
+          <input type="text" value="${escapeHtml((c.relationshipToMC || '') + (c.pronouns ? ' | ' + c.pronouns : ''))}" oninput="contBlueprintChars[${idx}].relationshipToMC=this.value" />
         </div>
       `).join('');
+    }
+
+    function renderContDirections(dirs) {
+      const el = document.getElementById('cont-directions-list');
+      el.innerHTML = dirs.map((d, idx) => {
+        const isSide = (d.type || '').toLowerCase().includes('phiên ngoại');
+        return `
+          <div class="dir-card" id="cont-dir-${idx}" onclick="selectContDirection(${idx})">
+            <div style="margin-bottom:4px;">
+              <span class="badge ${isSide ? 'badge-purple' : 'badge-blue'}">${escapeHtml(d.type || 'Hướng đi')}</span>
+              <b style="color:#fde68a; font-size:13.5px;">${escapeHtml(d.title)}</b>
+            </div>
+            <div class="text-muted" style="line-height:1.45;">${escapeHtml(d.description)}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function selectContDirection(idx) {
+      const dirs = contAnalysis?.directions || [];
+      const d = dirs[idx]; if (!d) return;
+      contSelectedDirIdx = idx;
+      document.querySelectorAll('#cont-directions-list .dir-card').forEach((c, i) => c.classList.toggle('selected', i === idx));
+      document.getElementById('cont-chosen-direction').value = `[${d.type}] ${d.title}: ${d.description}`;
+      if ((d.type || '').toLowerCase().includes('phiên ngoại')) {
+        document.getElementById('cont-type').value = 'Phiên ngoại';
+        const curTitle = document.getElementById('cont-title').value;
+        if (curTitle.endsWith('(Viết tiếp)')) {
+          document.getElementById('cont-title').value = curTitle.replace('(Viết tiếp)', '(Phiên ngoại)');
+        }
+      } else {
+        document.getElementById('cont-type').value = 'Viết tiếp chính truyện';
+      }
+    }
+
+    async function startContinuationStory(autoWriteAll = false) {
+      const errBox = document.getElementById('cont-error');
+      const loading = document.getElementById('cont-start-loading');
+      const btn1 = document.getElementById('btn-start-cont');
+      const btn2 = document.getElementById('btn-start-cont-auto');
+      errBox.style.display = 'none';
+
+      const chosenDir = document.getElementById('cont-chosen-direction').value.trim();
+      if (!chosenDir) {
+        alert('Hãy bấm chọn 1 hướng ở trên hoặc tự nhập hướng viết tiếp / phiên ngoại bạn muốn!');
+        return;
+      }
+
+      const contTitle = document.getElementById('cont-title').value.trim() || 'Truyện Viết Tiếp';
+      const contStyle = document.getElementById('cont-style').value.trim();
+      const contSummary = applyRenamedCharsToText(document.getElementById('cont-summary').value.trim(), contBlueprintChars);
+      const contPronouns = document.getElementById('cont-pronouns').value.trim();
+      const contType = document.getElementById('cont-type').value;
+      const chapCount = Math.max(0, Math.min(200, parseInt(document.getElementById('cont-chap-count').value || '0', 10) || 0));
+      const chapLength = document.getElementById('cont-chap-length').value;
+      const genre = contAnalysis?.genre || 'Tiên Hiệp / Tu Tiên';
+      const saveMode = (contSourceMode === 'lib') ? document.getElementById('cont-save-mode').value : 'new_story';
+
+      const cleanChars = contBlueprintChars.map(({ _origName, ...rest }) => ({
+        ...rest,
+        corruption: isFemaleCharacter(rest) ? Math.min(100, Math.max(0, Number(rest.corruption ?? 0))) : 0,
+        corruptionSpeed: Number(rest.corruptionSpeed ?? 0)
+      }));
+
+      if (autoWriteAll && (chapCount === 0 || chapCount > 15)) {
+        if (!confirm(chapCount === 0
+          ? 'Bạn đang để "0 = Không giới hạn", chế độ Tự Động sẽ viết 3 chương trước để bạn đọc thử. Tiếp tục?'
+          : `Bạn chọn tự động viết liền ${chapCount} chương (có thể mất vài phút). Tiếp tục?`)) return;
+      }
+
+      btn1.disabled = true; btn2.disabled = true;
+      loading.classList.add('active');
+      loading.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      try {
+        let targetStory = null;
+
+        if (saveMode === 'append_existing' && contSourceMode === 'lib') {
+          const sid = document.getElementById('cont-lib-select').value;
+          targetStory = stories.find(s => s.id === sid);
+        }
+
+        if (!targetStory) {
+          const sliders = getDefaultSlidersForGenre(genre);
+          const bibleText = `[HỆ THỐNG HÓA BẢN GỐC]:\n${contSummary}\n\n[LOẠI]: ${contType}\n[HƯỚNG PHÁT TRIỂN]: ${chosenDir}`;
+          targetStory = {
+            id: 'st_' + Date.now(),
+            title: contTitle,
+            genre,
+            tags: [contType],
+            lengthDesc: chapLength,
+            pronounRules: contPronouns,
+            refLinks: {},
+            initialPlot: `${contSummary}\n\n[ĐỊNH HƯỚNG ${contType.toUpperCase()}]: ${chosenDir}`,
+            sliders,
+            characterState: bibleText,
+            characters: cleanChars,
+            plannedChapters: chapCount,
+            styleMimic: contStyle,
+            updatedAt: Date.now(),
+            chapters: []
+          };
+          stories.unshift(targetStory);
+        } else {
+          targetStory.lengthDesc = chapLength;
+          targetStory.pronounRules = contPronouns;
+          targetStory.styleMimic = contStyle;
+          if (chapCount > 0) targetStory.plannedChapters = targetStory.chapters.length + chapCount;
+        }
+
+        currentStoryId = targetStory.id;
+
+        // Write first chapter of the continuation
+        const nextNum = targetStory.chapters.length + 1;
+        const planHint = targetStory.plannedChapters > 0
+          ? `Đây là chương ${nextNum}/${targetStory.plannedChapters} trong kế hoạch ${contType}. Hãy điều tiết nhịp truyện hợp lý!`
+          : '';
+        const actionPrompt = `[${contType.toUpperCase()} — NỐI TIẾP TỪ KẾT CỤC BẢN GỐC]\nHướng đi: ${chosenDir}\n${planHint}\nHãy viết chương mở đầu nối tiếp thật mượt mà, giữ đúng văn phong gốc đã phân tích!`;
+
+        await persistUserBundle();
+        loading.classList.remove('active');
+        btn1.disabled = false; btn2.disabled = false;
+
+        openStory(targetStory.id);
+        await generateNextChapter(actionPrompt, false);
+
+        if (autoWriteAll) {
+          const batchTotal = chapCount > 0 ? Math.max(0, chapCount - 1) : 2;
+          if (batchTotal > 0) {
+            await startAutoWriteBatch(batchTotal);
+          }
+        }
+      } catch (err) {
+        errBox.textContent = '❌ ' + err.message; errBox.style.display = 'block';
+        loading.classList.remove('active');
+        btn1.disabled = false; btn2.disabled = false;
+      }
+    }
+
+    // ============== 11. LIBRARY ==============
+    function renderLibrary() {
+      const container = document.getElementById('story-list');
+      const totalChaps = stories.reduce((acc, s) => acc + (s.chapters || []).length, 0);
+      const statsEl = document.getElementById('lib-summary-stats');
+      if (statsEl) statsEl.textContent = stories.length ? `${stories.length} bộ truyện • ${totalChaps} chương đã sáng tác` : 'Sáng tác mới hoặc viết tiếp / phiên ngoại từ truyện có sẵn';
+
+      if (stories.length === 0) {
+        container.innerHTML = `<div class="card" style="text-align:center; padding:34px 16px;"><div style="font-size:42px; margin-bottom:10px;">📖</div><div class="card-title" style="justify-content:center;">Tủ truyện đang trống</div><p class="text-muted">Bấm <b>✨ Tạo mới</b> để dựng thế giới từ đầu, hoặc <b>✍️ Viết tiếp</b> để viết hậu truyện / phiên ngoại từ bất kỳ file truyện nào!</p></div>`;
+        return;
+      }
+
+      container.innerHTML = stories.map(s => {
+        const words = (s.chapters || []).reduce((acc, c) => acc + countWords(c.content), 0);
+        const planBadge = s.plannedChapters > 0 ? `<span class="badge badge-blue">Mục tiêu ${s.chapters.length}/${s.plannedChapters} ch</span>` : '';
+        return `
+          <div class="story-item" onclick="openStory('${s.id}')">
+            <div class="story-item-header">
+              <div style="min-width:0; flex:1;">
+                <div class="story-title">${escapeHtml(s.title)}</div>
+                <div class="story-meta">${escapeHtml(s.genre)} • <b>${s.chapters.length} chương</b> (~${words.toLocaleString('vi-VN')} chữ) • ${(s.characters || []).length} nhân vật</div>
+              </div>
+              <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteStory('${s.id}')">🗑️</button>
+            </div>
+            <div>
+              ${planBadge}
+              ${(s.tags || []).slice(0, 4).map(t => `<span class="badge">${escapeHtml(t)}</span>`).join('')}
+            </div>
+            <div class="text-muted" style="margin-top:5px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+              Mới nhất: ${escapeHtml(s.chapters[s.chapters.length - 1]?.title || 'Chưa có chương')}
+            </div>
+            <div class="story-actions-bar">
+              <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="event.stopPropagation(); openStory('${s.id}')">📖 Đọc & Rẽ nhánh</button>
+              <button type="button" class="btn btn-info btn-sm" onclick="openContinueForStory('${s.id}', event)">✍️ Viết tiếp / Phiên ngoại</button>
+            </div>
+          </div>`;
+      }).join('');
     }
 
     function openStory(id) {
       const story = stories.find(s => s.id === id); if (!story) return;
       normalizeStory(story);
-      currentStoryId = id; currentChapterIdx = story.chapters.length - 1;
+      currentStoryId = id;
+      currentChapterIdx = Math.max(0, story.chapters.length - 1);
       renderReader(); switchView('reader');
     }
 
@@ -2262,7 +2898,7 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
       await persistUserBundle(); renderLibrary();
     }
 
-    // ============== 11. READER & SELECT-THEN-CONFIRM BRANCHING ==============
+    // ============== 12. READER, BRANCHING & AUTO-BATCH ==============
     function choiceBadgeClass(style) {
       const s = (style || '').toLowerCase();
       if (s.includes('nón xanh') || s.includes('drama') || s.includes('phản bội')) return 'drama';
@@ -2288,8 +2924,7 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
       const females = (story.characters || []).filter(isFemaleCharacter);
       if (!females.length) { strip.innerHTML = ''; return; }
       strip.innerHTML = females.map(c => {
-        const pct = Number(c.corruption ?? 0);
-        const spd = Number(c.corruptionSpeed ?? 0);
+        const pct = Number(c.corruption ?? 0), spd = Number(c.corruptionSpeed ?? 0);
         const spdTxt = spd > 0 ? `↗+${spd}%` : spd < 0 ? `↘${spd}%` : '';
         const st = getCorruptionStage(pct);
         return `<span class="slider-pill" style="border-color:${st.color}; color:${st.color};">🥀 ${escapeHtml(c.name)}: <b>${pct}%</b> ${spdTxt}</span>`;
@@ -2308,15 +2943,30 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
       }).join('');
     }
 
+    function editPlannedChapters() {
+      const story = getCurrentStory(); if (!story) return;
+      const val = prompt('Nhập tổng số chương dự kiến cho bộ/phần này (0 = Không giới hạn):', String(story.plannedChapters || 0));
+      if (val === null) return;
+      story.plannedChapters = Math.max(0, parseInt(val, 10) || 0);
+      persistUserBundle(); renderReader();
+    }
+
     function renderReader() {
       const story = getCurrentStory(); if (!story) return;
       document.getElementById('topbar-title').textContent = story.title;
       document.getElementById('reader-error').style.display = 'none';
 
-      selectedBranchIdx = null;
-      selectedBranchAction = '';
+      selectedBranchIdx = null; selectedBranchAction = '';
       const selBar = document.getElementById('selected-branch-bar');
       if (selBar) selBar.style.display = 'none';
+
+      if (!story.chapters.length) {
+        document.getElementById('reader-chapter-title').textContent = 'Chưa có chương nào';
+        document.getElementById('reader-chapter-stats').textContent = '';
+        document.getElementById('reader-content').innerHTML = '';
+        document.getElementById('branch-box').style.display = 'block';
+        return;
+      }
 
       const chap = story.chapters[currentChapterIdx];
       document.getElementById('reader-chapter-title').textContent = chap.title;
@@ -2331,6 +2981,21 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
       const branchBox = document.getElementById('branch-box'), forkBox = document.getElementById('fork-box');
       if (isLast) {
         branchBox.style.display = 'block'; forkBox.style.display = 'none';
+
+        const planBanner = document.getElementById('reader-plan-banner');
+        if (story.plannedChapters > 0) {
+          const cur = story.chapters.length, tot = story.plannedChapters;
+          const pct = Math.min(100, Math.round((cur / tot) * 100));
+          const rem = Math.max(0, tot - cur);
+          document.getElementById('reader-plan-text').innerHTML = rem > 0
+            ? `📌 <b>Tiến độ dự kiến:</b> Chương ${cur}/${tot} (Còn ${rem} chương nữa)`
+            : `🏁 <b>Đã hoàn thành mục tiêu ${tot} chương!</b> (Bạn vẫn có thể viết tiếp hoặc tạo ngoại truyện)`;
+          document.getElementById('reader-plan-fill').style.width = pct + '%';
+          planBanner.style.display = 'block';
+        } else {
+          planBanner.style.display = 'none';
+        }
+
         renderReaderSlidersStrip(); renderReaderCorruptionStrip(); renderReaderRefsStrip();
         const choicesHtml = (chap.choices || []).map((c, idx) => {
           const isObj = c && typeof c === 'object';
@@ -2356,22 +3021,14 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
 
     function selectChoice(choiceIdx) {
       const story = getCurrentStory(); if (!story) return;
-      const chap = story.chapters[currentChapterIdx];
-      const c = chap?.choices?.[choiceIdx];
+      const chap = story.chapters[currentChapterIdx], c = chap?.choices?.[choiceIdx];
       if (!c) return;
-
       const text = typeof c === 'object' ? `[${c.style}] ${c.text}` : String(c);
-      selectedBranchIdx = choiceIdx;
-      selectedBranchAction = text;
-
-      document.querySelectorAll('#choices-container .choice-btn').forEach((btn, i) => {
-        btn.classList.toggle('selected', i === choiceIdx);
-      });
-
+      selectedBranchIdx = choiceIdx; selectedBranchAction = text;
+      document.querySelectorAll('#choices-container .choice-btn').forEach((btn, i) => btn.classList.toggle('selected', i === choiceIdx));
       const bar = document.getElementById('selected-branch-bar');
       document.getElementById('selected-branch-preview').textContent = text;
-      bar.style.display = 'block';
-      bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      bar.style.display = 'block'; bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function confirmSelectedBranch() {
@@ -2381,14 +3038,9 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
 
     function submitCustomChoice() {
       const val = document.getElementById('custom-choice-input').value.trim();
-      if (val) {
-        generateNextChapter(val);
-      } else if (selectedBranchAction) {
-        // Nếu người dùng đã chọn 1 trong 8 hướng rồi bấm nhầm nút này, vẫn tự động chạy theo hướng đã chọn!
-        generateNextChapter(selectedBranchAction);
-      } else {
-        alert('Hãy bấm chọn 1 trong 8 hướng ở trên hoặc tự nhập hướng đi vào ô trống!');
-      }
+      if (val) generateNextChapter(val);
+      else if (selectedBranchAction) generateNextChapter(selectedBranchAction);
+      else alert('Hãy bấm chọn 1 trong 8 hướng ở trên hoặc tự nhập hướng đi vào ô trống!');
     }
 
     function aiAutoBranch() {
@@ -2396,15 +3048,48 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
       generateNextChapter(`AI TỰ CHỌN HƯỚNG RẼ NHÁNH phù hợp nhất với Bảng % Định Hướng & Độ tha hóa các nhân vật nữ:\n${formatSlidersForPrompt(story.sliders)}`);
     }
 
-    async function generateNextChapter(chosenAction, isRegenerate = false) {
+    function cancelAutoBatch() {
+      autoBatchCancelled = true;
+      const btn = document.getElementById('btn-stop-autobatch');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang đợi xong chương hiện tại để dừng...'; }
+    }
+
+    function promptAutoWriteBatch() {
+      const val = prompt('Nhập số chương muốn AI tự động viết liên tiếp (từ 1 đến 20):', '5');
+      if (val === null) return;
+      const count = Math.max(1, Math.min(20, parseInt(val, 10) || 0));
+      if (count > 0) startAutoWriteBatch(count);
+    }
+
+    async function startAutoWriteBatch(count) {
       const story = getCurrentStory(); if (!story) return;
+      autoBatchCancelled = false;
+      const stopBtn = document.getElementById('btn-stop-autobatch');
+      if (stopBtn) { stopBtn.style.display = 'inline-flex'; stopBtn.disabled = false; stopBtn.textContent = '⏹️ Dừng viết tự động sau chương này'; }
+
+      for (let i = 1; i <= count; i++) {
+        if (autoBatchCancelled) break;
+        const ok = await generateNextChapter(
+          `[TỰ ĐỘNG VIẾT LIÊN TIẾP ${i}/${count}] AI tự chọn diễn biến kịch tính & hợp logic nhất dựa theo Bảng % Định Hướng và Độ tha hóa các nhân vật nữ.`,
+          false,
+          `⚡ Đang tự động viết chương ${i}/${count} (vui lòng giữ màn hình sáng)...`
+        );
+        if (!ok) break;
+      }
+
+      if (stopBtn) stopBtn.style.display = 'none';
+      autoBatchCancelled = false;
+    }
+
+    async function generateNextChapter(chosenAction, isRegenerate = false, customLoadingText = '') {
+      const story = getCurrentStory(); if (!story) return false;
       const errBox = document.getElementById('reader-error');
       const loading = document.getElementById('reader-loading');
       const branchBox = document.getElementById('branch-box');
       errBox.style.display = 'none'; branchBox.style.display = 'none'; loading.classList.add('active');
-      document.getElementById('reader-loading-text').textContent = isRegenerate
-        ? 'AI đang viết lại chương này (2000–3000 chữ)...'
-        : 'AI đang múa bút viết chương tiếp theo (2000–3000 chữ) & cập nhật dàn nhân vật...';
+      document.getElementById('reader-loading-text').textContent = customLoadingText || (isRegenerate
+        ? 'AI đang viết lại chương này...'
+        : 'AI đang múa bút viết chương tiếp theo & cập nhật dàn nhân vật...');
       loading.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
       try {
@@ -2427,29 +3112,32 @@ Trả về JSON đúng schema gồm storyTitle, chapterTitle, content, summary, 
         if (!isRegenerate) {
           workingChars.forEach(c => {
             if (isFemaleCharacter(c)) {
-              const cur = Number(c.corruption ?? 0);
-              const spd = Number(c.corruptionSpeed ?? 0);
+              const cur = Number(c.corruption ?? 0), spd = Number(c.corruptionSpeed ?? 0);
               c.corruption = Math.min(100, Math.max(0, cur + spd));
             }
           });
         }
 
         const systemPrompt = buildSystemPrompt(
-          story.genre, story.tags, targetLength, workingSliders, story.pronounRules, story.refLinks, workingChars
+          story.genre, story.tags, targetLength, workingSliders, story.pronounRules, story.refLinks, workingChars, story.styleMimic
         );
 
         const prevBible = isRegenerate
           ? (targetChapters.length ? (targetChapters[targetChapters.length - 1].characterStateSnapshot || story.characterState) : '')
           : (story.characterState || '');
 
+        const planNote = story.plannedChapters > 0
+          ? `\n[TIẾN ĐỘ KẾ HOẠCH]: Đây là Chương ${nextNum} / tổng số ${story.plannedChapters} chương dự kiến. ${nextNum >= story.plannedChapters ? 'Đây là chương cuối trong kế hoạch — hãy khép lại cao trào thật trọn vẹn, thỏa mãn!' : 'Hãy điều tiết nhịp độ phù hợp với số chương còn lại.'}`
+          : '';
+
         let userPrompt = '';
         if (nextNum === 1) {
-          userPrompt = `Viết lại CHƯƠNG 1 thật sâu sắc (${targetLength}) cho bộ truyện "${story.title}":\n- Cốt truyện gốc: ${story.initialPlot}\nNHẮC LẠI: Ngôi thứ ba chỉ nhân vật nữ CHỈ dùng "nàng", cấm cô/cô ấy/cô ta/bà ta. Trả về JSON đầy đủ.`;
+          userPrompt = `Viết CHƯƠNG 1 thật sâu sắc (${targetLength}) cho "${story.title}":\n- Cốt truyện / Nền tảng: ${story.initialPlot}\n- Hồ sơ thế giới & nhân vật: ${prevBible}\n- Nhân vật: ${JSON.stringify(workingChars)}\n- Hướng dẫn: ${chosenAction}${planNote}\nNHẮC LẠI: Ngôi thứ ba chỉ nhân vật nữ CHỈ dùng "nàng", cấm cô/cô ấy/cô ta/bà ta. Trả về JSON đầy đủ.`;
         } else {
           const prevSummaries = targetChapters.slice(0, -1).map((c, i) => `- Chương ${i + 1} (${c.title}): ${c.summary}`).join('\n');
           const lastChap = targetChapters[targetChapters.length - 1];
 
-          userPrompt = `Tiếp tục viết CHƯƠNG ${nextNum} thật dài, sâu và cuốn hút (đạt mục tiêu ${targetLength}) cho bộ truyện "${story.title}".
+          userPrompt = `Tiếp tục viết CHƯƠNG ${nextNum} thật sâu sắc và cuốn hút (đạt mục tiêu ${lengthDescSafe(targetLength)}) cho bộ truyện "${story.title}".
 
 [CỐT TRUYỆN GỐC]:
 ${story.initialPlot}
@@ -2465,12 +3153,12 @@ ${prevSummaries ? `[TÓM TẮT CÁC CHƯƠNG TRƯỚC]:\n${prevSummaries}\n` : '
 ${lastChap.content}
 
 [HƯỚNG RẼ NHÁNH / HÀNH ĐỘNG ĐƯỢC CHỌN CHO CHƯƠNG ${nextNum}]:
-${chosenAction}
+${chosenAction}${planNote}
 
 ⚠️ NHẮC LẠI QUAN TRỌNG (GHI ĐÈ MỌI LỖI XƯNG HÔ CỦA CHƯƠNG CŨ):
 1. Ở ngôi thứ ba (kể cả trong content, summary và 8 choices), mọi nhân vật nữ CHỈ ĐƯỢC DÙNG "nàng" (hoặc tên riêng), TUYỆT ĐỐI CẤM dùng "cô, cô ấy, cô ta, bà ta". Nếu các chương trước có lỡ dùng "cô/cô ấy/cô ta/bà ta" ở ngôi thứ ba, từ CHƯƠNG ${nextNum} NÀY TRỞ ĐI BẮT BUỘC CHUYỂN HẾT SANG "nàng"!
 2. Phản ánh chính xác mức % Tha hóa của từng nhân vật nữ (10-30% vẫn giữ mình, chỉ lộ hàng/đụng chạm nhẹ; càng cao càng dễ tiến tới nón xanh).
-3. Triển khai đủ 3–4 phân cảnh chi tiết để đạt chuẩn 2000–3000 chữ, đồng bộ tuyệt đối hệ thống xưng hô, cập nhật lại characterState, mảng characters và đưa ra đúng 8 lựa chọn rẽ nhánh mới.`;
+3. Triển khai đủ 3–4 phân cảnh chi tiết để đạt chuẩn độ dài yêu cầu, đồng bộ tuyệt đối hệ thống xưng hô, cập nhật lại characterState, mảng characters và đưa ra đúng 8 lựa chọn rẽ nhánh mới.`;
         }
 
         const res = await callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema: true });
@@ -2518,15 +3206,19 @@ ${chosenAction}
         stories = [story, ...stories.filter(s => s.id !== story.id)];
         await persistUserBundle();
         renderReader(); window.scrollTo(0, 0);
+        return true;
       } catch (err) {
         errBox.textContent = '❌ ' + err.message;
         errBox.style.display = 'block';
         branchBox.style.display = 'block';
         errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false;
       } finally {
         loading.classList.remove('active');
       }
     }
+
+    function lengthDescSafe(v) { return v || '2000 đến 3000 chữ tiếng Việt'; }
 
     function regenerateCurrentChapter() {
       const story = getCurrentStory(); if (!story) return;
@@ -2534,7 +3226,7 @@ ${chosenAction}
       generateNextChapter(story.chapters[currentChapterIdx].chosenAction || 'Viết tiếp mạch truyện', true);
     }
 
-    // ============== 12. FORK NEW STORY FROM ANY CHAPTER ==============
+    // ============== 13. FORK NEW STORY FROM ANY CHAPTER ==============
     async function forkFromChapter(chapIdx) {
       const story = getCurrentStory(); if (!story || !story.chapters[chapIdx]) return;
       const defaultName = `${story.title} (Rẽ nhánh Ch.${chapIdx + 1})`;
@@ -2556,7 +3248,7 @@ ${chosenAction}
       alert(`✅ Đã tạo bộ truyện mới "${forked.title}" (giữ Chương 1 → ${chapIdx + 1})!`);
     }
 
-    // ============== 13. CORRUPTION MODAL & CHARACTERS MODAL ==============
+    // ============== 14. CORRUPTION, CHARACTERS & OTHER MODALS ==============
     function openCorruptionModal() {
       if (!getCurrentStory()) return;
       renderCorruptionModal();
@@ -2566,13 +3258,8 @@ ${chosenAction}
     function renderCorruptionModal() {
       const story = getCurrentStory(); if (!story) return;
       const chars = story.characters || [];
-      const femaleItems = [];
-      const otherItems = [];
-
-      chars.forEach((c, idx) => {
-        if (isFemaleCharacter(c)) femaleItems.push({ c, idx });
-        else otherItems.push({ c, idx });
-      });
+      const femaleItems = [], otherItems = [];
+      chars.forEach((c, idx) => { if (isFemaleCharacter(c)) femaleItems.push({ c, idx }); else otherItems.push({ c, idx }); });
 
       const listEl = document.getElementById('corruption-female-list');
       if (!femaleItems.length) {
@@ -2585,42 +3272,25 @@ ${chosenAction}
           return `
             <div class="slider-card" style="border-left: 4px solid ${st.color};">
               <div class="slider-top">
-                <div>
-                  <span style="color:#fde68a; font-size:14px;">${escapeHtml(c.name)}</span>
-                  <span class="char-role" style="margin-left:4px;">${escapeHtml(c.role || 'Nhân vật nữ')}</span>
-                </div>
+                <div><span style="color:#fde68a; font-size:14px;">${escapeHtml(c.name)}</span> <span class="char-role">${escapeHtml(c.role || 'Nhân vật nữ')}</span></div>
                 <span class="slider-val" id="cor-val-${idx}" style="color:${st.color};">${pct}%</span>
               </div>
-              <div id="cor-stage-${idx}" style="font-size:12px; color:${st.color}; margin-bottom:6px;">
-                <b>${st.label}:</b> ${st.desc}
-              </div>
+              <div id="cor-stage-${idx}" style="font-size:12px; color:${st.color}; margin-bottom:6px;"><b>${st.label}:</b> ${st.desc}</div>
               <div class="slider-controls">
-                <input type="range" min="0" max="100" step="1" value="${pct}" style="accent-color:${st.color};"
-                  oninput="updateCharCorruption(${idx}, this.value)" />
+                <input type="range" min="0" max="100" step="1" value="${pct}" style="accent-color:${st.color};" oninput="updateCharCorruption(${idx}, this.value)" />
               </div>
               <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
                 <span class="text-muted" style="font-size:11.5px; margin-right:4px;">Tốc độ/chương:</span>
-                ${[0, 3, 5, 10, 15, -5].map(v => `
-                  <button class="speed-chip ${spd === v ? 'active' : ''}" onclick="setCharCorruptionSpeed(${idx}, ${v})">
-                    ${v === 0 ? '━ 0%' : v > 0 ? `↗ +${v}%` : `↘ ${v}%`}
-                  </button>
-                `).join('')}
+                ${[0, 3, 5, 10, 15, -5].map(v => `<button class="speed-chip ${spd === v ? 'active' : ''}" onclick="setCharCorruptionSpeed(${idx}, ${v})">${v === 0 ? '━ 0%' : v > 0 ? `↗ +${v}%` : `↘ ${v}%`}</button>`).join('')}
               </div>
             </div>`;
         }).join('');
       }
 
       const otherEl = document.getElementById('corruption-other-chars');
-      if (!otherItems.length) {
-        otherEl.innerHTML = `<p class="text-muted">Tất cả nhân vật đã được liệt kê.</p>`;
-      } else {
-        otherEl.innerHTML = otherItems.map(({ c, idx }) => `
-          <div class="chapter-list-item">
-            <span>${escapeHtml(c.name)} (${escapeHtml(c.role || 'NV')})</span>
-            <button class="btn btn-secondary btn-sm" onclick="markCharAsFemale(${idx})">+ Đánh dấu Nữ</button>
-          </div>
-        `).join('');
-      }
+      otherEl.innerHTML = !otherItems.length
+        ? `<p class="text-muted">Tất cả nhân vật đã được liệt kê.</p>`
+        : otherItems.map(({ c, idx }) => `<div class="chapter-list-item"><span>${escapeHtml(c.name)} (${escapeHtml(c.role || 'NV')})</span><button class="btn btn-secondary btn-sm" onclick="markCharAsFemale(${idx})">+ Đánh dấu Nữ</button></div>`).join('');
     }
 
     function updateCharCorruption(idx, val) {
@@ -2628,40 +3298,28 @@ ${chosenAction}
       const pct = Number(val);
       story.characters[idx].corruption = pct;
       const lastChap = story.chapters[story.chapters.length - 1];
-      if (lastChap && Array.isArray(lastChap.charactersSnapshot) && lastChap.charactersSnapshot[idx]) {
-        lastChap.charactersSnapshot[idx].corruption = pct;
-      }
+      if (lastChap && Array.isArray(lastChap.charactersSnapshot) && lastChap.charactersSnapshot[idx]) lastChap.charactersSnapshot[idx].corruption = pct;
       const st = getCorruptionStage(pct);
-      const valEl = document.getElementById(`cor-val-${idx}`);
-      const stEl = document.getElementById(`cor-stage-${idx}`);
+      const valEl = document.getElementById(`cor-val-${idx}`), stEl = document.getElementById(`cor-stage-${idx}`);
       if (valEl) { valEl.textContent = pct + '%'; valEl.style.color = st.color; }
       if (stEl) { stEl.style.color = st.color; stEl.innerHTML = `<b>${st.label}:</b> ${st.desc}`; }
-      persistUserBundle();
-      renderReaderCorruptionStrip();
+      persistUserBundle(); renderReaderCorruptionStrip();
     }
 
     function setCharCorruptionSpeed(idx, speed) {
       const story = getCurrentStory(); if (!story || !story.characters[idx]) return;
       story.characters[idx].corruptionSpeed = speed;
       const lastChap = story.chapters[story.chapters.length - 1];
-      if (lastChap && Array.isArray(lastChap.charactersSnapshot) && lastChap.charactersSnapshot[idx]) {
-        lastChap.charactersSnapshot[idx].corruptionSpeed = speed;
-      }
-      persistUserBundle();
-      renderCorruptionModal();
-      renderReaderCorruptionStrip();
+      if (lastChap && Array.isArray(lastChap.charactersSnapshot) && lastChap.charactersSnapshot[idx]) lastChap.charactersSnapshot[idx].corruptionSpeed = speed;
+      persistUserBundle(); renderCorruptionModal(); renderReaderCorruptionStrip();
     }
 
     function setAllCorruptionSpeed(speed) {
       const story = getCurrentStory(); if (!story) return;
       story.characters.forEach(c => { if (isFemaleCharacter(c)) c.corruptionSpeed = speed; });
       const lastChap = story.chapters[story.chapters.length - 1];
-      if (lastChap && Array.isArray(lastChap.charactersSnapshot)) {
-        lastChap.charactersSnapshot.forEach(c => { if (isFemaleCharacter(c)) c.corruptionSpeed = speed; });
-      }
-      persistUserBundle();
-      renderCorruptionModal();
-      renderReaderCorruptionStrip();
+      if (lastChap && Array.isArray(lastChap.charactersSnapshot)) lastChap.charactersSnapshot.forEach(c => { if (isFemaleCharacter(c)) c.corruptionSpeed = speed; });
+      persistUserBundle(); renderCorruptionModal(); renderReaderCorruptionStrip();
     }
 
     function markCharAsFemale(idx) {
@@ -2669,15 +3327,14 @@ ${chosenAction}
       story.characters[idx].gender = 'Nữ';
       if (story.characters[idx].corruption === undefined) story.characters[idx].corruption = 0;
       if (story.characters[idx].corruptionSpeed === undefined) story.characters[idx].corruptionSpeed = 0;
-      persistUserBundle();
-      renderCorruptionModal();
-      renderReaderCorruptionStrip();
+      persistUserBundle(); renderCorruptionModal(); renderReaderCorruptionStrip();
     }
 
     function openStoryRefModal() {
       const story = getCurrentStory(); if (!story) return;
       const lenSel = document.getElementById('story-edit-length');
-      lenSel.value = Array.from(lenSel.options).some(o => o.value === story.lengthDesc) ? story.lengthDesc : lenSel.options[0].value;
+      lenSel.value = Array.from(lenSel.options).some(o => o.value === story.lengthDesc) ? story.lengthDesc : lenSel.options[2].value;
+      document.getElementById('story-edit-style').value = story.styleMimic || '';
       document.getElementById('story-edit-pronouns').value = story.pronounRules || getDefaultPronounsForGenre(story.genre);
       renderRefsPicker('reader-refs-picker', story.refLinks || {}, 'setStoryRefMode');
       document.getElementById('modal-story-refs').classList.add('open');
@@ -2686,6 +3343,7 @@ ${chosenAction}
     async function saveStorySettingsQuick() {
       const story = getCurrentStory(); if (!story) return;
       story.lengthDesc = document.getElementById('story-edit-length').value;
+      story.styleMimic = document.getElementById('story-edit-style').value.trim();
       story.pronounRules = document.getElementById('story-edit-pronouns').value.trim() || getDefaultPronounsForGenre(story.genre);
       await persistUserBundle();
     }
@@ -2713,9 +3371,7 @@ ${chosenAction}
         const aff = Number(c.affection ?? 0), pct = Math.min(100, Math.max(0, Math.round((aff + 100) / 2)));
         const barColor = aff >= 50 ? '#ec4899' : aff >= 10 ? '#10b981' : aff >= -20 ? '#f59e0b' : '#ef4444';
         const affText = aff >= 70 ? 'Si mê / Trung thành' : aff >= 30 ? 'Thân thiết / Hảo cảm' : aff >= 0 ? 'Bình thường' : aff >= -40 ? 'Lạnh nhạt / Nghi ngờ' : 'Thù hận / Đối địch';
-        const isFem = isFemaleCharacter(c);
-        const cor = Number(c.corruption ?? 0);
-        const corSt = getCorruptionStage(cor);
+        const isFem = isFemaleCharacter(c), cor = Number(c.corruption ?? 0), corSt = getCorruptionStage(cor);
         return `
           <div class="char-card">
             <div class="char-header">
@@ -2745,8 +3401,7 @@ ${chosenAction}
 
     function openAddCharForm() {
       document.getElementById('char-form-title').textContent = '➕ Thêm Nhân Vật Mới';
-      document.getElementById('cf-index').value = '-1';
-      document.getElementById('cf-gender').value = 'Nữ';
+      document.getElementById('cf-index').value = '-1'; document.getElementById('cf-gender').value = 'Nữ';
       ['cf-name', 'cf-role', 'cf-realm', 'cf-pronouns', 'cf-personality', 'cf-rel', 'cf-notes'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('cf-aff').value = 0; document.getElementById('cf-aff-val').textContent = '0';
       document.getElementById('cf-cor').value = 0; document.getElementById('cf-cor-val').textContent = '0%';
@@ -2764,10 +3419,8 @@ ${chosenAction}
       document.getElementById('cf-pronouns').value = c.pronouns || '';
       document.getElementById('cf-personality').value = c.personality || '';
       document.getElementById('cf-rel').value = c.relationshipToMC || '';
-      document.getElementById('cf-aff').value = c.affection ?? 0;
-      document.getElementById('cf-aff-val').textContent = String(c.affection ?? 0);
-      document.getElementById('cf-cor').value = c.corruption ?? 0;
-      document.getElementById('cf-cor-val').textContent = String(c.corruption ?? 0) + '%';
+      document.getElementById('cf-aff').value = c.affection ?? 0; document.getElementById('cf-aff-val').textContent = String(c.affection ?? 0);
+      document.getElementById('cf-cor').value = c.corruption ?? 0; document.getElementById('cf-cor-val').textContent = String(c.corruption ?? 0) + '%';
       document.getElementById('cf-notes').value = c.notes || '';
       document.getElementById('char-edit-form').style.display = 'block';
     }
@@ -2778,8 +3431,7 @@ ${chosenAction}
       const idx = Number(document.getElementById('cf-index').value);
       const oldSpeed = (idx >= 0 && story.characters[idx]) ? Number(story.characters[idx].corruptionSpeed ?? 0) : 0;
       const charObj = {
-        name,
-        gender: document.getElementById('cf-gender').value,
+        name, gender: document.getElementById('cf-gender').value,
         role: document.getElementById('cf-role').value.trim() || 'Nhân vật phụ',
         realmOrStatus: document.getElementById('cf-realm').value.trim(),
         pronouns: document.getElementById('cf-pronouns').value.trim(),
@@ -2842,7 +3494,7 @@ ${chosenAction}
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     function closeModalOnBackdrop(e, id) { if (e.target.id === id) closeModal(id); }
 
-    // ============== 14. EXPORTERS (TXT, DOCX, PDF, EPUB, MOBI) ==============
+    // ============== 15. EXPORTERS (TXT, DOCX, PDF, EPUB, MOBI) ==============
     function safeFilename(name) { return (name || 'truyen').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 80) || 'truyen'; }
     function triggerDownload(blob, filename) {
       const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -2962,9 +3614,9 @@ ${chosenAction}
       closeModal('modal-export');
     }
 
-    // ============== 15. BACKUP, APPEARANCE & SETTINGS ==============
+    // ============== 16. BACKUP, APPEARANCE & SETTINGS ==============
     function exportFullBackup() {
-      const payload = { version: 3, user: currentUser, exportedAt: new Date().toISOString(), stories, refLibrary, settings: { ...settings, apiKey: '' } };
+      const payload = { version: 4, user: currentUser, exportedAt: new Date().toISOString(), stories, refLibrary, settings: { ...settings, apiKey: '' } };
       triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }), `HuyenThuAI_${currentUser}_Backup_${new Date().toISOString().slice(0, 10)}.json`);
     }
 
@@ -2979,7 +3631,7 @@ ${chosenAction}
           if (merge) { stories = mergeStoriesById(stories, data.stories); refLibrary = mergeRefsById(refLibrary, data.refLibrary || []); }
           else { stories = data.stories; refLibrary = data.refLibrary || []; }
           stories.forEach(normalizeStory);
-          await persistUserBundle(); renderLibrary(); renderRefLibrary();
+          await persistUserBundle(); renderLibrary(); renderRefLibrary(); populateContinuePickers();
           alert('✅ Khôi phục dữ liệu thành công!');
         } catch (err) { alert('❌ Lỗi khôi phục: ' + err.message); }
         e.target.value = '';
@@ -2992,7 +3644,12 @@ ${chosenAction}
       if (settings.theme === 'sepia') document.body.classList.add('theme-sepia');
       if (settings.theme === 'light') document.body.classList.add('theme-light');
       document.documentElement.style.setProperty('--reader-size', settings.fontSize + 'px');
-      document.documentElement.style.setProperty('--reader-font', settings.fontFamily === 'serif' ? 'Georgia, "Times New Roman", serif' : 'system-ui, -apple-system, sans-serif');
+      document.documentElement.style.setProperty(
+        '--reader-font',
+        settings.fontFamily === 'serif'
+          ? '"Lora", Georgia, "Times New Roman", serif'
+          : '"Be Vietnam Pro", system-ui, -apple-system, sans-serif'
+      );
     }
     function setReaderTheme(t) { settings.theme = t; persistUserBundle(); applyReaderAppearance(); }
     function changeFontSize(delta) { settings.fontSize = Math.min(28, Math.max(14, settings.fontSize + delta)); persistUserBundle(); applyReaderAppearance(); }
