@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Huyền Thư AI v4.2 - Multi-Key & Viết Tiếp Truyện</title>
+  <title>Huyền Thư AI v4.3 - Multi-Key & Sticker Toolbar</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,7 +25,7 @@
     body.theme-sepia { --reader-bg:#f4ecd8; --reader-text:#3a2e21; }
     body.theme-light { --reader-bg:#fcfcfd; --reader-text:#1e293b; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-    ::-webkit-scrollbar { width:6px; height:6px; }
+    ::-webkit-scrollbar { width:6px; height:5px; }
     ::-webkit-scrollbar-thumb { background:rgba(148,163,184,.25); border-radius:99px; }
     body { margin:0; font-family:"Be Vietnam Pro",system-ui,sans-serif; background-color:var(--bg); background-image:var(--bg-grad); background-attachment:fixed; color:var(--text); min-height:100vh; padding-bottom:80px; }
     #print-container { display:none; }
@@ -48,12 +48,20 @@
     .auth-tabs { display:flex; background:#070b14; border:1px solid var(--border); border-radius:12px; padding:4px; margin-bottom:14px; }
     .auth-tab { flex:1; text-align:center; padding:9px; border-radius:9px; font-size:13.5px; font-weight:600; color:var(--text-muted); cursor:pointer; border:none; background:transparent; }
     .auth-tab.active { background:linear-gradient(135deg,#f59e0b,#d97706); color:#070b14; }
-    .topbar { position:sticky; top:0; z-index:50; background:rgba(7,11,20,.9); backdrop-filter:blur(14px); border-bottom:1px solid var(--border); padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .sticky-header { position:sticky; top:0; z-index:50; background:rgba(7,11,20,.92); backdrop-filter:blur(14px); border-bottom:1px solid var(--border); }
+    .topbar { padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
     .topbar-left { min-width:0; flex:1; }
     .topbar h1 { margin:0; font-size:16px; font-weight:800; background:linear-gradient(90deg,#fbbf24,#f59e0b); -webkit-background-clip:text; -webkit-text-fill-color:transparent; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .autosave-pill { font-size:10px; color:#34d399; opacity:0; transition:opacity .3s; font-weight:500; }
     .autosave-pill.show { opacity:1; }
-    .topbar-actions { display:flex; gap:4px; align-items:center; flex-shrink:0; overflow-x:auto; max-width:68%; }
+    .reader-subbar { display:flex; gap:7px; padding:7px 12px 9px; overflow-x:auto; border-top:1px solid rgba(148,163,184,.1); background:rgba(11,16,28,.85); }
+    @media(min-width:700px){ .reader-subbar{ justify-content:center; } }
+    .tb-item { flex:0 0 auto; min-width:64px; background:rgba(30,41,59,.62); border:1px solid var(--border); border-radius:13px; padding:5px 7px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; color:var(--text); font-family:inherit; transition:.15s; }
+    .tb-item:hover { border-color:rgba(245,158,11,.5); background:rgba(30,41,59,.9); }
+    .tb-item:active { transform:scale(.95); border-color:var(--accent); }
+    .tb-item img { width:34px; height:34px; object-fit:contain; border-radius:9px; background:rgba(255,255,255,.95); padding:2px; box-shadow:0 2px 6px rgba(0,0,0,.25); }
+    .tb-emoji-fb { width:34px; height:34px; display:flex; align-items:center; justify-content:center; font-size:20px; border-radius:9px; background:rgba(255,255,255,.08); }
+    .tb-item span.tb-lbl { font-size:10.5px; font-weight:600; color:var(--text); white-space:nowrap; }
     .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:60; background:rgba(7,11,20,.95); backdrop-filter:blur(16px); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:6px 2px env(safe-area-inset-bottom,6px); }
     .nav-btn { flex:1; position:relative; background:none; border:none; color:var(--text-muted); font-size:10px; font-weight:500; display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; padding:5px 2px; }
     .nav-btn .icon { font-size:17px; }
@@ -78,7 +86,7 @@
     .btn-success { background:rgba(16,185,129,.2); color:#6ee7b7; border:1px solid rgba(16,185,129,.4); }
     .btn-danger { background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.35); }
     .btn-sm { padding:6px 10px; font-size:12px; border-radius:9px; }
-    .btn-icon { background:rgba(30,41,59,.9); color:var(--text); padding:6px 8px; font-size:13.5px; border-radius:9px; border:1px solid var(--border); cursor:pointer; }
+    .btn-icon { background:rgba(30,41,59,.9); color:var(--text); padding:6px 10px; font-size:12.5px; border-radius:9px; border:1px solid var(--border); cursor:pointer; font-family:inherit; font-weight:600; }
     .chips { display:flex; flex-wrap:wrap; gap:7px; }
     .chip { padding:6px 11px; border-radius:20px; font-size:12px; background:#070b14; border:1px solid var(--border); color:var(--text-muted); cursor:pointer; user-select:none; }
     .chip.selected { background:rgba(245,158,11,.2); border-color:var(--accent); color:#fde68a; font-weight:600; }
@@ -90,7 +98,6 @@
     .badge { display:inline-block; font-size:11px; padding:3px 8px; border-radius:6px; background:rgba(245,158,11,.14); color:#fcd34d; margin-right:4px; margin-bottom:4px; font-weight:500; }
     .badge-purple { background:rgba(168,85,247,.2); color:#e9d5ff; }
     .badge-blue { background:rgba(56,189,248,.18); color:#bae6fd; }
-    .badge-green { background:rgba(16,185,129,.22); color:#6ee7b7; border:1px solid rgba(16,185,129,.45); }
     .key-slot-row { display:flex; align-items:center; gap:6px; margin-bottom:7px; }
     .key-slot-tag { flex:0 0 66px; font-size:11px; font-weight:700; text-align:center; padding:7px 4px; border-radius:8px; background:#070b14; border:1px solid var(--border); color:var(--text-muted); white-space:nowrap; }
     .key-slot-tag.active-key { background:rgba(16,185,129,.18); border-color:#10b981; color:#6ee7b7; }
@@ -105,7 +112,7 @@
     .ref-row { background:#070b14; border:1px solid var(--border); border-radius:11px; padding:10px 12px; margin-bottom:8px; }
     .ref-row-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
     .ref-row select { padding:6px 8px; font-size:12.5px; }
-    #view-reader { padding:0; max-width:100%; background:var(--reader-bg); color:var(--reader-text); min-height:calc(100vh - 54px); }
+    #view-reader { padding:0; max-width:100%; background:var(--reader-bg); color:var(--reader-text); min-height:calc(100vh - 110px); }
     .reader-container { max-width:760px; margin:0 auto; padding:20px 18px 104px; }
     .chapter-heading { font-size:22px; font-weight:800; margin:4px 0 8px; line-height:1.35; color:var(--accent); }
     .chapter-stats { font-size:12px; color:var(--text-muted); margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid var(--border); }
@@ -206,21 +213,48 @@
     </div>
   </div>
 
-  <!-- TOPBAR -->
-  <div class="topbar">
-    <div class="topbar-left">
-      <h1 id="topbar-title">📜 Huyền Thư AI</h1>
-      <div class="autosave-pill" id="autosave-indicator">✓ Đã lưu tự động</div>
+  <!-- STICKY HEADER + CUSTOM STICKER TOOLBAR -->
+  <div class="sticky-header">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1 id="topbar-title">📜 Huyền Thư AI</h1>
+        <div class="autosave-pill" id="autosave-indicator">✓ Đã lưu tự động</div>
+      </div>
+      <button type="button" class="btn-icon" id="btn-toggle-subbar" style="display:none;" onclick="toggleReaderSubbar()">🛠️ Công cụ</button>
     </div>
-    <div class="topbar-actions" id="reader-toolbar" style="display:none;">
-      <button class="btn-icon" onclick="openCorruptionModal()" title="Tha hóa NV nữ">🥀</button>
-      <button class="btn-icon" onclick="openCharactersModal()" title="Dàn nhân vật">👥</button>
-      <button class="btn-icon" onclick="openSlidersModal()" title="Thanh %">🎛️</button>
-      <button class="btn-icon" onclick="openStoryRefModal()" title="Tham khảo & Xưng hô">📎</button>
-      <button class="btn-icon" onclick="openChapterModal()" title="Mục lục & Rẽ nhánh">📑</button>
-      <button class="btn-icon" onclick="openExportModal()" title="Xuất file">⬇️</button>
-      <button class="btn-icon" onclick="openBibleModal()" title="Trí nhớ">🧠</button>
-      <button class="btn-icon" onclick="openStyleModal()" title="Giao diện">Aa</button>
+    <div class="reader-subbar" id="reader-toolbar" style="display:none;">
+      <button type="button" class="tb-item" onclick="openCorruptionModal()">
+        <img src="3.png" alt="Tha hóa" onerror="handleTbImgError(this,3,'🥀')" />
+        <span class="tb-lbl">Tha hóa</span>
+      </button>
+      <button type="button" class="tb-item" onclick="openCharactersModal()">
+        <img src="5.png" alt="Nhân vật" onerror="handleTbImgError(this,5,'👥')" />
+        <span class="tb-lbl">Nhân vật</span>
+      </button>
+      <button type="button" class="tb-item" onclick="openSlidersModal()">
+        <img src="1.png" alt="Thanh %" onerror="handleTbImgError(this,1,'🎛️')" />
+        <span class="tb-lbl">Thanh %</span>
+      </button>
+      <button type="button" class="tb-item" onclick="openStoryRefModal()">
+        <img src="2.png" alt="Tham khảo" onerror="handleTbImgError(this,2,'📎')" />
+        <span class="tb-lbl">Tham khảo</span>
+      </button>
+      <button type="button" class="tb-item" onclick="openChapterModal()">
+        <img src="4.png" alt="Mục lục" onerror="handleTbImgError(this,4,'📑')" />
+        <span class="tb-lbl">Mục lục</span>
+      </button>
+      <button type="button" class="tb-item" onclick="openBibleModal()">
+        <img src="7.png" alt="Hồ sơ" onerror="handleTbImgError(this,7,'🧠')" />
+        <span class="tb-lbl">Hồ sơ</span>
+      </button>
+      <button type="button" class="tb-item" onclick="openExportModal()">
+        <img src="6.png" alt="Xuất file" onerror="handleTbImgError(this,6,'⬇️')" />
+        <span class="tb-lbl">Xuất file</span>
+      </button>
+      <button type="button" class="tb-item" onclick="openStyleModal()">
+        <img src="8.png" alt="Giao diện" onerror="handleTbImgError(this,8,'Aa')" />
+        <span class="tb-lbl">Giao diện</span>
+      </button>
     </div>
   </div>
 
@@ -441,9 +475,9 @@
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
           <h3 style="margin:0;">🌿 8 Hướng Rẽ Nhánh Chương Tiếp Theo</h3>
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
-            <button class="btn btn-secondary btn-sm" onclick="openCorruptionModal()">🥀 Tha hóa NV nữ</button>
+            <button class="btn btn-secondary btn-sm" onclick="openCorruptionModal()">🥀 Tha hóa</button>
             <button class="btn btn-secondary btn-sm" onclick="openStoryRefModal()">📎 Tham khảo</button>
-            <button class="btn btn-secondary btn-sm" onclick="openSlidersModal()">🎛️ Chỉnh %</button>
+            <button class="btn btn-secondary btn-sm" onclick="openSlidersModal()">🎛️ Thanh %</button>
           </div>
         </div>
         <div id="reader-sliders-strip" class="slider-summary-strip" onclick="openSlidersModal()"></div>
@@ -659,7 +693,7 @@
 
   <div class="modal-backdrop" id="modal-bible" onclick="closeModalOnBackdrop(event,'modal-bible')">
     <div class="modal">
-      <div class="modal-header"><h3>🧠 Trí Nhớ & Hồ Sơ Thế Giới</h3><button class="btn-icon" onclick="closeModal('modal-bible')">✕</button></div>
+      <div class="modal-header"><h3>🧠 Hồ Sơ Thế Giới & Hành Trình</h3><button class="btn-icon" onclick="closeModal('modal-bible')">✕</button></div>
       <textarea id="bible-textarea" style="min-height:210px;"></textarea>
       <button class="btn btn-primary mt-12" onclick="saveStoryBible()">💾 Lưu Hồ Sơ</button>
     </div>
@@ -678,6 +712,18 @@
   <script>
     const DEFAULT_CLOUD_DB_URL = "https://truyencuatoi-a7a8a-default-rtdb.asia-southeast1.firebasedatabase.app";
     const MAX_API_KEYS = 10;
+
+    function handleTbImgError(img,num,emoji){
+      const st=Number(img.dataset.step||0), exts=['jpg','jpeg','webp'];
+      if(st<exts.length){ img.dataset.step=String(st+1); img.src=`${num}.${exts[st]}`; }
+      else{
+        img.style.display='none';
+        if(!img.parentNode.querySelector('.tb-emoji-fb')){
+          const sp=document.createElement('span'); sp.className='tb-emoji-fb'; sp.textContent=emoji;
+          img.parentNode.insertBefore(sp,img);
+        }
+      }
+    }
 
     function sha256(ascii) {
       function rr(v,a){ return (v>>>a)|(v<<(32-a)); }
@@ -730,25 +776,22 @@
     let settings={ apiKey:'', apiKeys:[], activeKeyIndex:0, model:'gemini-3.8-flash', customModel:'', temperature:0.95, theme:'dark', fontSize:18, fontFamily:'serif' };
     let currentStoryId=null, currentChapterIdx=0, selectedBranchIdx=null, selectedBranchAction='';
     let createSliders=[], createSelectedRefs={}, createBlueprintChars=[];
-    let autosaveTimer=null, cloudSyncTimer=null, autoBatchCancelled=false, keysVisible=false;
+    let autosaveTimer=null, cloudSyncTimer=null, autoBatchCancelled=false, keysVisible=false, subbarVisible=true;
     let contSourceMode='lib', contUploadedRawText='', contUploadedFileName='', contAnalysis=null, contBlueprintChars=[], contSelectedDirIdx=-1;
 
-    // ============== MULTI API KEY HELPERS ==============
+    function toggleReaderSubbar(){
+      subbarVisible=!subbarVisible;
+      document.getElementById('reader-toolbar').style.display=subbarVisible?'flex':'none';
+    }
+
     function normalizeSettingsKeys(){
       let arr=Array.isArray(settings.apiKeys)?settings.apiKeys.map(k=>String(k||'').trim()).filter(Boolean):[];
-      if(!arr.length&&settings.apiKey){
-        arr=String(settings.apiKey).split(/[\n,;]+/).map(k=>k.trim()).filter(Boolean);
-      }
+      if(!arr.length&&settings.apiKey) arr=String(settings.apiKey).split(/[\n,;]+/).map(k=>k.trim()).filter(Boolean);
       settings.apiKeys=arr.slice(0,MAX_API_KEYS);
       settings.apiKey=settings.apiKeys[0]||'';
-      if(typeof settings.activeKeyIndex!=='number'||settings.activeKeyIndex<0||settings.activeKeyIndex>=settings.apiKeys.length){
-        settings.activeKeyIndex=0;
-      }
+      if(typeof settings.activeKeyIndex!=='number'||settings.activeKeyIndex<0||settings.activeKeyIndex>=settings.apiKeys.length) settings.activeKeyIndex=0;
     }
-    function getApiKeysList(){
-      normalizeSettingsKeys();
-      return settings.apiKeys;
-    }
+    function getApiKeysList(){ normalizeSettingsKeys(); return settings.apiKeys; }
 
     function getCloudUrl(){
       let saved=''; try{ saved=(localStorage.getItem(LS_CLOUD_URL)||'').trim(); }catch(e){}
@@ -1194,9 +1237,17 @@
       document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
       document.getElementById('view-'+v).classList.add('active');
       const nb=document.getElementById('nav-'+v); if(nb) nb.classList.add('active');
-      const tb=document.getElementById('reader-toolbar'), te=document.getElementById('topbar-title');
-      if(v==='reader'){ const s=getCurrentStory(); tb.style.display='flex'; te.textContent=s?s.title:'Đọc truyện'; }
-      else{ tb.style.display='none'; te.textContent=v==='create'?'✨ Tạo Truyện Mới':v==='continue'?'✍️ Viết Tiếp & Phiên Ngoại':v==='refs'?'📎 Kho File Tham Khảo':v==='settings'?'⚙️ Cài Đặt & Multi-Key':`📜 Huyền Thư AI (${currentUser||''})`; }
+      const tb=document.getElementById('reader-toolbar'), tbtn=document.getElementById('btn-toggle-subbar'), te=document.getElementById('topbar-title');
+      if(v==='reader'){
+        const s=getCurrentStory();
+        tbtn.style.display='inline-flex';
+        tb.style.display=subbarVisible?'flex':'none';
+        te.textContent=s?s.title:'Đọc truyện';
+      } else {
+        tbtn.style.display='none';
+        tb.style.display='none';
+        te.textContent=v==='create'?'✨ Tạo Truyện Mới':v==='continue'?'✍️ Viết Tiếp & Phiên Ngoại':v==='refs'?'📎 Kho File Tham Khảo':v==='settings'?'⚙️ Cài Đặt & Multi-Key':`📜 Huyền Thư AI (${currentUser||''})`;
+      }
       if(v==='library'){ renderLibrary(); checkApiKeyBanner(); }
       if(v==='refs') renderRefLibrary();
       if(v==='create') renderCreateRefsPicker();
