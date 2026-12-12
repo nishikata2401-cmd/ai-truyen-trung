@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Huyền Thư AI v4.1 - Sáng Tạo & Viết Tiếp Truyện</title>
+  <title>Huyền Thư AI v4.2 - Multi-Key & Viết Tiếp Truyện</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -90,6 +90,12 @@
     .badge { display:inline-block; font-size:11px; padding:3px 8px; border-radius:6px; background:rgba(245,158,11,.14); color:#fcd34d; margin-right:4px; margin-bottom:4px; font-weight:500; }
     .badge-purple { background:rgba(168,85,247,.2); color:#e9d5ff; }
     .badge-blue { background:rgba(56,189,248,.18); color:#bae6fd; }
+    .badge-green { background:rgba(16,185,129,.22); color:#6ee7b7; border:1px solid rgba(16,185,129,.45); }
+    .key-slot-row { display:flex; align-items:center; gap:6px; margin-bottom:7px; }
+    .key-slot-tag { flex:0 0 66px; font-size:11px; font-weight:700; text-align:center; padding:7px 4px; border-radius:8px; background:#070b14; border:1px solid var(--border); color:var(--text-muted); white-space:nowrap; }
+    .key-slot-tag.active-key { background:rgba(16,185,129,.18); border-color:#10b981; color:#6ee7b7; }
+    .key-slot-input { flex:1; padding:8px 10px!important; font-size:13px!important; }
+    .key-slot-st { flex:0 0 auto; font-size:11.5px; white-space:nowrap; }
     .blueprint-box { background:rgba(168,85,247,.07); border:1px solid rgba(168,85,247,.35); border-radius:15px; padding:14px; margin-top:14px; }
     .bp-char-card { background:#070b14; border:1px solid var(--border); border-radius:12px; padding:11px; margin-bottom:9px; }
     .bp-char-card input,.bp-char-card select { padding:7px 9px; font-size:13px; }
@@ -221,7 +227,7 @@
   <!-- VIEW 1: LIBRARY -->
   <div id="view-library" class="view active">
     <div id="no-key-warning" class="alert alert-warn" style="display:none;">
-      ⚠️ Bạn chưa nhập <b>Gemini API Key</b>. Hãy vào mục <b>Cài đặt ⚙️</b> để dán Key trước khi tạo truyện nhé!
+      ⚠️ Bạn chưa nhập <b>Gemini API Key</b>. Hãy vào mục <b>Cài đặt ⚙️</b> để dán Key (hỗ trợ tới 10 Key tự xoay vòng) trước khi tạo truyện nhé!
     </div>
     <div class="hero-banner">
       <div>
@@ -495,13 +501,26 @@
       </div>
       <div id="cloud-sync-msg" class="alert mt-8" style="display:none;"></div>
     </div>
+
     <div class="card">
-      <div class="card-title">🤖 Cấu Hình Gemini API</div>
-      <label>Gemini API Key</label>
-      <div class="row">
-        <input type="password" id="set-apikey" placeholder="AIzaSy..." />
-        <button class="btn btn-secondary" style="flex:0 0 auto;" onclick="toggleKeyVisibility()">👁️</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <div class="card-title" style="margin:0;">🔑 Kho Gemini API Key (10 Key Tự Xoay Vòng)</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleKeyVisibility()">👁️ Hiện/Ẩn</button>
       </div>
+      <p class="text-muted" style="margin:0 0 10px; line-height:1.45;">
+        Nhập tối đa <b>10 API Key</b>. Khi một Key bị hết lượt/rate limit (429/403), app sẽ <b>tự động chuyển sang Key tiếp theo</b> mà không làm gián đoạn quá trình viết.
+      </p>
+
+      <div id="apikey-slots-container"></div>
+
+      <details style="margin:10px 0;">
+        <summary class="btn btn-secondary btn-sm" style="width:100%;">📋 Dán nhanh nhiều Key cùng lúc (mỗi dòng 1 Key)</summary>
+        <div style="margin-top:8px;">
+          <textarea id="bulk-keys-input" style="min-height:90px; font-size:12.5px;" placeholder="Dán tối đa 10 API Key, mỗi dòng 1 key..."></textarea>
+          <button type="button" class="btn btn-info btn-sm mt-8" style="width:100%;" onclick="applyBulkKeys()">📥 Điền Vào 10 Ô Ở Trên</button>
+        </div>
+      </details>
+
       <label>Chọn Model Gemini</label>
       <select id="set-model" onchange="onModelSelectChange()">
         <option value="gemini-3.8-flash">gemini-3.8-flash (Mới nhất, viết dài nhanh - Khuyên dùng)</option>
@@ -521,10 +540,11 @@
       <input type="range" id="set-temp" min="0.4" max="1.0" step="0.05" value="0.95" style="width:100%;" oninput="document.getElementById('temp-val').textContent=this.value" />
       <div id="settings-msg" class="alert mt-12" style="display:none;"></div>
       <div class="row mt-16">
-        <button class="btn btn-primary" onclick="saveSettings()">💾 Lưu Cài Đặt</button>
-        <button class="btn btn-secondary" onclick="testApiConnection()">🔌 Kiểm Tra API</button>
+        <button type="button" class="btn btn-primary" onclick="saveSettings()">💾 Lưu Cài Đặt</button>
+        <button type="button" class="btn btn-secondary" onclick="testAllApiKeys()">🔌 Kiểm Tra Tất Cả Key</button>
       </div>
     </div>
+
     <div class="card">
       <div class="card-title">🛡️ Sao Lưu & Khôi Phục (.JSON)</div>
       <div class="row">
@@ -657,6 +677,7 @@
 
   <script>
     const DEFAULT_CLOUD_DB_URL = "https://truyencuatoi-a7a8a-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const MAX_API_KEYS = 10;
 
     function sha256(ascii) {
       function rr(v,a){ return (v>>>a)|(v<<(32-a)); }
@@ -690,32 +711,44 @@
             if(!window.indexedDB) return resolve(null);
             const req=indexedDB.open('HuyenThuAI_DB',1);
             req.onupgradeneeded=(e)=>{ const db=e.target.result; if(!db.objectStoreNames.contains('kv')) db.createObjectStore('kv'); };
-            req.onsuccess=()=>resolve(req.result);
-            req.onerror=()=>resolve(null);
+            req.onsuccess=()=>resolve(req.result); req.onerror=()=>resolve(null);
           }catch(e){ resolve(null); }
         });
         return this.dbPromise;
       },
       async get(key){
         const db=await this.open(); if(!db) return null;
-        return new Promise((resolve)=>{
-          try{ const tx=db.transaction('kv','readonly'), req=tx.objectStore('kv').get(key); req.onsuccess=()=>resolve(req.result??null); req.onerror=()=>resolve(null); }catch(e){ resolve(null); }
-        });
+        return new Promise((resolve)=>{ try{ const tx=db.transaction('kv','readonly'), req=tx.objectStore('kv').get(key); req.onsuccess=()=>resolve(req.result??null); req.onerror=()=>resolve(null); }catch(e){ resolve(null); } });
       },
       async set(key,val){
         const db=await this.open(); if(!db) return false;
-        return new Promise((resolve)=>{
-          try{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(val,key); tx.oncomplete=()=>resolve(true); tx.onerror=()=>resolve(false); }catch(e){ resolve(false); }
-        });
+        return new Promise((resolve)=>{ try{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(val,key); tx.oncomplete=()=>resolve(true); tx.onerror=()=>resolve(false); }catch(e){ resolve(false); } });
       }
     };
 
     let authMode='login', currentUser=null, localUsers={}, stories=[], refLibrary=[];
-    let settings={ apiKey:'', model:'gemini-3.8-flash', customModel:'', temperature:0.95, theme:'dark', fontSize:18, fontFamily:'serif' };
+    let settings={ apiKey:'', apiKeys:[], activeKeyIndex:0, model:'gemini-3.8-flash', customModel:'', temperature:0.95, theme:'dark', fontSize:18, fontFamily:'serif' };
     let currentStoryId=null, currentChapterIdx=0, selectedBranchIdx=null, selectedBranchAction='';
     let createSliders=[], createSelectedRefs={}, createBlueprintChars=[];
-    let autosaveTimer=null, cloudSyncTimer=null, autoBatchCancelled=false;
+    let autosaveTimer=null, cloudSyncTimer=null, autoBatchCancelled=false, keysVisible=false;
     let contSourceMode='lib', contUploadedRawText='', contUploadedFileName='', contAnalysis=null, contBlueprintChars=[], contSelectedDirIdx=-1;
+
+    // ============== MULTI API KEY HELPERS ==============
+    function normalizeSettingsKeys(){
+      let arr=Array.isArray(settings.apiKeys)?settings.apiKeys.map(k=>String(k||'').trim()).filter(Boolean):[];
+      if(!arr.length&&settings.apiKey){
+        arr=String(settings.apiKey).split(/[\n,;]+/).map(k=>k.trim()).filter(Boolean);
+      }
+      settings.apiKeys=arr.slice(0,MAX_API_KEYS);
+      settings.apiKey=settings.apiKeys[0]||'';
+      if(typeof settings.activeKeyIndex!=='number'||settings.activeKeyIndex<0||settings.activeKeyIndex>=settings.apiKeys.length){
+        settings.activeKeyIndex=0;
+      }
+    }
+    function getApiKeysList(){
+      normalizeSettingsKeys();
+      return settings.apiKeys;
+    }
 
     function getCloudUrl(){
       let saved=''; try{ saved=(localStorage.getItem(LS_CLOUD_URL)||'').trim(); }catch(e){}
@@ -725,7 +758,7 @@
     function flashAutoSave(text='✓ Đã lưu tự động'){
       const el=document.getElementById('autosave-indicator'); if(!el) return;
       el.textContent=text; el.classList.add('show'); clearTimeout(autosaveTimer);
-      autosaveTimer=setTimeout(()=>el.classList.remove('show'),2200);
+      autosaveTimer=setTimeout(()=>el.classList.remove('show'),2600);
     }
     async function persistUserBundle(){
       if(!currentUser) return;
@@ -848,7 +881,7 @@
         const legIdb=await DB.get('stories'); let legLs=[]; try{ legLs=JSON.parse(localStorage.getItem(LS_LEGACY_STORIES)||'[]'); }catch(e){}
         const leg=(Array.isArray(legIdb)&&legIdb.length)?legIdb:legLs;
         if(leg.length>0) localStories=mergeStoriesById(localStories,leg);
-        if(!localSettings||!localSettings.apiKey){
+        if(!localSettings||(!localSettings.apiKey&&!(localSettings.apiKeys||[]).length)){
           const legIdbSet=await DB.get('settings'); let legLsSet={}; try{ legLsSet=JSON.parse(localStorage.getItem(LS_LEGACY_SETTINGS)||'{}'); }catch(e){}
           localSettings=Object.assign({},settings,legLsSet,legIdbSet||{},localSettings||{});
         }
@@ -857,8 +890,12 @@
         stories=mergeStoriesById(localStories,cloudData.stories||[]);
         refLibrary=mergeRefsById(localRefs,cloudData.refLibrary||[]);
         settings=Object.assign({},settings,cloudData.settings||{},localSettings||{});
-        if(!settings.apiKey&&cloudData.settings?.apiKey) settings.apiKey=cloudData.settings.apiKey;
+        if(!(settings.apiKeys||[]).length&&!settings.apiKey){
+          if(Array.isArray(cloudData.settings?.apiKeys)&&cloudData.settings.apiKeys.length) settings.apiKeys=cloudData.settings.apiKeys;
+          else if(cloudData.settings?.apiKey) settings.apiKey=cloudData.settings.apiKey;
+        }
       } else { stories=localStories; refLibrary=localRefs; settings=Object.assign({},settings,localSettings||{}); }
+      normalizeSettingsKeys();
       stories.forEach(normalizeStory);
       await persistUserBundle();
       if(shouldPushAfter&&getCloudUrl()) pushToCloud(false);
@@ -905,7 +942,11 @@
         const cloudData=await fetchUserFromCloud(currentUser);
         if(cloudData){
           stories=mergeStoriesById(stories,cloudData.stories||[]); refLibrary=mergeRefsById(refLibrary,cloudData.refLibrary||[]);
-          if(!settings.apiKey&&cloudData.settings?.apiKey) settings.apiKey=cloudData.settings.apiKey;
+          if(!(settings.apiKeys||[]).length&&!settings.apiKey){
+            if(Array.isArray(cloudData.settings?.apiKeys)) settings.apiKeys=cloudData.settings.apiKeys;
+            else if(cloudData.settings?.apiKey) settings.apiKey=cloudData.settings.apiKey;
+            normalizeSettingsKeys(); renderApiKeySlots();
+          }
           stories.forEach(normalizeStory);
         }
         await persistUserBundle(); const ok=await pushToCloud(true);
@@ -1116,7 +1157,7 @@
     function hydrateAppUIAfterLogin(){
       document.getElementById('set-current-user').textContent=currentUser;
       document.getElementById('set-cloud-url').value=getCloudUrl();
-      document.getElementById('set-apikey').value=settings.apiKey||'';
+      renderApiKeySlots();
       document.getElementById('set-model').value=settings.model||'gemini-3.8-flash';
       document.getElementById('set-custom-model').value=settings.customModel||'';
       const tv=Math.min(1.0,settings.temperature??0.95);
@@ -1147,7 +1188,7 @@
       if(document.getElementById('create-world').value.trim()||createBlueprintChars.length){ document.getElementById('create-blueprint-section').style.display='block'; renderBlueprintChars(); }
       else document.getElementById('create-blueprint-section').style.display='none';
     }
-    function checkApiKeyBanner(){ document.getElementById('no-key-warning').style.display=settings.apiKey?'none':'block'; }
+    function checkApiKeyBanner(){ document.getElementById('no-key-warning').style.display=getApiKeysList().length?'none':'block'; }
     function switchView(v){
       document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
@@ -1155,16 +1196,17 @@
       const nb=document.getElementById('nav-'+v); if(nb) nb.classList.add('active');
       const tb=document.getElementById('reader-toolbar'), te=document.getElementById('topbar-title');
       if(v==='reader'){ const s=getCurrentStory(); tb.style.display='flex'; te.textContent=s?s.title:'Đọc truyện'; }
-      else{ tb.style.display='none'; te.textContent=v==='create'?'✨ Tạo Truyện Mới':v==='continue'?'✍️ Viết Tiếp & Phiên Ngoại':v==='refs'?'📎 Kho File Tham Khảo':v==='settings'?'⚙️ Cài Đặt & Đồng Bộ':`📜 Huyền Thư AI (${currentUser||''})`; }
+      else{ tb.style.display='none'; te.textContent=v==='create'?'✨ Tạo Truyện Mới':v==='continue'?'✍️ Viết Tiếp & Phiên Ngoại':v==='refs'?'📎 Kho File Tham Khảo':v==='settings'?'⚙️ Cài Đặt & Multi-Key':`📜 Huyền Thư AI (${currentUser||''})`; }
       if(v==='library'){ renderLibrary(); checkApiKeyBanner(); }
       if(v==='refs') renderRefLibrary();
       if(v==='create') renderCreateRefsPicker();
       if(v==='continue') populateContinuePickers();
+      if(v==='settings') renderApiKeySlots();
       window.scrollTo(0,0);
     }
     function openLastReadStory(){ if(currentStoryId&&getCurrentStory()){ renderReader(); switchView('reader'); } else if(stories.length>0) openStory(stories[0].id); else switchView('create'); }
 
-    // ============== GEMINI API ==============
+    // ============== GEMINI API ENGINE WITH 10-KEY AUTO-ROTATION ==============
     function getActiveModel(){ return settings.model==='custom'?(settings.customModel||'').trim():settings.model; }
     function getCurrentStory(){ return stories.find(s=>s.id===currentStoryId)||null; }
 
@@ -1234,10 +1276,13 @@ ${refBlock}
       required:['storyTitle','genre','endingStatus','writingStyle','pronounRules','worldAndSummary','characters','directions']
     };
 
-    async function callGeminiAPI({systemPrompt,userPrompt,useJsonSchema=true,customSchema=null}){
-      if(!settings.apiKey) throw new Error('Bạn chưa nhập Gemini API Key trong mục Cài đặt!');
-      const model=getActiveModel(); if(!model) throw new Error('Tên Model không hợp lệ.');
-      const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
+    function isRotatableApiError(status, msg){
+      if(status===429||status===403||status===401||status===503) return true;
+      return /(quota|rate\s*limit|resource_exhausted|too\s*many\s*requests|exceeded|api\s*key|api_key|expired|suspended|billing|permission)/i.test(msg||'');
+    }
+
+    async function callSingleGeminiRequest({apiKey,model,systemPrompt,userPrompt,useJsonSchema,customSchema}){
+      const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const isNew=/^gemini-(3\.[5-9]|4)/i.test(model), genConfig={maxOutputTokens:65536};
       if(!isNew) genConfig.temperature=Math.min(1.0,Math.max(0.2,Number(settings.temperature)||0.95));
       const body={
@@ -1248,13 +1293,55 @@ ${refBlock}
       if(useJsonSchema){ body.generationConfig.responseMimeType='application/json'; body.generationConfig.responseSchema=customSchema||CHAPTER_JSON_SCHEMA; }
       const resp=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
       const data=await resp.json();
-      if(!resp.ok) throw new Error(`Lỗi Gemini API (${model}): ${data?.error?.message||`HTTP ${resp.status}`}`);
-      const cand=data?.candidates?.[0]; if(!cand) throw new Error(`API từ chối (${data?.promptFeedback?.blockReason||'unknown'}).`);
+      if(!resp.ok){
+        const msg=data?.error?.message||`HTTP ${resp.status}`;
+        const err=new Error(`Lỗi Gemini API (${model}): ${msg}`);
+        err.isRotatable=isRotatableApiError(resp.status,msg);
+        throw err;
+      }
+      const cand=data?.candidates?.[0];
+      if(!cand){
+        const br=data?.promptFeedback?.blockReason||'unknown';
+        throw new Error(`API từ chối (${br}).`);
+      }
       const parts=cand?.content?.parts||[], outP=parts.filter(p=>!p.thought&&typeof p.text==='string');
       const raw=(outP.length?outP:parts).map(p=>p.text||'').join('');
       if(!raw) throw new Error(`Nội dung trống (${cand.finishReason||'unknown'}).`);
       if(!useJsonSchema) return raw.trim();
       try{ return extractRobustJson(raw); }catch(e){ throw new Error(`AI trả về JSON chưa hoàn chỉnh${cand.finishReason==='MAX_TOKENS'?' (vượt token)':''}. Hãy thử lại!`); }
+    }
+
+    async function callGeminiAPI({systemPrompt,userPrompt,useJsonSchema=true,customSchema=null}){
+      const keys=getApiKeysList();
+      if(!keys.length) throw new Error('Bạn chưa nhập Gemini API Key trong mục Cài đặt!');
+      const model=getActiveModel(); if(!model) throw new Error('Tên Model không hợp lệ.');
+
+      let startIdx=Number(settings.activeKeyIndex||0);
+      if(startIdx<0||startIdx>=keys.length) startIdx=0;
+
+      let lastErr=null;
+      for(let attempt=0; attempt<keys.length; attempt++){
+        const idx=(startIdx+attempt)%keys.length;
+        const apiKey=keys[idx];
+        try{
+          const res=await callSingleGeminiRequest({apiKey,model,systemPrompt,userPrompt,useJsonSchema,customSchema});
+          if(idx!==settings.activeKeyIndex){
+            settings.activeKeyIndex=idx;
+            await persistUserBundle();
+            renderApiKeySlots();
+          }
+          return res;
+        }catch(err){
+          lastErr=err;
+          if(err.isRotatable && attempt < keys.length-1){
+            const nextIdx=(idx+1)%keys.length;
+            flashAutoSave(`🔄 Key #${idx+1} hết rate → tự đổi sang Key #${nextIdx+1}`);
+            continue;
+          }
+          if(!err.isRotatable) throw err;
+        }
+      }
+      throw new Error(`Tất cả ${keys.length} API Key đều đã hết rate hoặc gặp lỗi giới hạn. Lỗi cuối: ${lastErr?.message||''}`);
     }
 
     // ============== CREATE STORY & BLUEPRINT ==============
@@ -1642,8 +1729,8 @@ ${refBlock}
       triggerDownload(new Blob([out],{type:'application/x-mobipocket-ebook'}),`${safeFilename(s.title)}.mobi`); closeModal('modal-export');
     }
 
-    // ============== BACKUP & SETTINGS ==============
-    function exportFullBackup(){ triggerDownload(new Blob([JSON.stringify({version:4,user:currentUser,exportedAt:new Date().toISOString(),stories,refLibrary,settings:{...settings,apiKey:''}},null,2)],{type:'application/json;charset=utf-8'}),`HuyenThuAI_${currentUser}_Backup_${new Date().toISOString().slice(0,10)}.json`); }
+    // ============== BACKUP & MULTI-KEY SETTINGS ==============
+    function exportFullBackup(){ triggerDownload(new Blob([JSON.stringify({version:4,user:currentUser,exportedAt:new Date().toISOString(),stories,refLibrary,settings:{...settings,apiKey:'',apiKeys:[]}},null,2)],{type:'application/json;charset=utf-8'}),`HuyenThuAI_${currentUser}_Backup_${new Date().toISOString().slice(0,10)}.json`); }
     function importFullBackup(e){
       const f=e.target.files?.[0]; if(!f) return; const r=new FileReader();
       r.onload=async()=>{
@@ -1666,17 +1753,92 @@ ${refBlock}
     function setReaderTheme(t){ settings.theme=t; persistUserBundle(); applyReaderAppearance(); }
     function changeFontSize(d){ settings.fontSize=Math.min(28,Math.max(14,settings.fontSize+d)); persistUserBundle(); applyReaderAppearance(); }
     function setReaderFont(f){ settings.fontFamily=f; persistUserBundle(); applyReaderAppearance(); }
-    function toggleKeyVisibility(){ const i=document.getElementById('set-apikey'); i.type=i.type==='password'?'text':'password'; }
+
+    function renderApiKeySlots(){
+      const container=document.getElementById('apikey-slots-container'); if(!container) return;
+      const keys=getApiKeysList();
+      let html='';
+      for(let i=0;i<MAX_API_KEYS;i++){
+        const val=keys[i]||'';
+        const isAct=val && i===settings.activeKeyIndex;
+        html+=`
+          <div class="key-slot-row">
+            <span class="key-slot-tag ${isAct?'active-key':''}" id="key-badge-${i}">${isAct?'🟢':''} Key #${i+1}</span>
+            <input type="${keysVisible?'text':'password'}" class="key-slot-input" id="set-apikey-${i}" value="${escapeHtml(val)}" placeholder="API Key #${i+1} (AIzaSy...)..." />
+            <span class="key-slot-st text-muted" id="key-status-${i}"></span>
+          </div>`;
+      }
+      container.innerHTML=html;
+    }
+    function toggleKeyVisibility(){
+      keysVisible=!keysVisible;
+      for(let i=0;i<MAX_API_KEYS;i++){
+        const inp=document.getElementById(`set-apikey-${i}`);
+        if(inp) inp.type=keysVisible?'text':'password';
+      }
+    }
+    function applyBulkKeys(){
+      const raw=document.getElementById('bulk-keys-input').value;
+      const list=raw.split(/[\n,;]+/).map(k=>k.trim()).filter(Boolean).slice(0,MAX_API_KEYS);
+      if(!list.length) return alert('Chưa có Key nào trong ô dán nhanh!');
+      for(let i=0;i<MAX_API_KEYS;i++){
+        const inp=document.getElementById(`set-apikey-${i}`);
+        if(inp) inp.value=list[i]||'';
+      }
+      document.getElementById('bulk-keys-input').value='';
+      saveSettings();
+    }
     function onModelSelectChange(){ document.getElementById('custom-model-wrap').style.display=document.getElementById('set-model').value==='custom'?'block':'none'; }
     async function saveSettings(){
-      settings.apiKey=document.getElementById('set-apikey').value.trim(); settings.model=document.getElementById('set-model').value;
-      settings.customModel=document.getElementById('set-custom-model').value.trim(); settings.temperature=parseFloat(document.getElementById('set-temp').value);
-      await persistUserBundle(); showSettingsMsg('✅ Đã lưu cài đặt!','alert-ok'); checkApiKeyBanner();
+      const arr=[];
+      for(let i=0;i<MAX_API_KEYS;i++){
+        const inp=document.getElementById(`set-apikey-${i}`);
+        if(inp&&inp.value.trim()) arr.push(inp.value.trim());
+      }
+      settings.apiKeys=arr;
+      settings.apiKey=arr[0]||'';
+      if(settings.activeKeyIndex>=arr.length) settings.activeKeyIndex=0;
+      settings.model=document.getElementById('set-model').value;
+      settings.customModel=document.getElementById('set-custom-model').value.trim();
+      settings.temperature=parseFloat(document.getElementById('set-temp').value);
+      await persistUserBundle();
+      renderApiKeySlots();
+      showSettingsMsg(`✅ Đã lưu ${arr.length} API Key & cài đặt thành công!`,'alert-ok');
+      checkApiKeyBanner();
     }
-    async function testApiConnection(){
-      await saveSettings(); showSettingsMsg('⏳ Đang kết nối Gemini API...','alert-warn');
-      try{ const r=await callGeminiAPI({userPrompt:'Trả lời 1 câu ngắn kiểu tiên hiệp xác nhận kết nối thành công.',useJsonSchema:false}); showSettingsMsg(`✅ Thành công (${getActiveModel()}): "${r}"`,'alert-ok'); }
-      catch(err){ showSettingsMsg('❌ '+err.message,'alert-err'); }
+    async function testAllApiKeys(){
+      await saveSettings();
+      const keys=getApiKeysList(), model=getActiveModel();
+      if(!keys.length) return showSettingsMsg('❌ Bạn chưa nhập API Key nào!','alert-err');
+      showSettingsMsg(`⏳ Đang kiểm tra lần lượt ${keys.length} API Key trên model ${model}...`,'alert-warn');
+      let okCount=0, firstOk=-1;
+      for(let i=0;i<keys.length;i++){
+        const stEl=document.getElementById(`key-status-${i}`);
+        if(stEl) stEl.innerHTML='<span style="color:#fde68a;">⏳</span>';
+        try{
+          await callSingleGeminiRequest({ apiKey:keys[i], model, userPrompt:'Trả lời đúng 1 chữ: OK', useJsonSchema:false });
+          if(stEl) stEl.innerHTML='<span style="color:#34d399;font-weight:700;">✅ OK</span>';
+          if(firstOk===-1) firstOk=i;
+          okCount++;
+        }catch(err){
+          const isRate=err.isRotatable;
+          if(stEl) stEl.innerHTML=isRate?'<span style="color:#fbbf24;">⚠️ Hết rate</span>':'<span style="color:#f87171;">❌ Lỗi</span>';
+        }
+      }
+      if(firstOk!==-1){
+        settings.activeKeyIndex=firstOk;
+        await persistUserBundle();
+        for(let i=0;i<MAX_API_KEYS;i++){
+          const bg=document.getElementById(`key-badge-${i}`);
+          if(bg){
+            bg.classList.toggle('active-key',i===firstOk);
+            bg.textContent=(i===firstOk?'🟢 ':'')+`Key #${i+1}`;
+          }
+        }
+        showSettingsMsg(`✅ Kiểm tra xong: ${okCount}/${keys.length} Key sẵn sàng! Đang chọn Key #${firstOk+1}.`,'alert-ok');
+      } else {
+        showSettingsMsg(`❌ Cả ${keys.length} Key đều không gọi được (hết rate hoặc sai key/model).`,'alert-err');
+      }
     }
     function showSettingsMsg(m,c){ const b=document.getElementById('settings-msg'); b.className='alert mt-12 '+c; b.textContent=m; b.style.display='block'; }
 
