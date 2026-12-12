@@ -1287,7 +1287,11 @@ ${refBlock}
 5. CÁCH ĐẶT TIÊU ĐỀ CHƯƠNG ("chapterTitle") TỰ NHIÊN NHƯ NGƯỜI THẬT:
    - TUYỆT ĐỐI KHÔNG đặt tên kiểu máy móc 2 vế đối xứng ngăn bởi dấu phẩy (CẤM kiểu: "Bữa Sáng Bên Chàng, Bão Giông Trước Cửa").
    - Đặt theo đúng trọng tâm, cảm xúc hoặc chi tiết đắt giá nhất của chương.
-   - Biến hóa độ dài & sắc thái đa dạng: lúc ngắn gọn 2–4 chữ ("Người Quen Cũ", "Vết Rạn", "Khách Không Mời"), lúc gợi hình ("Buổi Sáng Bên Chàng", "Tĩnh Lặng Trước Cơn Bão"), lúc là câu hỏi/tự sự ("Liệu Anh Có Từng Yêu Em Chăng?").`;
+   - Biến hóa độ dài & sắc thái đa dạng: lúc ngắn gọn 2–4 chữ ("Người Quen Cũ", "Vết Rạn", "Khách Không Mời"), lúc gợi hình ("Buổi Sáng Bên Chàng", "Tĩnh Lặng Trước Cơn Bão"), lúc là câu hỏi/tự sự ("Liệu Anh Có Từng Yêu Em Chăng?").
+6. CẤM TUYỆT ĐỐI SPOIL TƯƠNG LAI & VĂN "TRAILER" CRINGE Ở CUỐI CHƯƠNG:
+   - TUYỆT ĐỐI KHÔNG dùng giọng người kể chuyện toàn tri để tiết lộ hay úp mở sến súa về tương lai (CẤM TUYỆT ĐỐI các kiểu câu như: "Bàn cờ nghịch mệnh đã bắt đầu trải ra...", "Chính hắn sẽ là kẻ đứng sau giật dây...", "Đẩy các nàng vào vực thẳm sa đọa...", "Bánh xe số phận bắt đầu quay...", "Không ai biết rằng sau này...", "Từ đây mở ra...", "Chàng không ngờ rằng...").
+   - KHÔNG được dùng thì tương lai ("sẽ", "sau này", "rồi đây", "chẳng bao lâu nữa") để tóm tắt diễn biến chưa xảy ra. Mọi thứ trong chương CHỈ được kể ở khoảnh khắc hiện tại, nhân vật chưa biết tương lai thì người kể chuyện cũng KHÔNG được nói trước.
+   - KẾT CHƯƠNG TỰ NHIÊN: Dừng lại ngay trong cảnh đang diễn ra (bằng một câu thoại lửng, một hành động cụ thể, một ánh mắt, tiếng đóng cửa, hoặc một suy nghĩ bình thường ngay lúc đó của nhân vật) như tiểu thuyết xuất bản thực thụ.`;
     }
 
     function extractRobustJson(raw){
@@ -1303,7 +1307,7 @@ ${refBlock}
       properties:{
         storyTitle:{type:'STRING'},
         chapterTitle:{type:'STRING',description:'Tiêu đề chương tự nhiên như người thật đặt (KHÔNG chia 2 vế có dấu phẩy), VD: "Chương 3: Người Quen Cũ" hoặc "Chương 3: Liệu Anh Có Từng Yêu Em Chăng?"'},
-        content:{type:'STRING'}, summary:{type:'STRING'}, characterState:{type:'STRING'},
+        content:{type:'STRING',description:'Nội dung diễn ra hoàn toàn ở hiện tại; TUYỆT ĐỐI CẤM kết chương bằng giọng bình luận spoil tương lai hay văn trailer sến súa (như "bàn cờ vận mệnh", "hắn sẽ...", "đẩy vào vực thẳm"); kết gọn ngay trong cảnh hiện tại'}, summary:{type:'STRING'}, characterState:{type:'STRING'},
         characters:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},gender:{type:'STRING'},role:{type:'STRING'},realmOrStatus:{type:'STRING'},pronouns:{type:'STRING'},personality:{type:'STRING'},relationshipToMC:{type:'STRING'},affection:{type:'INTEGER'},corruption:{type:'INTEGER'},notes:{type:'STRING'}},required:['name','gender','role','realmOrStatus','pronouns','relationshipToMC','affection']}},
         choices:{type:'ARRAY',items:{type:'OBJECT',properties:{style:{type:'STRING'},text:{type:'STRING'}},required:['style','text']}}
       },
@@ -1442,7 +1446,7 @@ ${refBlock}
         const sys=buildSystemPrompt(g,tags,len,slC,pr,refC,cleanBp);
         const res=await callGeminiAPI({
           systemPrompt:sys,
-          userPrompt:`Khởi tạo và viết CHƯƠNG 1 (${len}):\n- Tên: ${ct||'(Tự đặt)'}\n${ws?`[THẾ GIỚI]:\n${ws}\n`:''}- Cốt truyện: ${pl||'(Tự sáng tạo lôi cuốn)'}\n${cleanBp.length?`[NHÂN VẬT CHỐT]:\n${JSON.stringify(cleanBp)}\n`:''}Ngôi thứ ba nữ CHỈ dùng "nàng"; tiêu đề chương tự nhiên KHÔNG 2 vế dấu phẩy. Trả về JSON đầy đủ.`,
+          userPrompt:`Khởi tạo và viết CHƯƠNG 1 (${len}):\n- Tên: ${ct||'(Tự đặt)'}\n${ws?`[THẾ GIỚI]:\n${ws}\n`:''}- Cốt truyện: ${pl||'(Tự sáng tạo lôi cuốn)'}\n${cleanBp.length?`[NHÂN VẬT CHỐT]:\n${JSON.stringify(cleanBp)}\n`:''}Ngôi thứ ba nữ CHỈ dùng "nàng"; tiêu đề chương tự nhiên KHÔNG 2 vế dấu phẩy; CẤM viết câu trailer spoil tương lai sến súa ở cuối chương (chỉ kết thúc tự nhiên ngay trong cảnh hiện tại). Trả về JSON đầy đủ.`,
           useJsonSchema:true
         });
         let fc=cleanBp; const ac=Array.isArray(res.characters)?res.characters:[];
@@ -1661,10 +1665,11 @@ ${refBlock}
         const planNote=s.plannedChapters>0?`\n[TIẾN ĐỘ]: Chương ${nextN}/${s.plannedChapters}. ${nextN>=s.plannedChapters?'Đây là chương cuối trong kế hoạch — hãy khép lại trọn vẹn!':'Điều tiết nhịp hợp lý.'}`:'';
         let up='';
         if(nextN===1){
-          up=`Viết CHƯƠNG 1 (${tLen}) cho "${s.title}":\n- Nền tảng: ${s.initialPlot}\n- Hồ sơ: ${pBible}\n- Nhân vật: ${JSON.stringify(wChars)}\n- Hướng dẫn: ${chosenAction}${planNote}\nNgôi thứ ba nữ CHỈ dùng "nàng"; tiêu đề chương tự nhiên KHÔNG 2 vế dấu phẩy. Trả về JSON đầy đủ.`;
+          up=`Viết CHƯƠNG 1 (${tLen}) cho "${s.title}":\n- Nền tảng: ${s.initialPlot}\n- Hồ sơ: ${pBible}\n- Nhân vật: ${JSON.stringify(wChars)}\n- Hướng dẫn: ${chosenAction}${planNote}\nNgôi thứ ba nữ CHỈ dùng "nàng"; tiêu đề chương tự nhiên KHÔNG 2 vế dấu phẩy; CẤM viết câu trailer spoil tương lai sến súa ở cuối chương (chỉ kết thúc tự nhiên ngay trong cảnh hiện tại). Trả về JSON đầy đủ.`;
         } else {
           const prevSum=tChaps.slice(0,-1).map((c,i)=>`- Ch.${i+1} (${c.title}): ${c.summary}`).join('\n'), lastC=tChaps[tChaps.length-1];
-          up=`Viết tiếp CHƯƠNG ${nextN} (${tLen}) cho "${s.title}".\n[CỐT TRUYỆN]:\n${s.initialPlot}\n[HỒ SƠ]:\n${pBible}\n[NHÂN VẬT & XƯNG HÔ]:\n${JSON.stringify(wChars)}\n${prevSum?`[TÓM TẮT]:\n${prevSum}\n`:''}[CHƯƠNG TRƯỚC (${lastC.title})]:\n${lastC.content}\n[HƯỚNG CHỌN CHƯƠNG ${nextN}]:\n${chosenAction}${planNote}\n⚠️ NHẮC LẠI:\n1. Ngôi thứ ba nữ CHỈ dùng "nàng" (cấm cô/cô ấy/cô ta/bà ta), ghi đè lỗi cũ nếu có.\n2. Phản ánh đúng % Tha hóa (10-30% vẫn giữ mình, chỉ lộ hàng/đụng chạm nhẹ).\n3. Đủ độ dài, đồng bộ xưng hô, trả JSON đầy đủ.\n4. Đặt tiêu đề chương ("chapterTitle") tự nhiên, KHÔNG kiểu 2 vế có dấu phẩy, độ dài ngắn-dài linh hoạt như người thật đặt tên.`;
+          up=`Viết tiếp CHƯƠNG ${nextN} (${tLen}) cho "${s.title}".\n[CỐT TRUYỆN]:\n${s.initialPlot}\n[HỒ SƠ]:\n${pBible}\n[NHÂN VẬT & XƯNG HÔ]:\n${JSON.stringify(wChars)}\n${prevSum?`[TÓM TẮT]:\n${prevSum}\n`:''}[CHƯƠNG TRƯỚC (${lastC.title})]:\n${lastC.content}\n[HƯỚNG CHỌN CHƯƠNG ${nextN}]:\n${chosenAction}${planNote}\n⚠️ NHẮC LẠI:\n1. Ngôi thứ ba nữ CHỈ dùng "nàng" (cấm cô/cô ấy/cô ta/bà ta), ghi đè lỗi cũ nếu có.\n2. Phản ánh đúng % Tha hóa (10-30% vẫn giữ mình, chỉ lộ hàng/đụng chạm nhẹ).\n3. Đủ độ dài, đồng bộ xưng hô, trả JSON đầy đủ.\n4. Đặt tiêu đề chương ("chapterTitle") tự nhiên, KHÔNG kiểu 2 vế có dấu phẩy, độ dài ngắn-dài linh hoạt như người thật đặt tên.
+5. KẾT CHƯƠNG SẠCH SẼ: CẤM TUYỆT ĐỐI viết câu trailer spoil tương lai hay lời bình toàn tri sến súa ở cuối chương (cấm "bàn cờ đã trải...", "hắn sẽ...", "vực thẳm sa đọa...", "bánh xe vận mệnh..."). Chỉ dừng lại tự nhiên bằng hành động/câu thoại/cảm xúc ngay tại thời điểm hiện tại.`;
         }
         const res=await callGeminiAPI({systemPrompt:sys,userPrompt:up,useJsonSchema:true});
         let uChars=wChars;
