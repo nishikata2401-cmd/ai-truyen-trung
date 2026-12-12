@@ -2180,6 +2180,10 @@ ${refBlock}
 4. Cập nhật đầy đủ danh sách "characters" (ghi rõ gender: "Nữ"/"Nam"/"Khác", trường "pronouns" và mức "corruption" từ 0-100).
 5. Đề xuất ĐÚNG 8 LỰA CHỌN RẼ NHÁNH ("choices") đa dạng phong cách cho chương tiếp theo (chú ý trong câu mô tả choices cũng PHẢI dùng "nàng" cho nhân vật nữ, không dùng cô/cô ấy/cô ta):
    1. Bình thường / Ổn định | 2. Kịch tính / Chiến đấu | 3. Mưu trí / Ẩn nhẫn | 4. Tình cảm / Lãng mạn | 5. Nón xanh / Drama tình ái / Phản bội | 6. Bá đạo / Đả kiểm | 7. Hài hước / Khác người | 8. Bẻ lái táo bạo / Twist.`;
+6. CÁCH ĐẶT TIÊU ĐỀ CHƯƠNG ("chapterTitle") TỰ NHIÊN NHƯ NGƯỜI THẬT:
+   - TUYỆT ĐỐI KHÔNG đặt tên kiểu máy móc 2 vế đối xứng ngăn bởi dấu phẩy (CẤM kiểu: "Bữa Sáng Bên Chàng, Bão Giông Trước Cửa").
+   - Đặt đúng theo trọng tâm, cảm xúc hoặc một chi tiết đắt giá nhất trong chương.
+   - Biến hóa độ dài & sắc thái đa dạng qua từng chương: lúc thật ngắn gọn 2–4 chữ (VD: "Người Quen Cũ", "Vết Rạn", "Khách Không Mời"), lúc gợi hình ảnh (VD: "Buổi Sáng Bên Chàng", "Tĩnh Lặng Trước Cơn Bão"), lúc là một câu hỏi hoặc lời tự sự (VD: "Liệu Anh Có Từng Yêu Em Chăng?", "Ai Đã Thay Đổi?").`;
     }
 
     function extractRobustJson(rawText) {
@@ -2195,7 +2199,7 @@ ${refBlock}
       type: 'OBJECT',
       properties: {
         storyTitle: { type: 'STRING', description: 'Tên bộ truyện' },
-        chapterTitle: { type: 'STRING', description: 'Tiêu đề chương, VD: Chương 1: Tên Chương' },
+        chapterTitle: { type: 'STRING', description: 'Tiêu đề chương tự nhiên như người thật đặt (KHÔNG chia 2 vế có dấu phẩy), độ dài ngắn-dài linh hoạt theo nội dung, VD: "Chương 3: Người Quen Cũ", "Chương 3: Tĩnh Lặng Trước Cơn Bão", hoặc "Chương 3: Liệu Anh Có Từng Yêu Em Chăng?"' },
         content: { type: 'STRING', description: 'Nội dung chương truyện chi tiết theo độ dài yêu cầu; ngôi thứ ba chỉ nhân vật nữ CHỈ dùng "nàng" (cấm cô/cô ấy/cô ta/bà ta)' },
         summary: { type: 'STRING', description: 'Tóm tắt 3-5 câu các sự kiện chính chương này' },
         characterState: { type: 'STRING', description: 'Hồ sơ thế giới & trạng thái cốt truyện hiện tại' },
@@ -3158,7 +3162,8 @@ ${chosenAction}${planNote}
 ⚠️ NHẮC LẠI QUAN TRỌNG (GHI ĐÈ MỌI LỖI XƯNG HÔ CỦA CHƯƠNG CŨ):
 1. Ở ngôi thứ ba (kể cả trong content, summary và 8 choices), mọi nhân vật nữ CHỈ ĐƯỢC DÙNG "nàng" (hoặc tên riêng), TUYỆT ĐỐI CẤM dùng "cô, cô ấy, cô ta, bà ta". Nếu các chương trước có lỡ dùng "cô/cô ấy/cô ta/bà ta" ở ngôi thứ ba, từ CHƯƠNG ${nextNum} NÀY TRỞ ĐI BẮT BUỘC CHUYỂN HẾT SANG "nàng"!
 2. Phản ánh chính xác mức % Tha hóa của từng nhân vật nữ (10-30% vẫn giữ mình, chỉ lộ hàng/đụng chạm nhẹ; càng cao càng dễ tiến tới nón xanh).
-3. Triển khai đủ 3–4 phân cảnh chi tiết để đạt chuẩn độ dài yêu cầu, đồng bộ tuyệt đối hệ thống xưng hô, cập nhật lại characterState, mảng characters và đưa ra đúng 8 lựa chọn rẽ nhánh mới.`;
+3. Triển khai đủ 3–4 phân cảnh chi tiết để đạt chuẩn độ dài yêu cầu, đồng bộ tuyệt đối hệ thống xưng hô, cập nhật lại characterState, mảng characters và đưa ra đúng 8 lựa chọn rẽ nhánh mới.
+4. Đặt tiêu đề chương ("chapterTitle") thật tự nhiên, sát nội dung chương này, KHÔNG viết kiểu 2 vế có dấu phẩy (kể cả nếu các chương trước lỡ đặt như vậy), độ dài ngắn-dài linh hoạt như người thật đặt tên.`;
         }
 
         const res = await callGeminiAPI({ systemPrompt, userPrompt, useJsonSchema: true });
