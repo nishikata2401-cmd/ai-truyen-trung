@@ -618,6 +618,67 @@
   </div>
 
   <!-- MODALS -->
+  <div class="modal-backdrop" id="modal-batch-config" onclick="closeModalOnBackdrop(event,'modal-batch-config')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>⚡ Cấu Hình Viết Liên Tiếp</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-batch-config')">✕</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label style="margin-top:0;">Số chương muốn viết (1–20)</label>
+          <input type="number" id="batch-cfg-count" min="1" max="20" value="5" />
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button type="button" class="btn btn-primary" onclick="launchConfiguredBatch()">🚀 Bắt Đầu Viết</button>
+        </div>
+      </div>
+
+      <div class="slider-card mt-12" style="border-color:rgba(56,189,248,.4);">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="batch-use-custom" style="width:auto;" onchange="toggleBatchCustomPanel()" />
+          <label for="batch-use-custom" style="margin:0; color:#bae6fd; cursor:pointer; font-size:13px;">
+            🎛️ Tùy chỉnh nghiêng tình tiết & tần suất nhân vật
+          </label>
+        </div>
+        <div class="text-muted mt-8" style="font-size:11.5px; line-height:1.4;">
+          Để trống (không tích) = <b>mặc định chạy theo Thanh % Tha hóa của nhân vật nữ</b>. Khi bạn kéo bất kỳ thanh nào bên dưới, tùy chỉnh sẽ tự động bật.
+        </div>
+      </div>
+
+      <div id="batch-custom-panel" style="opacity:0.65;">
+        <label>📊 Nghiêng theo tình tiết nào nhiều hơn (%)</label>
+        <div class="slider-card">
+          <div class="slider-top"><span>💗 Tình cảm / Ngọt ngào</span><span class="slider-val" id="bc-lbl-love">40%</span></div>
+          <div class="slider-controls"><input type="range" id="bc-love" min="0" max="100" step="5" value="40" oninput="onBatchSliderInput('love',this.value)" /></div>
+        </div>
+        <div class="slider-card">
+          <div class="slider-top"><span>🥀 Nón xanh / Drama phản bội</span><span class="slider-val" id="bc-lbl-ntr">50%</span></div>
+          <div class="slider-controls"><input type="range" id="bc-ntr" min="0" max="100" step="5" value="50" oninput="onBatchSliderInput('ntr',this.value)" /></div>
+        </div>
+        <div class="slider-card">
+          <div class="slider-top"><span>⚔️ Kịch tính / Chiến đấu / Vả mặt</span><span class="slider-val" id="bc-lbl-act">50%</span></div>
+          <div class="slider-controls"><input type="range" id="bc-act" min="0" max="100" step="5" value="50" oninput="onBatchSliderInput('act',this.value)" /></div>
+        </div>
+        <div class="slider-card">
+          <div class="slider-top"><span>🧠 Mưu trí / Đấu trí / Ẩn nhẫn</span><span class="slider-val" id="bc-lbl-smart">40%</span></div>
+          <div class="slider-controls"><input type="range" id="bc-smart" min="0" max="100" step="5" value="40" oninput="onBatchSliderInput('smart',this.value)" /></div>
+        </div>
+        <div class="slider-card">
+          <div class="slider-top"><span>🌀 Bẻ lái / Twist bất ngờ</span><span class="slider-val" id="bc-lbl-twist">45%</span></div>
+          <div class="slider-controls"><input type="range" id="bc-twist" min="0" max="100" step="5" value="45" oninput="onBatchSliderInput('twist',this.value)" /></div>
+        </div>
+
+        <label>👥 Chọn nhân vật xuất hiện nhiều & Tần suất (%)</label>
+        <div id="batch-chars-freq-list"></div>
+
+        <label>📝 Ghi chú thêm cho loạt chương này (tùy chọn)</label>
+        <input type="text" id="batch-extra-note" placeholder="VD: Đẩy mạnh cảnh tương tác giữa nàng và phản diện..." oninput="document.getElementById('batch-use-custom').checked=true; toggleBatchCustomPanel();" />
+      </div>
+
+      <button type="button" class="btn btn-primary mt-12" onclick="launchConfiguredBatch()">🚀 Bắt Đầu Viết Liên Tiếp</button>
+    </div>
+  </div>
   <div class="modal-backdrop" id="modal-corruption" onclick="closeModalOnBackdrop(event,'modal-corruption')">
     <div class="modal">
       <div class="modal-header"><h3>🥀 Thanh Tốc Độ Tha Hóa Nhân Vật Nữ</h3><button class="btn-icon" onclick="closeModal('modal-corruption')">✕</button></div>
@@ -1712,37 +1773,147 @@ ${refBlock}
     function submitCustomChoice(){ const v=document.getElementById('custom-choice-input').value.trim(); if(v) generateNextChapter(v); else if(selectedBranchAction) generateNextChapter(selectedBranchAction); else alert('Hãy chọn 1 trong 8 hướng hoặc tự nhập ý!'); }
     function aiAutoBranch(){ const s=getCurrentStory(); if(s){ const p=pickAutoBranchAction(s); generateNextChapter(p.actionText); } }
     function cancelAutoBatch(){ autoBatchCancelled=true; const b=document.getElementById('btn-stop-autobatch'); if(b){ b.disabled=true; b.textContent='⏳ Đang dừng sau chương này...'; } }
-    function promptAutoWriteBatch(){ const v=prompt('Nhập số chương muốn AI tự biến tấu & viết liên tiếp (1–20):','10'); if(v===null) return; const c=Math.max(1,Math.min(20,parseInt(v,10)||0)); if(c>0) startAutoWriteBatch(c); }
+    let batchCharFreqs={};
+    function openBatchConfigModal(presetCount){
+      const s=getCurrentStory(); if(!s) return;
+      if(!getApiKeysList().length) return alert('Bạn chưa nhập API Key trong Cài đặt!');
+      document.getElementById('batch-cfg-count').value=presetCount>0?presetCount:7;
+      document.getElementById('batch-use-custom').checked=false;
+      toggleBatchCustomPanel();
 
-    // Smart weighted picker among the 8 generated branches based on % Sliders + Female Corruption
-    function pickAutoBranchAction(story){
+      const sls=s.sliders||[];
+      const findSl=(kw,def)=>{ const f=sls.find(x=>(x.name||'').toLowerCase().includes(kw)); return f?Number(f.value):def; };
+      const females=(s.characters||[]).filter(isFemaleCharacter);
+      const maxCor=females.length?Math.max(...females.map(c=>Number(c.corruption||0))):0;
+      const initVals={
+        love:findSl('tình cảm',40),
+        ntr:Math.max(findSl('nón xanh',25),maxCor),
+        act:Math.max(findSl('sát phạt',50),findSl('kịch tính',50)),
+        smart:findSl('mưu',40),
+        twist:45
+      };
+      Object.entries(initVals).forEach(([k,v])=>{
+        const el=document.getElementById('bc-'+k), lb=document.getElementById('bc-lbl-'+k);
+        if(el) el.value=v; if(lb) lb.textContent=v+'%';
+      });
+      document.getElementById('batch-extra-note').value='';
+
+      batchCharFreqs={};
+      const chs=s.characters||[];
+      const cList=document.getElementById('batch-chars-freq-list');
+      if(!chs.length){
+        cList.innerHTML='<p class="text-muted">Chưa có danh sách nhân vật (hãy viết ít nhất 1 chương trước).</p>';
+      } else {
+        cList.innerHTML=chs.map((c,idx)=>{
+          const isFem=isFemaleCharacter(c);
+          const corBadge=isFem?` <span style="color:var(--pink);font-size:11px;">(Tha hóa ${Number(c.corruption||0)}%)</span>`:'';
+          return `
+            <div class="slider-card" style="padding:9px 11px;">
+              <div class="slider-top" style="margin-bottom:4px;">
+                <span>${escapeHtml(c.name)} <span class="text-muted" style="font-size:11px;">(${escapeHtml(c.role||'NV')})</span>${corBadge}</span>
+                <span class="slider-val" id="bcf-lbl-${idx}" style="font-size:12px;">0% (Tự nhiên)</span>
+              </div>
+              <div class="slider-controls">
+                <input type="range" min="0" max="100" step="10" value="0" oninput="onBatchCharFreqInput(${idx},this.value)" />
+              </div>
+            </div>`;
+        }).join('');
+      }
+      document.getElementById('modal-batch-config').classList.add('open');
+    }
+    function toggleBatchCustomPanel(){
+      const on=document.getElementById('batch-use-custom').checked;
+      document.getElementById('batch-custom-panel').style.opacity=on?'1':'0.65';
+    }
+    function onBatchSliderInput(k,v){
+      document.getElementById('bc-lbl-'+k).textContent=v+'%';
+      document.getElementById('batch-use-custom').checked=true;
+      toggleBatchCustomPanel();
+    }
+    function onBatchCharFreqInput(idx,v){
+      const val=Number(v); batchCharFreqs[idx]=val;
+      const lbl=val===0?'0% (Tự nhiên)':val<=30?`${val}% (Ít)`:val<=60?`${val}% (Thường xuyên)`:`${val}% (Xuất hiện nhiều)`;
+      document.getElementById('bcf-lbl-'+idx).textContent=lbl;
+      document.getElementById('batch-use-custom').checked=true;
+      toggleBatchCustomPanel();
+    }
+    function launchConfiguredBatch(){
+      const s=getCurrentStory(); if(!s) return;
+      const cnt=Math.max(1,Math.min(20,parseInt(document.getElementById('batch-cfg-count').value||'5',10)||5));
+      const useCustom=document.getElementById('batch-use-custom').checked;
+      const charFreqs=[];
+      if(useCustom){
+        (s.characters||[]).forEach((c,idx)=>{
+          const f=Number(batchCharFreqs[idx]||0);
+          if(f>0) charFreqs.push({name:c.name,role:c.role||'',freq:f});
+        });
+      }
+      const cfg={
+        useCustom,
+        plotWeights:{
+          love:Number(document.getElementById('bc-love').value),
+          ntr:Number(document.getElementById('bc-ntr').value),
+          act:Number(document.getElementById('bc-act').value),
+          smart:Number(document.getElementById('bc-smart').value),
+          twist:Number(document.getElementById('bc-twist').value)
+        },
+        charFreqs,
+        extraNote:document.getElementById('batch-extra-note').value.trim()
+      };
+      closeModal('modal-batch-config');
+      startAutoWriteBatch(cnt,cfg);
+    }
+    function promptAutoWriteBatch(){ openBatchConfigModal(5); }
+
+    function pickAutoBranchAction(story, batchConfig=null){
       const lastChap=story.chapters[story.chapters.length-1];
       const choices=(lastChap&&Array.isArray(lastChap.choices))?lastChap.choices:[];
-      if(!choices.length){
-        return { styleTag:'AI Tự sáng tạo', actionText:`AI TỰ CHỌN hướng phát triển bất ngờ và lôi cuốn nhất dựa theo Bảng % & Độ tha hóa:\n${formatSlidersForPrompt(story.sliders)}` };
+      const useCustom=!!(batchConfig&&batchConfig.useCustom);
+
+      const females=(story.characters||[]).filter(isFemaleCharacter);
+      const maxCor=females.length?Math.max(...females.map(c=>Number(c.corruption||0))):0;
+
+      let directiveNote='';
+      if(useCustom){
+        const pw=batchConfig.plotWeights;
+        directiveNote=`\n[ĐỊNH HƯỚNG TÌNH TIẾT CHO LOẠT CHƯƠNG NÀY]: Tình cảm ${pw.love}% | Nón xanh/Drama ${pw.ntr}% | Kịch tính/Chiến đấu ${pw.act}% | Mưu trí ${pw.smart}% | Bẻ lái/Twist ${pw.twist}%.`;
+        if(batchConfig.charFreqs&&batchConfig.charFreqs.length){
+          directiveNote+=`\n[TẦN SUẤT NHÂN VẬT ƯU TIÊN XUẤT HIỆN]:\n`+batchConfig.charFreqs.map(cf=>`- ${cf.name} (${cf.role}): Mức ưu tiên ${cf.freq}% (${cf.freq>=70?'Trọng tâm, cho nhiều cảnh & đối thoại nhất':'Xuất hiện thường xuyên trong chương'}).`).join('\n');
+        }
+        if(batchConfig.extraNote) directiveNote+=`\n[GHI CHÚ THÊM]: ${batchConfig.extraNote}`;
+      } else {
+        directiveNote=`\n[CHẾ ĐỘ MẶC ĐỊNH THEO % THA HÓA NỮ CHÍNH]: Phát triển tình tiết bám sát mức % Tha hóa hiện tại của từng nhân vật nữ trong bảng (hiện cao nhất ${maxCor}%).`;
       }
+
+      if(!choices.length){
+        return { styleTag:'AI Tự biến tấu', actionText:`AI TỰ SÁNG TẠO diễn biến hấp dẫn nhất.${directiveNote}` };
+      }
+
       const prevStyleMatch=(lastChap?.chosenAction||'').match(/^\[([^\]]+)\]/);
       const prevStyle=prevStyleMatch?prevStyleMatch[1].toLowerCase():'';
 
-      // Extract slider preferences
-      const sls=story.sliders||[];
-      const findSl=(kw)=>sls.find(x=>(x.name||'').toLowerCase().includes(kw))?.value??40;
-      const ntrVal=Math.max(findSl('nón xanh'), findSl('phản bội'), ...(story.characters||[]).filter(isFemaleCharacter).map(c=>Number(c.corruption||0)));
-      const loveVal=findSl('tình cảm');
-      const actVal=Math.max(findSl('sát phạt'), findSl('kịch tính'), findSl('bá đạo'));
-      const smartVal=Math.max(findSl('mưu'), findSl('cẩu'));
-
       const weights=choices.map(c=>{
         const st=(typeof c==='object'?c.style:'').toLowerCase();
-        let w=18; // base diversity weight
-        if(st.includes('nón xanh')||st.includes('drama')||st.includes('phản bội')) w += ntrVal*0.9;
-        else if(st.includes('tình cảm')||st.includes('lãng mạn')) w += loveVal*0.65;
-        else if(st.includes('kịch tính')||st.includes('bá đạo')||st.includes('chiến')||st.includes('đả kiểm')) w += actVal*0.7;
-        else if(st.includes('mưu')||st.includes('ẩn')) w += smartVal*0.65;
-        else if(st.includes('bẻ lái')||st.includes('twist')) w += 35;
-        // Avoid repeating exact same style back-to-back
+        const tx=(typeof c==='object'?c.text:String(c)).toLowerCase();
+        let w=14;
+        if(useCustom){
+          const pw=batchConfig.plotWeights;
+          if(st.includes('nón xanh')||st.includes('drama')||st.includes('phản bội')) w += pw.ntr*1.2;
+          else if(st.includes('tình cảm')||st.includes('lãng mạn')) w += pw.love*1.2;
+          else if(st.includes('kịch tính')||st.includes('bá đạo')||st.includes('chiến')||st.includes('đả kiểm')) w += pw.act*1.1;
+          else if(st.includes('mưu')||st.includes('ẩn')) w += pw.smart*1.1;
+          else if(st.includes('bẻ lái')||st.includes('twist')) w += pw.twist*1.1;
+          (batchConfig.charFreqs||[]).forEach(cf=>{ if(tx.includes((cf.name||'').toLowerCase())) w += cf.freq*0.8; });
+        } else {
+          // Mặc định theo thanh % tha hóa của nữ chính
+          if(st.includes('nón xanh')||st.includes('drama')||st.includes('phản bội')) w += (maxCor>=30 ? maxCor*1.25 : 10);
+          else if(st.includes('tình cảm')||st.includes('lãng mạn')) w += (maxCor<=35 ? 50 : 25);
+          else if(st.includes('kịch tính')||st.includes('bá đạo')) w += 42;
+          else if(st.includes('mưu')||st.includes('ẩn')) w += 35;
+          else if(st.includes('bẻ lái')||st.includes('twist')) w += 32;
+        }
         if(prevStyle && st && st===prevStyle) w *= 0.25;
-        return Math.max(2, w);
+        return Math.max(2,w);
       });
 
       const totalW=weights.reduce((a,b)=>a+b,0);
@@ -1751,10 +1922,10 @@ ${refBlock}
       const chosen=choices[pickedIdx];
       const styleTag=typeof chosen==='object'?(chosen.style||`Hướng ${pickedIdx+1}`):`Hướng ${pickedIdx+1}`;
       const textVal=typeof chosen==='object'?chosen.text:String(chosen);
-      return { styleTag, actionText:`[${styleTag}] ${textVal}` };
+      return { styleTag, actionText:`[${styleTag}] ${textVal}${directiveNote}` };
     }
 
-    async function startAutoWriteBatch(cnt){
+    async function startAutoWriteBatch(cnt, batchConfig=null){
       const story=getCurrentStory(); if(!story) return;
       if(!getApiKeysList().length) return alert('Bạn chưa nhập API Key trong Cài đặt!');
       const batchStartIdx=story.chapters.length;
@@ -1764,18 +1935,16 @@ ${refBlock}
       document.getElementById('reader-error').style.display='none';
       document.getElementById('branch-box').style.display='none';
 
-      const ld=document.getElementById('reader-loading');
-      const sb=document.getElementById('btn-stop-autobatch');
-      const logBox=document.getElementById('batch-progress-log');
-      ld.classList.add('active');
-      logBox.style.display='block';
-      logBox.innerHTML=`<div style="color:var(--text-muted);">Bắt đầu chuỗi viết tự động ${cnt} chương...</div>`;
+      const ld=document.getElementById('reader-loading'), sb=document.getElementById('btn-stop-autobatch'), logBox=document.getElementById('batch-progress-log');
+      ld.classList.add('active'); logBox.style.display='block';
+      const modeLbl=(batchConfig&&batchConfig.useCustom)?'Theo tỷ lệ tình tiết & nhân vật tùy chỉnh':'Mặc định theo % Tha hóa nữ chính';
+      logBox.innerHTML=`<div style="color:var(--text-muted);">Bắt đầu chuỗi viết ${cnt} chương (${modeLbl})...</div>`;
       if(sb){ sb.style.display='inline-flex'; sb.disabled=false; sb.textContent='⏹️ Dừng viết sau chương này'; }
       ld.scrollIntoView({behavior:'smooth',block:'center'});
 
       for(let i=1;i<=cnt;i++){
         if(autoBatchCancelled) break;
-        const picked=pickAutoBranchAction(story);
+        const picked=pickAutoBranchAction(story,batchConfig);
         const targetChapNum=story.chapters.length+1;
         document.getElementById('reader-loading-text').textContent=`⚡ Đang viết ${i}/${cnt} (Chương ${targetChapNum} — Hướng: ${picked.styleTag})...`;
         const ok=await generateNextChapter(picked.actionText,false,'',{silentMode:true});
@@ -1786,17 +1955,16 @@ ${refBlock}
         if(i<cnt&&!autoBatchCancelled) await new Promise(r=>setTimeout(r,1500));
       }
 
-      ld.classList.remove('active');
-      logBox.style.display='none';
+      ld.classList.remove('active'); logBox.style.display='none';
       if(sb) sb.style.display='none';
       autoBatchCancelled=false;
 
       const written=story.chapters.length-batchStartIdx;
       if(written>0){
-        currentChapterIdx=batchStartIdx; // Mở ngay chương đầu tiên trong loạt mới để đọc không bị spoil!
+        currentChapterIdx=batchStartIdx;
         renderReader();
         const brb=document.getElementById('batch-result-banner');
-        brb.innerHTML=`⚡ <b>Đã viết liên tiếp ${written} chương mới</b> (Chương ${batchStartIdx+1} → Chương ${story.chapters.length})! Bạn đang đọc chương đầu tiên trong loạt mới — bấm <b>Chương sau ➡</b> để xem AI biến tấu thế nào, hoặc mở <b>📑 Mục lục</b> bấm <b>🌿 Rẽ nhánh</b> nếu muốn chỉnh lại từ bất kỳ chương nào.`;
+        brb.innerHTML=`⚡ <b>Đã viết liên tiếp ${written} chương mới</b> (Chương ${batchStartIdx+1} → Chương ${story.chapters.length})! Bạn đang đọc chương đầu tiên trong loạt mới — bấm <b>Chương sau ➡</b> để đọc dần, hoặc mở <b>📑 Mục lục</b> bấm <b>🌿 Rẽ nhánh</b> nếu muốn chỉnh lại từ bất kỳ chương nào.`;
         brb.style.display='block';
         window.scrollTo(0,0);
       } else {
