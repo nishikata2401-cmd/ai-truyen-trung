@@ -1108,8 +1108,17 @@
       if(!fems.length) return 'Chưa có thiết lập tha hóa riêng.';
       return fems.map(c=>{
         const pct=Math.min(100,Math.max(0,Number(c.corruption??0))), spd=Number(c.corruptionSpeed??0), st=getCorruptionStage(pct);
-        const rule=pct<10?'Giữ hoàn toàn trong sáng.':pct<=30?'Mức nhẹ (10%–30% - Vẫn OK): Chưa phản bội; CHỈ tạo tình huống như hơi hớ hênh lộ hàng, y phục xộc xệch hoặc bị đụng chạm nhẹ.':pct<=55?'Mức trung bình (31%–55%): Tâm lý lung lay rõ, nửa đẩy nửa đưa, giấu MC tiếp xúc mập mờ với đàn ông khác.':pct<=80?'Mức cao (56%–80%): Viết TRỰC DIỆN, KHÔNG né tránh hay tẩy trắng! Nàng sa ngã, lén lút hẹn hò/thân mật xác thịt gợi cảm với kẻ khác sau lưng MC, phản bội thực sự.':'Mức cực cao (81%–100%): Tha hóa triệt để, buông thả phản bội trắng trợn, đối thoại và hành động táo bạo, trần trụi đẩy kịch tính nón xanh lên đỉnh điểm.';
-        return `- ${c.name}: Độ tha hóa ${pct}% [${st.label}] (Tốc độ ${spd>=0?'+'+spd:spd}%/ch). → ${rule}`;
+        const reason=c.corruptionReason?` (Tích lũy gần nhất: ${c.corruptionReason})`:'';
+        const rule=pct<10
+          ?'Giữ hoàn toàn trong sáng, cảnh giác cao; nếu bị đụng chạm bất ngờ sẽ phản kháng gay gắt.'
+          :pct<=30
+          ?'Mức nhẹ (10%–30% - Vẫn OK): Vẫn giữ ranh giới nhưng tâm lý bắt đầu có khe hở; nếu bị lộ hàng hoặc đụng chạm/sờ nhẹ sẽ lúng túng, ngượng ngùng, phản ứng chậm nửa nhịp thay vì gạt phắt ngay.'
+          :pct<=55
+          ?'Mức trung bình (31%–55% - Quen dần đụng chạm): Do đã tích lũy tiếp xúc trước đó, thái độ với thể xác bắt đầu biến đổi: khi bị ôm, sờ mó hoặc tiếp xúc mập mờ sẽ nửa đẩy nửa đưa, cơ thể nhạy cảm dần, không còn cự tuyệt triệt để.'
+          :pct<=80
+          ?'Mức cao (56%–80% - Biến đổi thái độ rõ rệt): Rào cản thể xác lung lay mạnh! Không né tránh hay tẩy trắng — nàng dễ dàng buông xuôi trước đụng chạm/sờ mó sâu, ngầm hưởng ứng khoái cảm, lén lút giấu MC qua lại với kẻ khác.'
+          :'Mức cực cao (81%–100% - Tha hóa triệt để): Thái độ với thể xác đã hoàn toàn buông thả, chủ động hoặc nghiện cảm giác vụng trộm sau lưng MC, hành động & đối thoại trần trụi đẩy kịch tính nón xanh lên đỉnh điểm.';
+        return `- ${c.name}: Điểm Karma Tha hóa ${pct}% [${st.label}]${reason} (Tốc độ nền ${spd>=0?'+'+spd:spd}%/ch). → ${rule}`;
       }).join('\n');
     }
     function getDefaultPronounsForGenre(genre){
@@ -1394,7 +1403,7 @@ ${refBlock}
 [KỸ THUẬT VIẾT, CHẤT VĂN & TIÊU ĐỀ]:
 1. Độ dài trường "content": ${lengthDesc}. Triển khai 3–4 phân cảnh liền mạch, tập trung vào đối thoại sắc sảo, hành động và diễn biến tâm lý thật chi tiết (chia đoạn bằng \\n\\n).
 2. ${proseGuide}
-3. Cập nhật mảng "characters" (ghi rõ gender, pronouns, corruption 0-100).
+3. Cập nhật mảng "characters" (ghi rõ gender, pronouns, và BẮT BUỘC tự chấm điểm Karma tha hóa phát sinh ĐÚNG TRONG CHƯƠNG NÀY qua "corruptionDelta" + "corruptionReason": +2..+4 nếu nhân vật nữ bị lộ hàng/nhìn trộm; +5..+10 nếu bị đụng chạm, ôm, sờ mó nhẹ mà không gạt phắt; +10..+18 nếu bị sờ mó vùng nhạy cảm, hôn, mơn trớn thể xác; +15..+25 nếu thân mật sâu/phản bội; 0 nếu không có gì hoặc phản kháng quyết liệt).
 4. Đề xuất ĐÚNG 8 LỰA CHỌN RẼ NHÁNH ("choices") đa dạng: 1. Bình thường | 2. Kịch tính | 3. Mưu trí | 4. Tình cảm | 5. Nón xanh/Drama | 6. Bá đạo/Đả kiểm | 7. Hài hước | 8. Bẻ lái táo bạo (nhớ dùng "nàng" trong mô tả choices).
 5. CÁCH ĐẶT TIÊU ĐỀ CHƯƠNG ("chapterTitle") TỰ NHIÊN NHƯ NGƯỜI THẬT:
    - TUYỆT ĐỐI KHÔNG đặt tên kiểu máy móc 2 vế đối xứng ngăn bởi dấu phẩy (CẤM kiểu: "Bữa Sáng Bên Chàng, Bão Giông Trước Cửa").
@@ -1420,7 +1429,7 @@ ${refBlock}
         chapterTitle:{type:'STRING',description:'Tiêu đề chương tự nhiên như người thật đặt (KHÔNG chia 2 vế có dấu phẩy), VD: "Chương 3: Người Quen Cũ" hoặc "Chương 3: Liệu Anh Có Từng Yêu Em Chăng?"'},
         content:{type:'STRING',description:'Nội dung diễn ra hoàn toàn ở hiện tại, giữ sát văn phong/từ ngữ trực diện; TUYỆT ĐỐI CẤM kết chương bằng giọng bình luận spoil tương lai hay văn trailer sến súa (như "bàn cờ vận mệnh", "hắn sẽ...", "đẩy vào vực thẳm")'},
         summary:{type:'STRING'}, characterState:{type:'STRING'},
-        characters:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},gender:{type:'STRING'},role:{type:'STRING'},realmOrStatus:{type:'STRING'},pronouns:{type:'STRING'},personality:{type:'STRING'},relationshipToMC:{type:'STRING'},affection:{type:'INTEGER'},corruption:{type:'INTEGER'},notes:{type:'STRING'}},required:['name','gender','role','realmOrStatus','pronouns','relationshipToMC','affection']}},
+        characters:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},gender:{type:'STRING'},role:{type:'STRING'},realmOrStatus:{type:'STRING'},pronouns:{type:'STRING'},personality:{type:'STRING'},relationshipToMC:{type:'STRING'},affection:{type:'INTEGER'},corruption:{type:'INTEGER'},corruptionDelta:{type:'INTEGER',description:'Điểm Karma tha hóa cộng/trừ phát sinh từ tình tiết đụng chạm/sờ mó/xác thịt ĐÚNG TRONG CHƯƠNG NÀY (0 nếu không có, +2..+25 cho nhân vật nữ; nam để 0)'},corruptionReason:{type:'STRING',description:'Lý do ngắn gọn vì sao điểm tha hóa thay đổi ở chương này'},notes:{type:'STRING'}},required:['name','gender','role','realmOrStatus','pronouns','relationshipToMC','affection','corruptionDelta']}},
         choices:{type:'ARRAY',items:{type:'OBJECT',properties:{style:{type:'STRING'},text:{type:'STRING'}},required:['style','text']}}
       },
       required:['chapterTitle','content','summary','characterState','characters','choices']
@@ -1723,7 +1732,7 @@ ${refBlock}
 
     function choiceBadgeClass(st){ const s=(st||'').toLowerCase(); if(s.includes('nón xanh')||s.includes('drama')||s.includes('phản bội')) return 'drama'; if(s.includes('kịch tính')||s.includes('bá đạo')||s.includes('chiến')||s.includes('đả kiểm')) return 'action'; if(s.includes('tình cảm')||s.includes('lãng mạn')||s.includes('hậu cung')) return 'love'; if(s.includes('mưu')||s.includes('ẩn')) return 'smart'; if(s.includes('bẻ lái')||s.includes('twist')||s.includes('táo bạo')) return 'twist'; return ''; }
     function renderReaderSlidersStrip(){ const s=getCurrentStory(),st=document.getElementById('reader-sliders-strip'); if(!s||!st) return; st.innerHTML=(s.sliders||[]).map(sl=>`<span class="slider-pill">${escapeHtml(sl.name)}: <b>${sl.value}%</b> ${sl.trend==='up'?'↗':sl.trend==='down'?'↘':''}</span>`).join(''); }
-    function renderReaderCorruptionStrip(){ const s=getCurrentStory(),st=document.getElementById('reader-corruption-strip'); if(!s||!st) return; const f=(s.characters||[]).filter(isFemaleCharacter); st.innerHTML=f.map(c=>{ const p=Number(c.corruption??0),sp=Number(c.corruptionSpeed??0),g=getCorruptionStage(p); return `<span class="slider-pill" style="border-color:${g.color};color:${g.color};">🥀 ${escapeHtml(c.name)}: <b>${p}%</b> ${sp>0?`↗+${sp}%`:sp<0?`↘${sp}%`:''}</span>`; }).join(''); }
+    function renderReaderCorruptionStrip(){ const s=getCurrentStory(),st=document.getElementById('reader-corruption-strip'); if(!s||!st) return; const f=(s.characters||[]).filter(isFemaleCharacter); st.innerHTML=f.map(c=>{ const p=Number(c.corruption??0),d=Number(c.lastDelta??0),sp=Number(c.corruptionSpeed??0),g=getCorruptionStage(p); const tag=d>0?` (+${d}%)`:d<0?` (${d}%)`:sp>0?` ↗+${sp}%`:''; return `<span class="slider-pill" style="border-color:${g.color};color:${g.color};">🥀 ${escapeHtml(c.name)}: <b>${p}%</b>${tag}</span>`; }).join(''); }
     function renderReaderRefsStrip(){ const s=getCurrentStory(),st=document.getElementById('reader-refs-strip'); if(!s||!st) return; const act=Object.entries(s.refLinks||{}).filter(([i,m])=>m&&m!=='none'); st.innerHTML=act.map(([id,m])=>{ const r=refLibrary.find(x=>x.id===id); if(!r) return ''; return `<span class="slider-pill" style="border-color:var(--accent);color:#fde68a;">📎 ${escapeHtml(r.name)} (${m==='style'?'Văn phong':m==='plot'?'Cốt truyện':'Cả 2'})</span>`; }).join(''); }
     function editPlannedChapters(){ const s=getCurrentStory(); if(!s) return; const v=prompt('Tổng số chương dự kiến (0 = Vô hạn):',String(s.plannedChapters||0)); if(v===null) return; s.plannedChapters=Math.max(0,parseInt(v,10)||0); persistUserBundle(); renderReader(); }
 
@@ -2003,7 +2012,24 @@ ${refBlock}
         let uChars=wChars;
         if(Array.isArray(res.characters)&&res.characters.length){
           const map=new Map(wChars.map(c=>[(c.name||'').trim().toLowerCase(),c]));
-          uChars=res.characters.map(rc=>{ const old=map.get((rc.name||'').trim().toLowerCase()); return old?{...rc,gender:old.gender||rc.gender,corruption:isFemaleCharacter({...rc,gender:old.gender||rc.gender})?Number(old.corruption??0):0,corruptionSpeed:Number(old.corruptionSpeed??0)}:{...rc,corruption:isFemaleCharacter(rc)?Math.min(100,Math.max(0,Number(rc.corruption??0))):0,corruptionSpeed:0}; });
+          uChars=res.characters.map(rc=>{
+            const old=map.get((rc.name||'').trim().toLowerCase());
+            const g=old?(old.gender||rc.gender):rc.gender;
+            const fem=isFemaleCharacter({...rc,gender:g});
+            const delta=fem?Math.max(-10,Math.min(30,Number(rc.corruptionDelta??0))):0;
+            const baseCor=old?Number(old.corruption??0):Math.max(0,Number(rc.corruption??0));
+            const finalCor=fem?Math.min(100,Math.max(0, old?(baseCor+delta):(baseCor||delta))):0;
+            const totalStep=old?(Number(old.corruptionSpeed??0)+delta):finalCor;
+            const reason=(rc.corruptionReason||'').trim()||(old?.corruptionReason||'');
+            return {
+              ...rc,
+              gender:g,
+              corruption:finalCor,
+              corruptionSpeed:old?Number(old.corruptionSpeed??0):0,
+              lastDelta:fem?totalStep:0,
+              corruptionReason:fem?reason:''
+            };
+          });
         }
         const nc={ title:res.chapterTitle||`Chương ${nextN}`, content:res.content, summary:res.summary, choices:Array.isArray(res.choices)?res.choices:[], chosenAction, characterStateSnapshot:res.characterState||pBible, charactersSnapshot:JSON.parse(JSON.stringify(uChars)), slidersSnapshot:JSON.parse(JSON.stringify(wSl)) };
         if(isRegen) s.chapters[s.chapters.length-1]=nc; else s.chapters.push(nc);
@@ -2038,7 +2064,8 @@ ${refBlock}
       (s.characters||[]).forEach((c,i)=>isFemaleCharacter(c)?f.push({c,i}):o.push({c,i}));
       document.getElementById('corruption-female-list').innerHTML=f.length?f.map(({c,i})=>{
         const p=Math.min(100,Math.max(0,Number(c.corruption??0))), sp=Number(c.corruptionSpeed??0), st=getCorruptionStage(p);
-        return `<div class="slider-card" style="border-left:4px solid ${st.color};"><div class="slider-top"><div><span style="color:#fde68a;font-size:14px;">${escapeHtml(c.name)}</span> <span class="char-role">${escapeHtml(c.role||'NV nữ')}</span></div><span class="slider-val" id="cor-val-${i}" style="color:${st.color};">${p}%</span></div><div id="cor-stage-${i}" style="font-size:12px;color:${st.color};margin-bottom:6px;"><b>${st.label}:</b> ${st.desc}</div><div class="slider-controls"><input type="range" min="0" max="100" step="1" value="${p}" style="accent-color:${st.color};" oninput="updateCharCorruption(${i},this.value)"/></div><div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><span class="text-muted" style="font-size:11.5px;">Tốc độ/ch:</span>${[0,3,5,10,15,-5].map(v=>`<button class="speed-chip ${sp===v?'active':''}" onclick="setCharCorruptionSpeed(${i},${v})">${v===0?'━ 0%':v>0?`↗ +${v}%`:`↘ ${v}%`}</button>`).join('')}</div></div>`;
+        const rsn=c.corruptionReason?`<div class="text-muted" style="font-size:11.5px;margin-bottom:6px;">📝 <i>${escapeHtml(c.corruptionReason)}</i></div>`:'';
+        return `<div class="slider-card" style="border-left:4px solid ${st.color};"><div class="slider-top"><div><span style="color:#fde68a;font-size:14px;">${escapeHtml(c.name)}</span> <span class="char-role">${escapeHtml(c.role||'NV nữ')}</span></div><span class="slider-val" id="cor-val-${i}" style="color:${st.color};">${p}%</span></div><div id="cor-stage-${i}" style="font-size:12px;color:${st.color};margin-bottom:4px;"><b>${st.label}:</b> ${st.desc}</div>${rsn}<div class="slider-controls"><input type="range" min="0" max="100" step="1" value="${p}" style="accent-color:${st.color};" oninput="updateCharCorruption(${i},this.value)"/></div><div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><span class="text-muted" style="font-size:11.5px;">Tốc độ nền/ch:</span>${[0,3,5,10,15,-5].map(v=>`<button class="speed-chip ${sp===v?'active':''}" onclick="setCharCorruptionSpeed(${i},${v})">${v===0?'━ 0%':v>0?`↗ +${v}%`:`↘ ${v}%`}</button>`).join('')}</div></div>`;
       }).join(''):`<div class="alert alert-warn">Chưa có nhân vật nữ. Mở mục bên dưới để đánh dấu!</div>`;
       document.getElementById('corruption-other-chars').innerHTML=o.length?o.map(({c,i})=>`<div class="chapter-list-item"><span>${escapeHtml(c.name)}</span><button class="btn btn-secondary btn-sm" onclick="markCharAsFemale(${i})">+ Đánh dấu Nữ</button></div>`).join(''):'<p class="text-muted">Không có thêm.</p>';
     }
