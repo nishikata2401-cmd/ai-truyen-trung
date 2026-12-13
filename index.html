@@ -1172,10 +1172,10 @@
         if(view.getUint32(r0s+20,false)>=228&&r0s+244<=r0e) extraFlags=view.getUint32(r0s+240,false);
       }
       const maxRec=Math.min(recCnt,numRec-1); let recIdx=[];
-      if(fullSampling&&maxRec>130){
+      if(fullSampling&&maxRec>220){
         for(let i=1;i<=40;i++) recIdx.push(i);
-        const mid=Math.floor(maxRec/2); for(let i=mid-15;i<=mid+15;i++) recIdx.push(i);
-        for(let i=maxRec-59;i<=maxRec;i++) recIdx.push(i);
+        [0.28,0.5,0.72].forEach(r=>{ const m=Math.floor(maxRec*r); for(let i=m-12;i<=m+12;i++) recIdx.push(i); });
+        for(let i=maxRec-99;i<=maxRec;i++) recIdx.push(i);
       } else for(let i=1;i<=maxRec;i++) recIdx.push(i);
       const decodeRec=(i)=>{
         const st=offsets[i]; let ed=offsets[i+1]; if(st>=ed||ed>buf.byteLength) return new Uint8Array(0);
@@ -1217,7 +1217,7 @@
         if(typeof JSZip==='undefined') throw new Error('Cần mạng để tải JSZip đọc .epub!');
         const zip=await JSZip.loadAsync(file);
         let hf=Object.keys(zip.files).filter(k=>/\.(xhtml|html|htm)$/i.test(k)&&!zip.files[k].dir).sort();
-        if(fullSampling&&hf.length>40){ const m=Math.floor(hf.length/2); hf=[...hf.slice(0,12),...hf.slice(m-5,m+5),...hf.slice(-18)]; }
+        if(fullSampling&&hf.length>90){ const m1=Math.floor(hf.length*0.3),m2=Math.floor(hf.length*0.55),m3=Math.floor(hf.length*0.75); hf=[...hf.slice(0,18),...hf.slice(m1-5,m1+5),...hf.slice(m2-5,m2+5),...hf.slice(m3-5,m3+5),...hf.slice(-35)]; }
         const parts=[];
         for(const p of hf){
           const doc=new DOMParser().parseFromString(await zip.file(p).async('string'),'text/html'); doc.querySelectorAll('script,style').forEach(e=>e.remove());
@@ -1228,10 +1228,10 @@
       }
       throw new Error('Hãy chọn .txt, .md, .docx, .epub hoặc .mobi!');
     }
-    function sampleStoryForContinuation(text,maxChars=48000){
+    function sampleStoryForContinuation(text,maxChars=175000){
       if(!text||text.length<=maxChars) return text;
-      const m=Math.floor(text.length/2)-6000;
-      return `[PHẦN MỞ ĐẦU]:\n${text.slice(0,12000)}\n\n[... PHẦN GIỮA ...]:\n${text.slice(m,m+12000)}\n\n[PHẦN KẾT / MỚI NHẤT]:\n${text.slice(-24000)}`;
+      const m1=Math.floor(text.length*0.28), m2=Math.floor(text.length*0.52), m3=Math.floor(text.length*0.74);
+      return `[PHẦN MỞ ĐẦU]:\n${text.slice(0,30000)}\n\n[... DIỄN BIẾN GIỮA 1 ...]:\n${text.slice(m1,m1+20000)}\n\n[... DIỄN BIẾN GIỮA 2 ...]:\n${text.slice(m2,m2+20000)}\n\n[... DIỄN BIẾN GIỮA 3 ...]:\n${text.slice(m3,m3+20000)}\n\n[PHẦN KẾT / CHẶNG CUỐI ĐẦY ĐỦ]:\n${text.slice(-65000)}`;
     }
 
     async function handleRefFileUpload(e){
@@ -1457,7 +1457,7 @@ ${refBlock}
       properties:{
         storyTitle:{type:'STRING'}, genre:{type:'STRING'}, endingStatus:{type:'STRING'}, writingStyle:{type:'STRING'}, pronounRules:{type:'STRING'}, worldAndSummary:{type:'STRING'},
         characters:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},gender:{type:'STRING'},role:{type:'STRING'},realmOrStatus:{type:'STRING'},pronouns:{type:'STRING'},personality:{type:'STRING'},relationshipToMC:{type:'STRING'},affection:{type:'INTEGER'},notes:{type:'STRING'}},required:['name','gender','role','realmOrStatus','pronouns','relationshipToMC','affection']}},
-        directions:{type:'ARRAY',items:{type:'OBJECT',properties:{type:{type:'STRING'},title:{type:'STRING'},description:{type:'STRING'}},required:['type','title','description']}}
+        directions:{type:'ARRAY',items:{type:'OBJECT',properties:{type:{type:'STRING',description:'"Hướng Bình thường" hoặc "Hướng Nón xanh"'},title:{type:'STRING'},description:{type:'STRING',description:'Tóm tắt cốt truyện lớn cho phần tiếp theo sau cái kết'},plotBeats:{type:'ARRAY',items:{type:'STRING'},description:'Chuỗi 4-6 tình tiết cụ thể nối tiếp nhau sẽ xảy ra trong phần tiếp theo này'}},required:['type','title','description','plotBeats']}}
       },
       required:['storyTitle','genre','endingStatus','writingStyle','pronounRules','worldAndSummary','characters','directions']
     };
@@ -1623,14 +1623,14 @@ ${refBlock}
       rs.innerHTML=refLibrary.length?`<option value="">-- Chọn file từ Kho Tham Khảo --</option>`+refLibrary.map(r=>`<option value="${r.id}">${escapeHtml(r.name)} (~${r.wordCount.toLocaleString('vi-VN')} chữ)</option>`).join(''):`<option value="">-- Kho tham khảo trống --</option>`;
       document.getElementById('cont-save-mode-wrap').style.display=contSourceMode==='lib'?'block':'none';
     }
-    function onContRefSelect(){ const r=refLibrary.find(x=>x.id===document.getElementById('cont-ref-select').value); if(r) document.getElementById('cont-paste-text').value=sampleStoryForContinuation(r.content,48000); }
+    function onContRefSelect(){ const r=refLibrary.find(x=>x.id===document.getElementById('cont-ref-select').value); if(r) document.getElementById('cont-paste-text').value=sampleStoryForContinuation(r.content,175000); }
     async function handleContFileUpload(e){
       const f=e.target.files?.[0], st=document.getElementById('cont-file-status'); if(!f) return;
-      st.textContent='⏳ Đang đọc file...';
+      st.textContent='⏳ Đang đọc trọn vẹn file...';
       try{
         const raw=(await extractTextFromFile(f,{fullSampling:true})).trim(); if(!raw) throw new Error('File trống.');
         contUploadedRawText=raw; contUploadedFileName=f.name;
-        st.innerHTML=`✅ Đã nạp <b>${escapeHtml(f.name)}</b> (~${countWords(raw).toLocaleString('vi-VN')} chữ). Bấm nút tím để AI hệ thống hóa!`;
+        st.innerHTML=`✅ Đã nạp <b>${escapeHtml(f.name)}</b> (~${countWords(raw).toLocaleString('vi-VN')} chữ). Bấm nút tím để AI đọc hết & lên cốt truyện sau cái kết!`;
       }catch(err){ contUploadedRawText=''; st.innerHTML=`<span style="color:#fca5a5;">❌ ${escapeHtml(err.message)}</span>`; }
       e.target.value='';
     }
@@ -1644,31 +1644,46 @@ ${refBlock}
         const st=stories.find(s=>s.id===document.getElementById('cont-lib-select').value);
         if(!st){ eb.textContent='❌ Hãy chọn 1 bộ truyện!'; eb.style.display='block'; return; }
         srcT=st.title; exMeta=`Thể loại: ${st.genre}\nHồ sơ:\n${st.characterState||''}\nNhân vật:\n${JSON.stringify(st.characters||[])}`;
-        srcTxt=sampleStoryForContinuation(st.chapters.slice(0,-2).map((c,i)=>`Ch.${i+1} (${c.title}): ${c.summary}`).join('\n')+'\n\n'+st.chapters.slice(-2).map(c=>`[${c.title}]\n${c.content}`).join('\n\n'),48000);
+        srcTxt=sampleStoryForContinuation(st.chapters.slice(0,-4).map((c,i)=>`Ch.${i+1} (${c.title}): ${c.summary}`).join('\n')+'\n\n'+st.chapters.slice(-4).map(c=>`[${c.title}]\n${c.content}`).join('\n\n'),175000);
       } else if(contSourceMode==='file'){
         if(!contUploadedRawText){ eb.textContent='❌ Hãy tải lên 1 file truyện trước!'; eb.style.display='block'; return; }
-        srcT=contUploadedFileName; srcTxt=sampleStoryForContinuation(contUploadedRawText,48000);
+        srcT=contUploadedFileName; srcTxt=sampleStoryForContinuation(contUploadedRawText,175000);
       } else {
         const p=document.getElementById('cont-paste-text').value.trim();
         if(p.length<100){ eb.textContent='❌ Hãy dán ít nhất vài đoạn truyện!'; eb.style.display='block'; return; }
-        srcT='Truyện dán thủ công'; srcTxt=sampleStoryForContinuation(p,48000);
+        srcT='Truyện dán thủ công'; srcTxt=sampleStoryForContinuation(p,175000);
       }
-      btn.disabled=true; ld.classList.add('active'); ld.scrollIntoView({behavior:'smooth',block:'center'});
+      btn.disabled=true; ld.classList.add('active');
+      document.getElementById('cont-loading-text').textContent='AI đang đọc toàn bộ truyện & vạch các tuyến cốt truyện dài hơi sau cái kết...';
+      ld.scrollIntoView({behavior:'smooth',block:'center'});
       try{
         const res=await callGeminiAPI({
-          systemPrompt:`Tổng biên tập hệ thống hóa tiểu thuyết. Luật ngôi thứ ba: nhân vật nữ CHỈ dùng "nàng", CẤM dùng "cô, cô ấy, cô ta, bà ta".`,
-          userPrompt:`Đọc kỹ và hệ thống hóa bộ truyện sau để viết tiếp hoặc viết phiên ngoại:\n[NGUỒN]: ${srcT}\n${exMeta?`[DỮ LIỆU SẴN]:\n${exMeta}\n`:''}[NỘI DUNG]:\n${srcTxt}\nTrả về JSON: storyTitle, genre, endingStatus, writingStyle (phân tích chi tiết văn phong, vốn từ trực diện/táo bạo của bản gốc để giữ nguyên không dệt hoa), pronounRules, worldAndSummary, characters (4-8 NV chính/phụ), và 6 directions (gồm cả "Viết tiếp chính truyện" và "Phiên ngoại").`,
+          systemPrompt:`Bạn là Tổng biên tập chuyên kiến tạo Phần 2 (hậu truyện dài kỳ) sau cái kết của tiểu thuyết mạng Trung Quốc.
+Luật ngôi thứ ba: nhân vật nữ CHỈ dùng "nàng", CẤM dùng "cô, cô ấy, cô ta, bà ta".
+Nhiệm vụ trọng tâm: Đọc toàn bộ file để nắm trọn tinh thần, bối cảnh, nhân vật và cái kết của bản gốc, rồi đề xuất CÁC CỐT TRUYỆN LỚN DÀI HƠI TIẾP DIỄN SAU CHƯƠNG CUỐI (như cả một bộ Phần 2 mới, không phải ngoại truyện ngắn vài dòng).`,
+          userPrompt:`Đọc kỹ toàn bộ tác phẩm sau (đa số là truyện đã kết thúc) và hệ thống hóa đầy đủ:\n[NGUỒN]: ${srcT}\n${exMeta?`[DỮ LIỆU SẴN]:\n${exMeta}\n`:''}[NỘI DUNG TRUYỆN]:\n${srcTxt}
+
+Hãy trả về JSON:
+1. storyTitle, genre, endingStatus (tóm tắt kết cục cuối cùng của bộ gốc).
+2. writingStyle: Phân tích sâu giọng văn, cách dùng từ, nhịp kể của tác giả gốc để viết Phần 2 giữ đúng chất.
+3. pronounRules: Xưng hô đồng bộ (ngôi thứ ba nữ CHỈ dùng "nàng").
+4. worldAndSummary: Hệ thống hóa thế giới, cảnh giới/địa vị hiện tại của dàn nhân vật sau chương cuối, và những dư âm/mầm mống còn bỏ ngỏ.
+5. characters: 5-10 nhân vật quan trọng (MC, các nhân vật nữ chính/phụ, các thế lực/đối thủ còn sống hoặc mới xuất hiện sau cái kết).
+6. directions: ĐÚNG 7 HƯỚNG CỐT TRUYỆN LỚN DÀI HƠI SAU CÁI KẾT:
+   - 2 hướng đầu mang nhãn type = "Hướng Bình thường": Kế thừa đúng tinh thần bộ gốc, mở ra một câu chuyện dài mới sau chương cuối (cảnh giới cao hơn, thế lực mới, biến cố hậu hôn nhân/hòa bình, thử thách mới...), mỗi hướng kèm 3-4 tình tiết mốc ("plotBeats").
+   - 5 hướng sau mang nhãn type = "Hướng Nón xanh": ĐƯỢC GỢI Ý SÂU VÀ NHIỀU TÌNH TIẾT HƠN HẲN! Dựa trực tiếp vào các nhân vật nữ & bối cảnh sau chương cuối (khi MC bận bế quan/công tác/cai quản thế lực, chủ quan tưởng đã viên mãn...), khai thác 5 kịch bản Nón xanh dài hơi khác nhau (nhiều đối tượng tiếp cận khác nhau: đại lão thế lực mới, người cũ quay lại, đồ đệ/thuộc hạ phản trắc, kẻ nắm thóp bí mật hậu cung...). Mỗi hướng Nón xanh PHẢI vạch rõ 5-6 tình tiết nối tiếp cụ thể ("plotBeats") từ lúc mới nảy sinh khe hở, đụng chạm/sờ mó, nắm thóp, lén lút sau lưng MC cho đến bùng nổ nón xanh dài kỳ!`,
           useJsonSchema:true, customSchema:CONTINUE_SCHEMA
         });
         contAnalysis=res;
         contBlueprintChars=(Array.isArray(res.characters)?res.characters:[]).map(c=>({...c,_origName:c.name||'',corruption:0,corruptionSpeed:0}));
         contSelectedDirIdx=-1;
-        document.getElementById('cont-ending-status').innerHTML=`<b>📌 Hiện trạng bản gốc:</b> ${escapeHtml(res.endingStatus||'')}`;
-        document.getElementById('cont-title').value=`${res.storyTitle||srcT} (Viết tiếp)`;
+        document.getElementById('cont-ending-status').innerHTML=`<b>📌 Điểm dừng sau chương cuối:</b> ${escapeHtml(res.endingStatus||'')}`;
+        document.getElementById('cont-title').value=`${res.storyTitle||srcT} (Phần 2)`;
         document.getElementById('cont-style').value=res.writingStyle||'';
         document.getElementById('cont-summary').value=res.worldAndSummary||'';
         document.getElementById('cont-pronouns').value=res.pronounRules||getDefaultPronounsForGenre(res.genre||'Tiên Hiệp');
         document.getElementById('cont-chosen-direction').value='';
+        document.getElementById('cont-chap-count').value=20;
         renderContCharsEditor(); renderContDirections(res.directions||[]);
         pnl.style.display='block'; pnl.scrollIntoView({behavior:'smooth',block:'start'});
       }catch(err){ eb.textContent='❌ '+err.message; eb.style.display='block'; eb.scrollIntoView({behavior:'smooth',block:'center'}); }
@@ -1680,18 +1695,29 @@ ${refBlock}
     }
     function renderContDirections(dirs){
       document.getElementById('cont-directions-list').innerHTML=dirs.map((d,i)=>{
-        const isS=(d.type||'').toLowerCase().includes('phiên ngoại');
-        return `<div class="dir-card" id="cont-dir-${i}" onclick="selectContDirection(${i})"><div style="margin-bottom:4px;"><span class="badge ${isS?'badge-purple':'badge-blue'}">${escapeHtml(d.type||'Hướng đi')}</span> <b style="color:#fde68a;font-size:13.5px;">${escapeHtml(d.title)}</b></div><div class="text-muted" style="line-height:1.45;">${escapeHtml(d.description)}</div></div>`;
+        const isNtr=(d.type||'').toLowerCase().includes('nón xanh');
+        const beatsHtml=Array.isArray(d.plotBeats)&&d.plotBeats.length
+          ? `<ul style="margin:6px 0 0; padding-left:18px; color:${isNtr?'#fbcfe8':'#cbd5e1'}; font-size:12px; line-height:1.5;">${d.plotBeats.map(b=>`<li>${escapeHtml(b)}</li>`).join('')}</ul>`
+          : '';
+        return `<div class="dir-card" id="cont-dir-${i}" style="border-left:4px solid ${isNtr?'var(--pink)':'var(--info)'};" onclick="selectContDirection(${i})">
+          <div style="margin-bottom:4px;">
+            <span class="badge ${isNtr?'badge-purple':'badge-blue'}" style="${isNtr?'background:rgba(236,72,153,.22);color:#fbcfe8;':''}">${isNtr?'🥀 Hướng Nón xanh':'📘 Hướng Bình thường'}</span>
+            <b style="color:#fde68a;font-size:13.5px;">${escapeHtml(d.title)}</b>
+          </div>
+          <div class="text-muted" style="line-height:1.45;">${escapeHtml(d.description)}</div>
+          ${beatsHtml}
+        </div>`;
       }).join('');
     }
     function selectContDirection(i){
       const d=(contAnalysis?.directions||[])[i]; if(!d) return; contSelectedDirIdx=i;
       document.querySelectorAll('#cont-directions-list .dir-card').forEach((c,x)=>c.classList.toggle('selected',x===i));
-      document.getElementById('cont-chosen-direction').value=`[${d.type}] ${d.title}: ${d.description}`;
-      if((d.type||'').toLowerCase().includes('phiên ngoại')){
-        document.getElementById('cont-type').value='Phiên ngoại';
-        const ct=document.getElementById('cont-title').value; if(ct.endsWith('(Viết tiếp)')) document.getElementById('cont-title').value=ct.replace('(Viết tiếp)','(Phiên ngoại)');
-      } else document.getElementById('cont-type').value='Viết tiếp chính truyện';
+      const beatsText=(Array.isArray(d.plotBeats)&&d.plotBeats.length)?`\nChuỗi tình tiết dự kiến:\n${d.plotBeats.map((b,idx)=>`${idx+1}. ${b}`).join('\n')}`:'';
+      document.getElementById('cont-chosen-direction').value=`[${d.type}] ${d.title}\n${d.description}${beatsText}`;
+      const isNtr=(d.type||'').toLowerCase().includes('nón xanh');
+      document.getElementById('cont-type').value='Viết tiếp chính truyện';
+      const ct=document.getElementById('cont-title').value;
+      if(isNtr && !ct.includes('Nón xanh') && ct.endsWith('(Phần 2)')) document.getElementById('cont-title').value=ct.replace('(Phần 2)','(Phần 2 - Nón xanh)');
     }
     async function startContinuationStory(autoAll=false){
       const eb=document.getElementById('cont-error'), ld=document.getElementById('cont-start-loading'), b1=document.getElementById('btn-start-cont'), b2=document.getElementById('btn-start-cont-auto');
@@ -1701,15 +1727,20 @@ ${refBlock}
       const cSum=applyRenamedCharsToText(document.getElementById('cont-summary').value.trim(),contBlueprintChars), cPro=document.getElementById('cont-pronouns').value.trim();
       const cType=document.getElementById('cont-type').value, cCnt=Math.max(0,Math.min(200,parseInt(document.getElementById('cont-chap-count').value||'0',10)||0)), cLen=document.getElementById('cont-chap-length').value;
       const genre=contAnalysis?.genre||'Tiên Hiệp / Tu Tiên', saveMode=contSourceMode==='lib'?document.getElementById('cont-save-mode').value:'new_story';
-      const cleanChars=contBlueprintChars.map(({_origName,...r})=>({...r,corruption:isFemaleCharacter(r)?Math.min(100,Math.max(0,Number(r.corruption??0))):0,corruptionSpeed:Number(r.corruptionSpeed??0)}));
+      const isNtrDir=dir.toLowerCase().includes('nón xanh');
+      const cleanChars=contBlueprintChars.map(({_origName,...r})=>({...r,corruption:isFemaleCharacter(r)?Math.min(100,Math.max(0,Number(r.corruption??(isNtrDir?15:0)))):0,corruptionSpeed:Number(r.corruptionSpeed??0)}));
       if(autoAll&&(cCnt===0||cCnt>15)&&!confirm(cCnt===0?'Đang để vô hạn, Tự Động sẽ viết trước 3 chương. Tiếp tục?':`Tự động viết liền ${cCnt} chương. Tiếp tục?`)) return;
       b1.disabled=true; b2.disabled=true; ld.classList.add('active');
       try{
         let ts=null;
         if(saveMode==='append_existing'&&contSourceMode==='lib') ts=stories.find(s=>s.id===document.getElementById('cont-lib-select').value);
         if(!ts){
-          const bible=`[HỆ THỐNG HÓA BẢN GỐC]:\n${cSum}\n\n[LOẠI]: ${cType}\n[HƯỚNG PHÁT TRIỂN]: ${dir}`;
-          ts={ id:'st_'+Date.now(), title:cTitle, genre, tags:[cType], proseStyle:'raw_ref', lengthDesc:cLen, pronounRules:cPro, refLinks:{}, initialPlot:`${cSum}\n\n[ĐỊNH HƯỚNG ${cType.toUpperCase()}]: ${dir}`, sliders:getDefaultSlidersForGenre(genre), characterState:bible, characters:cleanChars, plannedChapters:cCnt, styleMimic:cStyle, updatedAt:Date.now(), chapters:[] };
+          const sls=getDefaultSlidersForGenre(genre);
+          if(isNtrDir){
+            sls.forEach(sl=>{ if((sl.name||'').toLowerCase().includes('nón xanh')) { sl.value=70; sl.trend='up'; } });
+          }
+          const bible=`[HỆ THỐNG HÓA BẢN GỐC]:\n${cSum}\n\n[LOẠI]: ${cType}\n[CỐT TRUYỆN PHẦN 2 ĐÃ CHỐT]: ${dir}`;
+          ts={ id:'st_'+Date.now(), title:cTitle, genre, tags:isNtrDir?[cType,'Nón Xanh']:[cType], proseStyle:'raw_ref', lengthDesc:cLen, pronounRules:cPro, refLinks:{}, initialPlot:`${cSum}\n\n[CỐT TRUYỆN TIẾP DIỄN SAU CÁI KẾT]:\n${dir}`, sliders:sls, characterState:bible, characters:cleanChars, plannedChapters:cCnt, styleMimic:cStyle, updatedAt:Date.now(), chapters:[] };
           stories.unshift(ts);
         } else {
           ts.lengthDesc=cLen; ts.pronounRules=cPro; ts.styleMimic=cStyle;
@@ -1717,10 +1748,10 @@ ${refBlock}
         }
         currentStoryId=ts.id;
         const firstNewIdx=ts.chapters.length;
-        const n=firstNewIdx+1, hint=ts.plannedChapters>0?`Đây là chương ${n}/${ts.plannedChapters}.`:'';
+        const n=firstNewIdx+1, hint=ts.plannedChapters>0?`Đây là chương ${n}/${ts.plannedChapters} của phần tiếp theo dài kỳ.`:'';
         await persistUserBundle(); ld.classList.remove('active'); b1.disabled=false; b2.disabled=false;
         openStory(ts.id);
-        await generateNextChapter(`[${cType.toUpperCase()} — NỐI TIẾP]\nHướng đi: ${dir}\n${hint}\nGiữ đúng văn phong, từ ngữ trực diện của bản gốc!`,false);
+        await generateNextChapter(`[MỞ ĐẦU PHẦN TIẾP THEO SAU CÁI KẾT]\n${dir}\n${hint}\nHãy mở màn câu chuyện mới tiếp diễn tự nhiên ngay sau chương cuối bản gốc, giữ đúng tinh thần và văn phong gốc (đây là mở đầu của một bộ dài kỳ, chưa vội giải quyết hết ngay trong 1 chương)!`,false);
         if(autoAll){
           const rem=cCnt>0?Math.max(0,cCnt-1):2;
           if(rem>0){
