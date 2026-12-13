@@ -463,9 +463,14 @@
       <div class="chapter-heading" id="reader-chapter-title"></div>
       <div class="chapter-stats" id="reader-chapter-stats"></div>
       <div class="chapter-content" id="reader-content"></div>
-      <div class="row mt-16" id="chapter-nav-row">
+     <div class="row mt-16" id="chapter-nav-row">
         <button class="btn btn-secondary" id="btn-prev-chap" onclick="goToChapter(currentChapterIdx - 1)">⬅ Chương trước</button>
         <button class="btn btn-secondary" id="btn-next-chap" onclick="goToChapter(currentChapterIdx + 1)">Chương sau ➡</button>
+      </div>
+      <div class="row mt-8" id="chapter-tools-row">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openEditChapterModal(currentChapterIdx)">✏️ Sửa chương</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openSearchReplaceModal()">🔍 Tìm & Sửa từ</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteChapterByIdx(currentChapterIdx)">🗑️ Xóa chương</button>
       </div>
       <div id="reader-error" class="alert alert-err mt-16" style="display:none;"></div>
       <div id="reader-loading" class="loading-box">
@@ -709,8 +714,78 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="modal-chapters" onclick="closeModalOnBackdrop(event,'modal-chapters')">
-    <div class="modal"><div class="modal-header"><h3>📑 Mục Lục (Bấm 🌿 để rẽ nhánh mới)</h3><button class="btn-icon" onclick="closeModal('modal-chapters')">✕</button></div><div id="modal-chapters-list"></div></div>
+ <div class="modal-backdrop" id="modal-chapters" onclick="closeModalOnBackdrop(event,'modal-chapters')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>📑 Mục Lục</h3>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-info btn-sm" onclick="closeModal('modal-chapters'); openSearchReplaceModal();">🔍 Tìm & Sửa từ</button>
+          <button type="button" class="btn-icon" onclick="closeModal('modal-chapters')">✕</button>
+        </div>
+      </div>
+      <div class="text-muted" style="font-size:11.5px; margin-bottom:8px;">Bấm tên chương để đọc • ✏️ Sửa • 🌿 Rẽ nhánh mới • 🗑️ Xóa chương</div>
+      <div id="modal-chapters-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT CHAPTER MANUALLY -->
+  <div class="modal-backdrop" id="modal-edit-chapter" onclick="closeModalOnBackdrop(event,'modal-edit-chapter')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>✏️ Sửa Chương Thủ Công</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-edit-chapter')">✕</button>
+      </div>
+      <input type="hidden" id="ec-index" value="0" />
+      <label style="margin-top:0;">Tiêu đề chương</label>
+      <input type="text" id="ec-title" />
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+        <label style="margin:0;">Nội dung chương</label>
+        <span class="text-muted" id="ec-words" style="font-size:12px;">0 chữ</span>
+      </div>
+      <textarea id="ec-content" style="min-height:280px; margin-top:6px; line-height:1.7;" oninput="document.getElementById('ec-words').textContent=countWords(this.value).toLocaleString('vi-VN')+' chữ'"></textarea>
+      <details style="margin-top:10px;">
+        <summary class="text-muted" style="cursor:pointer;">📝 Sửa tóm tắt chương (tùy chọn)</summary>
+        <textarea id="ec-summary" style="min-height:70px; margin-top:6px;"></textarea>
+      </details>
+      <div class="row mt-12">
+        <button type="button" class="btn btn-primary" onclick="saveEditedChapter()">💾 Lưu & Đồng Bộ</button>
+        <button type="button" class="btn btn-secondary" style="flex:0 0 auto;" onclick="closeModal('modal-edit-chapter')">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SEARCH & REPLACE ACROSS ENTIRE STORY -->
+  <div class="modal-backdrop" id="modal-search-replace" onclick="closeModalOnBackdrop(event,'modal-search-replace')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🔍 Tìm & Sửa Từ Toàn Bộ Truyện</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-search-replace')">✕</button>
+      </div>
+      <label style="margin-top:0;">Từ / Cụm từ cần tìm</label>
+      <div class="row">
+        <input type="text" id="sr-find" placeholder="VD: Diệp Phàm hoặc cô ấy..." onkeydown="if(event.key==='Enter') runStorySearch();" />
+        <button type="button" class="btn btn-info" style="flex:0 0 auto;" onclick="runStorySearch()">🔍 Tìm</button>
+      </div>
+      <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="sr-case" style="width:auto;" />
+        <span class="text-muted" style="font-size:12px;">Phân biệt chữ HOA / thường</span>
+      </div>
+
+      <label style="margin-top:12px;">Thay thế bằng từ mới (nếu muốn sửa hàng loạt)</label>
+      <input type="text" id="sr-replace" placeholder="Nhập từ mới thay thế (để trống nếu muốn xóa từ đó)..." />
+      <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="sr-include-meta" checked style="width:auto;" />
+        <span class="text-muted" style="font-size:12px;">Sửa cả trong Dàn nhân vật, Hồ sơ thế giới & Tóm tắt</span>
+      </div>
+
+      <div class="row mt-12">
+        <button type="button" class="btn btn-primary" onclick="replaceAllInStory()">🔄 Sửa Toàn Bộ Truyện</button>
+        <button type="button" class="btn btn-success" id="btn-sr-sync" onclick="syncAfterSearchEdit()">☁️ Đồng Bộ Ngay</button>
+      </div>
+
+      <div id="sr-status" class="alert mt-12" style="display:none;"></div>
+      <div id="sr-results" style="margin-top:10px; max-height:260px; overflow-y:auto;"></div>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="modal-characters" onclick="closeModalOnBackdrop(event,'modal-characters')">
@@ -1796,7 +1871,7 @@ Hãy trả về JSON:
       const s=getCurrentStory(); if(!s) return;
       document.getElementById('topbar-title').textContent=s.title; document.getElementById('reader-error').style.display='none';
       selectedBranchIdx=null; selectedBranchAction=''; document.getElementById('selected-branch-bar').style.display='none';
-      if(!s.chapters.length){ document.getElementById('reader-chapter-title').textContent='Chưa có chương nào'; document.getElementById('reader-chapter-stats').textContent=''; document.getElementById('reader-content').innerHTML=''; document.getElementById('branch-box').style.display='block'; return; }
+      if(!s.chapters.length){ document.getElementById('reader-chapter-title').textContent='Chưa có chương nào'; document.getElementById('reader-chapter-stats').textContent=''; document.getElementById('reader-content').innerHTML=''; document.getElementById('chapter-nav-row').style.display='none'; const ctr=document.getElementById('chapter-tools-row'); if(ctr) ctr.style.display='none';; document.getElementById('branch-box').style.display='block'; return; }
       const ch=s.chapters[currentChapterIdx];
       document.getElementById('reader-chapter-title').textContent=ch.title;
       document.getElementById('reader-chapter-stats').textContent=`📊 ${countWords(ch.content).toLocaleString('vi-VN')} chữ • Chương ${currentChapterIdx+1}/${s.chapters.length}`;
@@ -1804,6 +1879,7 @@ Hãy trả về JSON:
       document.getElementById('btn-prev-chap').disabled=currentChapterIdx===0;
       document.getElementById('btn-next-chap').disabled=currentChapterIdx===s.chapters.length-1;
       document.getElementById('chapter-nav-row').style.display=s.chapters.length>1?'flex':'none';
+      const ctr=document.getElementById('chapter-tools-row'); if(ctr) ctr.style.display=s.chapters.length?'flex':'none';
       const bb=document.getElementById('branch-box'), fb=document.getElementById('fork-box');
       if(currentChapterIdx===s.chapters.length-1){
         bb.style.display='block'; fb.style.display='none';
@@ -2245,7 +2321,205 @@ Hãy trả về JSON:
     function editCharacter(i){ const c=getActiveCharactersForCurrentView()[i]; if(!c) return; document.getElementById('char-form-title').textContent='✏️ Sửa NV'; document.getElementById('cf-index').value=String(i); document.getElementById('cf-name').value=c.name||''; document.getElementById('cf-gender').value=isFemaleCharacter(c)?'Nữ':(c.gender||'Nam'); document.getElementById('cf-role').value=c.role||''; document.getElementById('cf-realm').value=c.realmOrStatus||''; document.getElementById('cf-pronouns').value=c.pronouns||''; document.getElementById('cf-personality').value=c.personality||''; document.getElementById('cf-rel').value=c.relationshipToMC||''; document.getElementById('cf-aff').value=c.affection??0; document.getElementById('cf-aff-val').textContent=String(c.affection??0); document.getElementById('cf-cor').value=c.corruption??0; document.getElementById('cf-cor-val').textContent=String(c.corruption??0)+'%'; document.getElementById('cf-notes').value=c.notes||''; document.getElementById('char-edit-form').style.display='block'; }
     async function saveCharacterFromForm(){ const s=getCurrentStory(); if(!s) return; const n=document.getElementById('cf-name').value.trim(); if(!n) return alert('Nhập tên NV!'); const i=Number(document.getElementById('cf-index').value), os=(i>=0&&s.characters[i])?Number(s.characters[i].corruptionSpeed??0):0; const o={name:n,gender:document.getElementById('cf-gender').value,role:document.getElementById('cf-role').value.trim()||'NV phụ',realmOrStatus:document.getElementById('cf-realm').value.trim(),pronouns:document.getElementById('cf-pronouns').value.trim(),personality:document.getElementById('cf-personality').value.trim(),relationshipToMC:document.getElementById('cf-rel').value.trim(),affection:Number(document.getElementById('cf-aff').value),corruption:Number(document.getElementById('cf-cor').value),corruptionSpeed:os,notes:document.getElementById('cf-notes').value.trim()}; if(i>=0&&i<s.characters.length) s.characters[i]=o; else s.characters.push(o); const lc=s.chapters[s.chapters.length-1]; if(lc) lc.charactersSnapshot=JSON.parse(JSON.stringify(s.characters)); await persistUserBundle(); document.getElementById('char-edit-form').style.display='none'; renderCharactersList(); renderReaderCorruptionStrip(); }
     async function deleteCharacter(i){ const s=getCurrentStory(); if(!s||!confirm('Xóa NV này?')) return; s.characters.splice(i,1); const lc=s.chapters[s.chapters.length-1]; if(lc) lc.charactersSnapshot=JSON.parse(JSON.stringify(s.characters)); await persistUserBundle(); renderCharactersList(); renderReaderCorruptionStrip(); }
-    function openChapterModal(){ const s=getCurrentStory(); if(!s) return; document.getElementById('modal-chapters-list').innerHTML=s.chapters.map((c,i)=>`<div class="chapter-list-item ${i===currentChapterIdx?'current':''}"><div class="chapter-list-title" onclick="goToChapter(${i});closeModal('modal-chapters');">${escapeHtml(c.title)}${i===currentChapterIdx?' • (Đang đọc)':''}</div><button class="btn btn-secondary btn-sm" onclick="forkFromChapter(${i})">🌿 Rẽ nhánh</button></div>`).join(''); document.getElementById('modal-chapters').classList.add('open'); }
+    function openChapterModal(){
+      const s=getCurrentStory(); if(!s) return;
+      document.getElementById('modal-chapters-list').innerHTML=s.chapters.length
+        ? s.chapters.map((c,i)=>`
+          <div class="chapter-list-item ${i===currentChapterIdx?'current':''}">
+            <div class="chapter-list-title" onclick="goToChapter(${i});closeModal('modal-chapters');">${escapeHtml(c.title)}${i===currentChapterIdx?' • (Đang đọc)':''}</div>
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('modal-chapters');openEditChapterModal(${i})" title="Sửa chương">✏️</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="forkFromChapter(${i})" title="Rẽ nhánh từ đây">🌿</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteChapterByIdx(${i})" title="Xóa chương">🗑️</button>
+            </div>
+          </div>`).join('')
+        : '<p class="text-muted">Chưa có chương nào.</p>';
+      document.getElementById('modal-chapters').classList.add('open');
+    }
+
+    async function deleteChapterByIdx(idx){
+      const s=getCurrentStory(); if(!s||!s.chapters[idx]) return;
+      const chap=s.chapters[idx];
+      const warnExtra=s.chapters.length===1?'\n(Đây là chương duy nhất của bộ truyện!)':'';
+      if(!confirm(`Bạn có chắc chắn muốn XÓA "${chap.title}" không?${warnExtra}\nHành động này sẽ xóa vĩnh viễn chương này.`)) return;
+
+      const wasLast=(idx===s.chapters.length-1);
+      s.chapters.splice(idx,1);
+      if(wasLast && s.chapters.length>0){
+        const prevC=s.chapters[s.chapters.length-1];
+        if(prevC.characterStateSnapshot!==undefined) s.characterState=prevC.characterStateSnapshot;
+        if(Array.isArray(prevC.charactersSnapshot)) s.characters=JSON.parse(JSON.stringify(prevC.charactersSnapshot));
+        if(Array.isArray(prevC.slidersSnapshot)) s.sliders=JSON.parse(JSON.stringify(prevC.slidersSnapshot));
+      }
+      if(currentChapterIdx>=s.chapters.length) currentChapterIdx=Math.max(0,s.chapters.length-1);
+      else if(idx<currentChapterIdx) currentChapterIdx=Math.max(0,currentChapterIdx-1);
+
+      s.updatedAt=Date.now();
+      await persistUserBundle();
+      if(document.getElementById('modal-chapters').classList.contains('open')) openChapterModal();
+      renderReader();
+      window.scrollTo(0,0);
+    }
+
+    function openEditChapterModal(idx){
+      const s=getCurrentStory(); if(!s||!s.chapters[idx]) return;
+      const c=s.chapters[idx];
+      document.getElementById('ec-index').value=String(idx);
+      document.getElementById('ec-title').value=c.title||'';
+      document.getElementById('ec-content').value=c.content||'';
+      document.getElementById('ec-summary').value=c.summary||'';
+      document.getElementById('ec-words').textContent=countWords(c.content||'').toLocaleString('vi-VN')+' chữ';
+      document.getElementById('modal-edit-chapter').classList.add('open');
+    }
+
+    async function saveEditedChapter(){
+      const s=getCurrentStory(); if(!s) return;
+      const idx=Number(document.getElementById('ec-index').value);
+      const chap=s.chapters[idx]; if(!chap) return;
+      chap.title=document.getElementById('ec-title').value.trim()||`Chương ${idx+1}`;
+      chap.content=document.getElementById('ec-content').value;
+      chap.summary=document.getElementById('ec-summary').value.trim();
+      s.updatedAt=Date.now();
+      await persistUserBundle();
+      closeModal('modal-edit-chapter');
+      currentChapterIdx=idx;
+      renderReader();
+    }
+
+    function openSearchReplaceModal(){
+      if(!getCurrentStory()) return;
+      document.getElementById('sr-status').style.display='none';
+      document.getElementById('sr-results').innerHTML='';
+      document.getElementById('modal-search-replace').classList.add('open');
+    }
+
+    function buildSearchRegex(){
+      const q=document.getElementById('sr-find').value;
+      if(!q) return null;
+      const cs=document.getElementById('sr-case').checked;
+      const esc=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      return new RegExp(esc, cs?'g':'gi');
+    }
+
+    function highlightMatchHtml(snippet,rx){
+      let out='', last=0, m;
+      const g=new RegExp(rx.source, rx.flags.includes('g')?rx.flags:rx.flags+'g');
+      while((m=g.exec(snippet))!==null){
+        out+=escapeHtml(snippet.slice(last,m.index));
+        out+=`<mark style="background:rgba(245,158,11,.35);color:#fde68a;padding:0 2px;border-radius:3px;">${escapeHtml(m[0])}</mark>`;
+        last=m.index+m[0].length;
+        if(m[0].length===0) break;
+      }
+      return out+escapeHtml(snippet.slice(last));
+    }
+
+    function runStorySearch(){
+      const s=getCurrentStory(); if(!s) return;
+      const rx=buildSearchRegex(), st=document.getElementById('sr-status'), resEl=document.getElementById('sr-results');
+      if(!rx){ st.className='alert mt-12 alert-warn'; st.textContent='Hãy nhập từ hoặc cụm từ cần tìm!'; st.style.display='block'; resEl.innerHTML=''; return; }
+
+      let totalMatches=0, chapHits=0;
+      const htmlParts=[];
+      s.chapters.forEach((c,idx)=>{
+        const text=`${c.title||''}\n${c.content||''}`;
+        const matches=text.match(rx);
+        if(!matches||!matches.length) return;
+        chapHits++; totalMatches+=matches.length;
+        rx.lastIndex=0;
+        const firstM=rx.exec(text);
+        const pos=firstM?firstM.index:0;
+        const start=Math.max(0,pos-45), end=Math.min(text.length,pos+115);
+        const snip=(start>0?'...':'')+text.slice(start,end)+(end<text.length?'...':'');
+        htmlParts.push(`
+          <div class="bp-char-card" style="cursor:pointer;" onclick="goToChapter(${idx}); closeModal('modal-search-replace');">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#fde68a; font-size:13px;">${escapeHtml(c.title)}</b>
+              <span class="badge">${matches.length} kết quả</span>
+            </div>
+            <div class="text-muted" style="font-size:12px; line-height:1.45;">${highlightMatchHtml(snip,rx)}</div>
+          </div>`);
+      });
+
+      if(totalMatches===0){
+        st.className='alert mt-12 alert-warn'; st.textContent='Không tìm thấy kết quả nào trong các chương.'; st.style.display='block'; resEl.innerHTML='';
+      } else {
+        st.className='alert mt-12 alert-ok'; st.textContent=`Tìm thấy ${totalMatches} kết quả trong ${chapHits} chương (bấm vào kết quả để nhảy tới chương đó).`; st.style.display='block';
+        resEl.innerHTML=htmlParts.join('');
+      }
+    }
+
+    async function replaceAllInStory(){
+      const s=getCurrentStory(); if(!s) return;
+      const rx=buildSearchRegex(), rep=document.getElementById('sr-replace').value;
+      const incMeta=document.getElementById('sr-include-meta').checked;
+      const st=document.getElementById('sr-status');
+      if(!rx) return alert('Hãy nhập từ cần tìm trước!');
+
+      let count=0;
+      const countIn=(str)=>{ if(!str) return 0; const m=String(str).match(rx); return m?m.length:0; };
+      s.chapters.forEach(c=>{
+        count+=countIn(c.title)+countIn(c.content)+(incMeta?countIn(c.summary):0);
+      });
+      if(incMeta){
+        count+=countIn(s.title)+countIn(s.initialPlot)+countIn(s.characterState);
+        (s.characters||[]).forEach(ch=>{
+          count+=countIn(ch.name)+countIn(ch.role)+countIn(ch.realmOrStatus)+countIn(ch.pronouns)+countIn(ch.relationshipToMC)+countIn(ch.notes)+countIn(ch.corruptionReason);
+        });
+      }
+      if(count===0){ st.className='alert mt-12 alert-warn'; st.textContent='Không có từ nào khớp để thay thế.'; st.style.display='block'; return; }
+      if(!confirm(`Tìm thấy tổng cộng ${count} chỗ khớp.\nBạn có chắc chắn muốn thay thế tất cả thành "${rep}" không?`)) return;
+
+      const doRep=(str)=>String(str||'').replace(rx,()=>rep);
+      s.chapters.forEach(c=>{
+        c.title=doRep(c.title);
+        c.content=doRep(c.content);
+        if(incMeta){
+          c.summary=doRep(c.summary);
+          if(c.characterStateSnapshot) c.characterStateSnapshot=doRep(c.characterStateSnapshot);
+          if(Array.isArray(c.charactersSnapshot)){
+            c.charactersSnapshot.forEach(ch=>{
+              ['name','role','realmOrStatus','pronouns','relationshipToMC','notes','corruptionReason'].forEach(k=>{ if(ch[k]) ch[k]=doRep(ch[k]); });
+            });
+          }
+        }
+      });
+      if(incMeta){
+        s.title=doRep(s.title);
+        s.initialPlot=doRep(s.initialPlot);
+        s.characterState=doRep(s.characterState);
+        (s.characters||[]).forEach(ch=>{
+          ['name','role','realmOrStatus','pronouns','relationshipToMC','notes','corruptionReason'].forEach(k=>{ if(ch[k]) ch[k]=doRep(ch[k]); });
+        });
+      }
+
+      s.updatedAt=Date.now();
+      await persistUserBundle();
+      renderReader();
+      renderLibrary();
+      runStorySearch();
+      st.className='alert mt-12 alert-ok';
+      st.textContent=`✅ Đã thay thế xong ${count} vị trí trong toàn bộ truyện! Bấm "☁️ Đồng Bộ Ngay" nếu muốn đẩy lên đám mây lập tức.`;
+      st.style.display='block';
+    }
+
+    async function syncAfterSearchEdit(){
+      const st=document.getElementById('sr-status'), btn=document.getElementById('btn-sr-sync');
+      btn.disabled=true; btn.textContent='⏳ Đang đồng bộ...';
+      try{
+        await persistUserBundle();
+        if(getCloudUrl()){
+          const ok=await pushToCloud(false);
+          st.className='alert mt-12 '+(ok?'alert-ok':'alert-err');
+          st.textContent=ok?'✅ Đã lưu và đồng bộ toàn bộ lên Đám mây thành công!':'❌ Lưu trên máy thành công nhưng lỗi đồng bộ Cloud.';
+        } else {
+          st.className='alert mt-12 alert-ok';
+          st.textContent='✅ Đã lưu toàn bộ thay đổi trên máy!';
+        }
+        st.style.display='block';
+      } finally {
+        btn.disabled=false; btn.textContent='☁️ Đồng Bộ Ngay';
+      }
+    }
     function openSlidersModal(){ const s=getCurrentStory(); if(!s) return; renderSlidersUI('reader-sliders-editor',s.sliders,'reader'); document.getElementById('modal-sliders').classList.add('open'); }
     function openExportModal(){ document.getElementById('modal-export').classList.add('open'); }
     function openBibleModal(){ const s=getCurrentStory(); if(!s) return; document.getElementById('bible-textarea').value=s.characterState||''; document.getElementById('modal-bible').classList.add('open'); }
