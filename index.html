@@ -693,6 +693,16 @@
           <button class="speed-chip" onclick="setAllCorruptionSpeed(15)">🔥 +15%/ch</button>
         </div>
       </div>
+      <div class="slider-card" style="border-color:rgba(56,189,248,.4);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div>
+            <b style="color:#bae6fd; font-size:13px;">🔍 Truyện đang viết dở?</b>
+            <div class="text-muted" style="font-size:11.5px;">AI đọc lại các chương đã viết để chấm điểm Karma tha hóa tới hiện tại.</div>
+          </div>
+          <button type="button" class="btn btn-info btn-sm" id="btn-scan-karma" onclick="scanExistingChaptersForKarma()">🔍 Quét & Cập Nhật</button>
+        </div>
+        <div id="karma-scan-msg" class="text-muted mt-8" style="display:none; font-size:12px;"></div>
+      </div>
       <div id="corruption-female-list"></div>
       <details style="margin-top:10px;"><summary class="btn btn-secondary btn-sm" style="width:100%;">+ Đánh dấu thêm NV nữ</summary><div id="corruption-other-chars" style="margin-top:8px;"></div></details>
       <button class="btn btn-primary mt-12" onclick="closeModal('modal-corruption'); renderReaderCorruptionStrip();">✓ Xong & Áp Dụng</button>
@@ -1571,8 +1581,23 @@ ${refBlock}
           useJsonSchema:true
         });
         let fc=cleanBp; const ac=Array.isArray(res.characters)?res.characters:[];
-        if(cleanBp.length&&ac.length){ const bm=new Map(cleanBp.map(c=>[(c.name||'').trim().toLowerCase(),c])); fc=[...cleanBp]; ac.forEach(x=>{ if(!bm.has((x.name||'').trim().toLowerCase())) fc.push({...x,corruption:isFemaleCharacter(x)?Math.min(100,Math.max(0,Number(x.corruption??0))):0,corruptionSpeed:0}); }); }
-        else if(ac.length) fc=ac.map(c=>({...c,corruption:isFemaleCharacter(c)?Math.min(100,Math.max(0,Number(c.corruption??0))):0,corruptionSpeed:0}));
+        const calcCh1=(c,prevCor=0,spd=0)=>{
+          const fem=isFemaleCharacter(c), d=fem?Math.max(0,Math.min(30,Number(c.corruptionDelta??0))):0;
+          const base=prevCor||Math.max(0,Number(c.corruption??0));
+          const val=fem?Math.min(100,Math.max(0,prevCor?(prevCor+d):(base||d))):0;
+          return {...c,corruption:val,corruptionSpeed:spd,lastDelta:fem?(d||val):0,corruptionReason:fem?(c.corruptionReason||''):''};
+        };
+        if(cleanBp.length&&ac.length){
+          const acMap=new Map(ac.map(x=>[(x.name||'').trim().toLowerCase(),x]));
+          fc=cleanBp.map(bc=>{
+            const hit=acMap.get((bc.name||'').trim().toLowerCase());
+            return hit?calcCh1({...bc,...hit,gender:bc.gender||hit.gender},Number(bc.corruption??0),Number(bc.corruptionSpeed??0)):bc;
+          });
+          const bm=new Map(cleanBp.map(c=>[(c.name||'').trim().toLowerCase(),c]));
+          ac.forEach(x=>{ if(!bm.has((x.name||'').trim().toLowerCase())) fc.push(calcCh1(x,0,0)); });
+        } else if(ac.length){
+          fc=ac.map(c=>calcCh1(c,0,0));
+        }
         const cb=ws?`[THẾ GIỚI]:\n${ws}\n\n[TRẠNG THÁI]:\n${res.characterState||''}`:(res.characterState||'');
         const ns={ id:'st_'+Date.now(), title:ct||res.storyTitle||'Vô Danh Kỳ Thư', genre:g, tags, proseStyle:ps, lengthDesc:len, pronounRules:pr, refLinks:refC, initialPlot:pl||res.summary, sliders:slC, characterState:cb, characters:fc, plannedChapters:0, styleMimic:'', updatedAt:Date.now(),
           chapters:[{ title:res.chapterTitle||'Chương 1', content:res.content, summary:res.summary, choices:Array.isArray(res.choices)?res.choices:[], chosenAction:'Mở đầu truyện', characterStateSnapshot:cb, charactersSnapshot:JSON.parse(JSON.stringify(fc)), slidersSnapshot:JSON.parse(JSON.stringify(slC)) }]
@@ -2058,7 +2083,106 @@ ${refBlock}
     }
 
     // ============== MODALS ==============
-    function openCorruptionModal(){ if(!getCurrentStory()) return; renderCorruptionModal(); document.getElementById('modal-corruption').classList.add('open'); }
+    function openCorruptionModal(){
+      if(!getCurrentStory()) return;
+      const sm=document.getElementById('karma-scan-msg'); if(sm) sm.style.display='none';
+      renderCorruptionModal();
+      document.getElementById('modal-corruption').classList.add('open');
+    }
+
+    async function scanExistingChaptersForKarma(){
+      const s=getCurrentStory(); if(!s||!s.chapters.length) return alert('Truyện chưa có chương nào để quét!');
+      if(!getApiKeysList().length) return alert('Bạn chưa nhập API Key trong Cài đặt!');
+      const btn=document.getElementById('btn-scan-karma'), msg=document.getElementById('karma-scan-msg');
+      btn.disabled=true; btn.textContent='⏳ Đang quét...';
+      msg.style.display='block'; msg.style.color='#fde68a';
+      msg.textContent=`⏳ AI đang đọc lại ${s.chapters.length} chương để chấm điểm Karma tha hóa...`;
+
+      try{
+        const oldSum=s.chapters.slice(0,-3).map((c,i)=>`- Ch.${i+1} (${c.title}): ${c.summary||(c.content||'').slice(0,300)}`).join('\n');
+        const recentFull=s.chapters.slice(-3).map((c,i)=>{
+          const num=Math.max(1,s.chapters.length-2)+i;
+          const body=(c.content||'').length>5500?(c.summary+'\n...'+c.content.slice(-4500)):(c.content||'');
+          return `[CHƯƠNG ${num}: ${c.title}]\n${body}`;
+        }).join('\n\n');
+
+        const KARMA_SCAN_SCHEMA={
+          type:'OBJECT',
+          properties:{
+            characters:{
+              type:'ARRAY',
+              items:{
+                type:'OBJECT',
+                properties:{
+                  name:{type:'STRING'}, gender:{type:'STRING'}, role:{type:'STRING'},
+                  realmOrStatus:{type:'STRING'}, pronouns:{type:'STRING'},
+                  relationshipToMC:{type:'STRING'}, affection:{type:'INTEGER'},
+                  corruption:{type:'INTEGER',description:'Tổng điểm Karma tha hóa (0-100) tích lũy từ đầu truyện tới hiện tại dựa trên lộ hàng, đụng chạm, sờ mó, hoặc thân mật đã xảy ra'},
+                  corruptionReason:{type:'STRING',description:'Tóm tắt các tình tiết khiến nhân vật nữ có mức điểm tha hóa này'}
+                },
+                required:['name','gender','role','relationshipToMC','affection','corruption','corruptionReason']
+              }
+            }
+          },
+          required:['characters']
+        };
+
+        const res=await callGeminiAPI({
+          systemPrompt:`Bạn là hệ thống chấm điểm Karma Tha Hóa cho tiểu thuyết mạng. Hãy đọc lại các chương đã viết và đánh giá mức điểm Karma Tha Hóa (0–100) hiện tại của TỪNG nhân vật nữ (nhân vật nam/khác để corruption=0):
+- 0–9%: Hoàn toàn trong sáng, chưa lộ hàng hay bị đụng chạm gì.
+- 10–30%: Đã từng lộ hàng, bị nhìn trộm, hoặc bị đụng chạm/ôm/sờ nhẹ.
+- 31–55%: Đã nhiều lần bị sờ mó, tiếp xúc mập mờ, dao động tâm lý hoặc giấu MC.
+- 56–80%: Đã sa ngã, bị sờ mó nhạy cảm/hôn/thân mật lén lút sau lưng MC.
+- 81–100%: Đã phản bội/tha hóa triệt để.`,
+          userPrompt:`Hãy quét toàn bộ diễn biến đã có của truyện "${s.title}" (${s.genre}):\n[DANH SÁCH NHÂN VẬT HIỆN CÓ]:\n${JSON.stringify(s.characters||[])}\n${oldSum?`\n[TÓM TẮT CÁC CHƯƠNG TRƯỚC]:\n${oldSum}\n`:''}\n[CÁC CHƯƠNG GẦN ĐÂY]:\n${recentFull}\nTrả về mảng characters đầy đủ (giữ nhân vật cũ + bổ sung nhân vật nữ nếu thiếu) kèm điểm "corruption" (0-100) và "corruptionReason" chính xác theo những gì đã diễn ra!`,
+          useJsonSchema:true,
+          customSchema:KARMA_SCAN_SCHEMA
+        });
+
+        const returned=Array.isArray(res.characters)?res.characters:[];
+        if(!returned.length) throw new Error('AI không trả về danh sách nhân vật.');
+
+        const oldMap=new Map((s.characters||[]).map(c=>[(c.name||'').trim().toLowerCase(),c]));
+        const merged=[], seen=new Set();
+
+        returned.forEach(rc=>{
+          const key=(rc.name||'').trim().toLowerCase(); if(!key) return;
+          seen.add(key);
+          const old=oldMap.get(key);
+          const g=old?(old.gender||rc.gender):rc.gender;
+          const fem=isFemaleCharacter({...rc,gender:g});
+          const newCor=fem?Math.min(100,Math.max(0,Number(rc.corruption??0))):0;
+          merged.push({
+            ...(old||{}),
+            ...rc,
+            gender:g,
+            realmOrStatus:rc.realmOrStatus||old?.realmOrStatus||'',
+            pronouns:rc.pronouns||old?.pronouns||'',
+            corruption:newCor,
+            corruptionSpeed:old?Number(old.corruptionSpeed??0):0,
+            lastDelta:0,
+            corruptionReason:fem?(rc.corruptionReason||''):''
+          });
+        });
+        (s.characters||[]).forEach(oc=>{
+          if(!seen.has((oc.name||'').trim().toLowerCase())) merged.push(oc);
+        });
+
+        s.characters=merged;
+        const lc=s.chapters[s.chapters.length-1];
+        if(lc) lc.charactersSnapshot=JSON.parse(JSON.stringify(merged));
+        await persistUserBundle();
+        renderCorruptionModal();
+        renderReaderCorruptionStrip();
+        msg.style.color='#6ee7b7';
+        msg.textContent='✅ Đã quét xong toàn bộ các chương cũ và cập nhật điểm Karma Tha Hóa!';
+      }catch(err){
+        msg.style.color='#fca5a5';
+        msg.textContent='❌ Lỗi quét: '+err.message;
+      }finally{
+        btn.disabled=false; btn.textContent='🔍 Quét & Cập Nhật';
+      }
+    }
     function renderCorruptionModal(){
       const s=getCurrentStory(); if(!s) return; const f=[], o=[];
       (s.characters||[]).forEach((c,i)=>isFemaleCharacter(c)?f.push({c,i}):o.push({c,i}));
