@@ -895,7 +895,16 @@
       <button class="btn btn-primary mt-12" onclick="saveStoryBible()">💾 Lưu Hồ Sơ</button>
     </div>
   </div>
-
+<div class="modal-backdrop" id="modal-fork-history" onclick="closeModalOnBackdrop(event,'modal-fork-history')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🌿 Lịch Sử Các Điểm Rẽ Nhánh</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-fork-history')">✕</button>
+      </div>
+      <div id="fork-history-subtitle" class="text-muted" style="margin-bottom:10px;"></div>
+      <div id="fork-history-list"></div>
+    </div>
+  </div>
   <div class="modal-backdrop" id="modal-style" onclick="closeModalOnBackdrop(event,'modal-style')">
     <div class="modal">
       <div class="modal-header"><h3>Aa Giao Diện & Ảnh Nền</h3><button class="btn-icon" onclick="closeModal('modal-style')">✕</button></div>
@@ -1230,7 +1239,26 @@
       hydrateAppUIAfterLogin();
     }
 
+    function stripForkSuffix(title) {
+      return String(title || '').replace(/(\s*\(\s*Rẽ nhánh[^)]*\))+/gi, '').trim();
+    }
     function normalizeStory(s) {
+      if (!Array.isArray(s.forkHistory)) s.forkHistory = [];
+      const forkRx = /\(\s*Rẽ nhánh(?:\s+từ)?\s+Ch\.?\s*(\d+)\s*\)/gi;
+      let fm;
+      const legacyNums = [];
+      while ((fm = forkRx.exec(s.title || '')) !== null) legacyNums.push(Number(fm[1]));
+      if (legacyNums.length) {
+        if (!s.forkHistory.length) {
+          s.forkHistory = legacyNums.map(num => ({
+            chapterNum: num,
+            chapterTitle: s.chapters?.[num - 1]?.title || `Chương ${num}`,
+            forkedAt: s.updatedAt || Date.now(),
+            parentStoryId: ''
+          }));
+        }
+        s.title = stripForkSuffix(s.title) || s.title;
+      }
       if (!Array.isArray(s.sliders)) s.sliders = getDefaultSlidersForGenre(s.genre || 'Tiên Hiệp');
       if (!Array.isArray(s.characters)) s.characters = [];
       s.characters.forEach(c => {
@@ -1689,7 +1717,28 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       if (customSchema && customSchema.properties && !customSchema.properties.content) return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ: {"characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","relationshipToMC":"...","affection":0,"corruption":0,"corruptionReason":"..."}]}`;
       return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ (không markdown, không lời dẫn): {"storyTitle":"...","chapterTitle":"Chương X: ...","content":"... (các đoạn cách nhau \\n\\n)","summary":"...","characterState":"...","characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","personality":"...","relationshipToMC":"...","affection":0,"corruptionDelta":0,"corruptionReason":"...","notes":"..."}],"choices":[{"style":"...","text":"..."}]}`;
     }
-
+    async function safeFetch(url, options, tryNgrokHeader = false) {
+      try {
+        return await fetch(url, options);
+      } catch (e1) {
+        if (tryNgrokHeader) {
+          try {
+            const h = { ...(options.headers || {}), 'ngrok-skip-browser-warning': 'true' };
+            return await fetch(url, { ...options, headers: h });
+          } catch (_) {}
+        }
+        try {
+          await new Promise(r => setTimeout(r, 1200));
+          return await fetch(url, options);
+        } catch (e2) {
+          const prov = getActiveProvider().toUpperCase();
+          const hint = prov === 'COLAB'
+            ? ' (Kiểm tra lại link Ngrok/Cloudflare Colab còn chạy không, đã bật CORS allow_origins=["*"] chưa, và URL phải là https://)'
+            : ' (Kiểm tra mạng, tắt AdBlock/VPN, hoặc thử chuyển sang Gemini/Provider khác trong Cài đặt)';
+          throw new Error(`Không kết nối được tới ${prov}: ${e2.message}${hint}`);
+        }
+      }
+    }
     async function callSingleOpenAIRequest({ provider, baseUrl, apiKey, model, systemPrompt, userPrompt, useJsonSchema, customSchema }) {
       const rawBase = (baseUrl || PROVIDER_DEFAULT_URLS[provider] || '').trim().replace(/\/+$/, '');
       if (!rawBase) throw new Error('Chưa nhập Base URL cho Colab / Custom Server!');
@@ -1701,12 +1750,11 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
 
       const headers = { 'Content-Type': 'application/json' };
       if (apiKey && apiKey !== 'sk-colab-no-key') headers['Authorization'] = `Bearer ${apiKey}`;
-      if (rawBase.includes('ngrok')) headers['ngrok-skip-browser-warning'] = 'true';
 
-      const makeReq = async (withJsonFormat) => {
+      const makeReq = async (withJsonFormat, extraHeaders = {}) => {
         const payload = { model, messages, temperature: Math.min(1.2, Math.max(0.2, Number(settings.temperature) || 0.9)) };
         if (withJsonFormat) payload.response_format = { type: 'json_object' };
-        return await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
+        return await safeFetch(url, { method: 'POST', headers: { ...headers, ...extraHeaders }, body: JSON.stringify(payload) }, rawBase.includes('ngrok'));
       };
 
       let resp = await makeReq(useJsonSchema && provider !== 'colab');
@@ -1737,7 +1785,7 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       };
       if (systemPrompt) body.systemInstruction = { parts: [{ text: systemPrompt }] };
       if (useJsonSchema) { body.generationConfig.responseMimeType = 'application/json'; body.generationConfig.responseSchema = customSchema || CHAPTER_JSON_SCHEMA; }
-      const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const resp = await safeFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const data = await resp.json();
       if (!resp.ok) {
         const msg = data?.error?.message || `HTTP ${resp.status}`;
@@ -2043,7 +2091,8 @@ Hãy trả về JSON:
       if (!stories.length) { c.innerHTML = `<div class="card" style="text-align:center;padding:34px 16px;"><div style="font-size:42px;margin-bottom:10px;">📖</div><div class="card-title" style="justify-content:center;">Tủ truyện đang trống</div><p class="text-muted">Bấm <b>✨ Tạo mới</b> hoặc <b>✍️ Viết tiếp</b> để bắt đầu!</p></div>`; return; }
       c.innerHTML = stories.map(s => {
         const w = (s.chapters || []).reduce((a, x) => a + countWords(x.content), 0), pb = s.plannedChapters > 0 ? `<span class="badge badge-blue">Mục tiêu ${s.chapters.length}/${s.plannedChapters} ch</span>` : '';
-        return `<div class="story-item" onclick="openStory('${s.id}')"><div class="story-item-header"><div style="min-width:0;flex:1;"><div class="story-title">${escapeHtml(s.title)}</div><div class="story-meta">${escapeHtml(s.genre)} • <b>${s.chapters.length} chương</b> (~${w.toLocaleString('vi-VN')} chữ) • ${(s.characters || []).length} NV</div></div><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteStory('${s.id}')">🗑️</button></div><div>${pb}${(s.tags || []).slice(0, 4).map(t => `<span class="badge">${escapeHtml(t)}</span>`).join('')}</div><div class="text-muted" style="margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Mới nhất: ${escapeHtml(s.chapters[s.chapters.length - 1]?.title || 'Chưa có chương')}</div><div class="story-actions-bar"><button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="event.stopPropagation();openStory('${s.id}')">📖 Đọc & Rẽ nhánh</button><button type="button" class="btn btn-info btn-sm" onclick="openContinueForStory('${s.id}',event)">✍️ Viết tiếp</button></div></div>`;
+        const forkBadge = (s.forkHistory && s.forkHistory.length) ? ` <span class="badge badge-purple" style="cursor:pointer;border:1px solid rgba(168,85,247,.55);" onclick="event.stopPropagation();openForkHistoryModal('${s.id}')" title="Bấm xem các chương đã rẽ nhánh">(Rẽ nhánh: ${s.forkHistory.length})</span>` : '';
+        return `<div class="story-item" onclick="openStory('${s.id}')"><div class="story-item-header"><div style="min-width:0;flex:1;"><div class="story-title">${escapeHtml(s.title)}${forkBadge}</div><div class="story-meta">${escapeHtml(s.genre)} • <b>${s.chapters.length} chương</b> (~${w.toLocaleString('vi-VN')} chữ) • ${(s.characters || []).length} NV</div></div><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteStory('${s.id}')">🗑️</button></div><div>${pb}${(s.tags || []).slice(0, 4).map(t => `<span class="badge">${escapeHtml(t)}</span>`).join('')}</div><div class="text-muted" style="margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Mới nhất: ${escapeHtml(s.chapters[s.chapters.length - 1]?.title || 'Chưa có chương')}</div><div class="story-actions-bar"><button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="event.stopPropagation();openStory('${s.id}')">📖 Đọc & Rẽ nhánh</button><button type="button" class="btn btn-info btn-sm" onclick="openContinueForStory('${s.id}',event)">✍️ Viết tiếp</button></div></div>`;
       }).join('');
     }
     function openStory(id) {
@@ -2075,7 +2124,8 @@ Hãy trả về JSON:
       }
       const ch = s.chapters[currentChapterIdx];
       document.getElementById('reader-chapter-title').textContent = ch.title;
-      document.getElementById('reader-chapter-stats').textContent = `📊 ${countWords(ch.content).toLocaleString('vi-VN')} chữ • Chương ${currentChapterIdx + 1}/${s.chapters.length}`;
+      const rFork = (s.forkHistory && s.forkHistory.length) ? ` <span class="badge badge-purple" style="cursor:pointer;margin-left:4px;border:1px solid rgba(168,85,247,.5);" onclick="openForkHistoryModal(currentStoryId)">🌿 Rẽ nhánh: ${s.forkHistory.length}</span>` : '';
+      document.getElementById('reader-chapter-stats').innerHTML = `📊 ${countWords(ch.content).toLocaleString('vi-VN')} chữ • Chương ${currentChapterIdx + 1}/${s.chapters.length}${rFork}`;
       document.getElementById('reader-content').innerHTML = formatParagraphs(ch.content);
       document.getElementById('btn-prev-chap').disabled = currentChapterIdx === 0;
       document.getElementById('btn-next-chap').disabled = currentChapterIdx === s.chapters.length - 1;
@@ -2338,15 +2388,72 @@ Hãy trả về JSON:
       }
     }
     function regenerateCurrentChapter() { const s = getCurrentStory(); if (s && confirm('Viết lại chương hiện tại?')) generateNextChapter(s.chapters[currentChapterIdx].chosenAction || 'Viết tiếp', true); }
-    async function forkFromChapter(idx) {
-      const s = getCurrentStory(); if (!s || !s.chapters[idx]) return;
-      const dn = `${s.title} (Rẽ nhánh Ch.${idx + 1})`, nt = prompt(`Tạo truyện mới rẽ nhánh từ Chương ${idx + 1}:`, dn); if (nt === null) return;
+    async function forkFromChapter(idx, sourceStoryId = null) {
+      const s = sourceStoryId ? stories.find(x => x.id === sourceStoryId) : getCurrentStory();
+      if (!s || !s.chapters[idx]) return;
+      const baseTitle = stripForkSuffix(s.title) || s.title;
+      const nextCount = (s.forkHistory || []).length + 1;
+      const nt = prompt(
+        `Tạo nhánh truyện mới từ Chương ${idx + 1} (Tổng số lần rẽ nhánh: ${nextCount}).\nNhập tên bộ truyện (để mặc định sẽ hiển thị gọn dạng "${baseTitle} (Rẽ nhánh: ${nextCount})"):`,
+        baseTitle
+      );
+      if (nt === null) return;
+
       const tc = s.chapters[idx], fk = JSON.parse(JSON.stringify(s));
-      fk.id = 'st_' + Date.now(); fk.title = nt.trim() || dn; fk.chapters = fk.chapters.slice(0, idx + 1);
+      fk.id = 'st_' + Date.now();
+      fk.title = stripForkSuffix(nt.trim()) || baseTitle;
+      fk.chapters = fk.chapters.slice(0, idx + 1);
+      fk.forkHistory = [
+        ...(Array.isArray(s.forkHistory) ? s.forkHistory : []),
+        { chapterNum: idx + 1, chapterTitle: tc.title || `Chương ${idx + 1}`, parentStoryId: s.id, forkedAt: Date.now() }
+      ];
       if (tc.characterStateSnapshot !== undefined) fk.characterState = tc.characterStateSnapshot;
       if (Array.isArray(tc.charactersSnapshot)) fk.characters = JSON.parse(JSON.stringify(tc.charactersSnapshot));
       if (Array.isArray(tc.slidersSnapshot)) fk.sliders = JSON.parse(JSON.stringify(tc.slidersSnapshot));
-      fk.updatedAt = Date.now(); stories.unshift(fk); await persistUserBundle(); closeModal('modal-chapters'); openStory(fk.id);
+      fk.updatedAt = Date.now();
+
+      stories.unshift(fk);
+      await persistUserBundle();
+      closeModal('modal-chapters');
+      closeModal('modal-fork-history');
+      openStory(fk.id);
+    }
+
+    function openForkHistoryModal(storyId) {
+      const s = stories.find(x => x.id === storyId); if (!s) return;
+      const hist = Array.isArray(s.forkHistory) ? s.forkHistory : [];
+      document.getElementById('fork-history-subtitle').innerHTML = `Bộ truyện: <b style="color:#fde68a;">${escapeHtml(s.title)}</b> • Tổng cộng <b>${hist.length}</b> lần rẽ nhánh.`;
+      const listEl = document.getElementById('fork-history-list');
+      if (!hist.length) {
+        listEl.innerHTML = '<p class="text-muted">Truyện này chưa có lịch sử rẽ nhánh nào.</p>';
+      } else {
+        listEl.innerHTML = hist.map((h, i) => {
+          const chapIdx = Number(h.chapterNum) - 1;
+          const hasChapHere = chapIdx >= 0 && chapIdx < s.chapters.length;
+          const timeStr = h.forkedAt ? new Date(h.forkedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
+          const parentExists = h.parentStoryId && h.parentStoryId !== s.id && stories.some(x => x.id === h.parentStoryId);
+          return `
+            <div class="bp-char-card" style="border-left:4px solid var(--purple);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
+                <b style="color:#e9d5ff; font-size:13.5px;">#${i + 1}. Rẽ nhánh tại Chương ${h.chapterNum}</b>
+                ${timeStr ? `<span class="text-muted" style="font-size:11px;">${timeStr}</span>` : ''}
+              </div>
+              <div class="text-muted" style="margin-bottom:8px;">${escapeHtml(h.chapterTitle || `Chương ${h.chapterNum}`)}</div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${hasChapHere ? `<button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="jumpToForkPoint('${s.id}', ${chapIdx})">📖 Tới Ch.${h.chapterNum}</button>` : ''}
+                ${hasChapHere ? `<button type="button" class="btn btn-info btn-sm" style="flex:1;" onclick="forkFromChapter(${chapIdx}, '${s.id}')">🌿 Viết tiếp từ Ch.${h.chapterNum}</button>` : ''}
+                ${parentExists ? `<button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('modal-fork-history'); openStory('${h.parentStoryId}')">📂 Bản gốc</button>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+      }
+      document.getElementById('modal-fork-history').classList.add('open');
+    }
+
+    function jumpToForkPoint(storyId, chapIdx) {
+      closeModal('modal-fork-history');
+      if (currentStoryId !== storyId) openStory(storyId);
+      goToChapter(chapIdx);
     }
 
     // ============== MODALS ==============
@@ -2480,22 +2587,8 @@ Hãy trả về JSON:
       const btn = document.getElementById('btn-scan-chars'), msg = document.getElementById('char-scan-msg');
       btn.disabled = true; btn.textContent = '⏳ Đang quét...';
       msg.className = 'alert alert-warn mt-8'; msg.style.display = 'block';
-      msg.textContent = `⏳ AI đang đọc lại toàn bộ ${s.chapters.length} chương để tổng hợp đầy đủ dàn nhân vật, thân phận & mối quan hệ...`;
 
       try {
-        const totalCharsLen = s.chapters.reduce((acc, c) => acc + (c.content || '').length, 0);
-        let digest = '';
-        if (totalCharsLen <= 150000) {
-          digest = s.chapters.map((c, i) => `[CHƯƠNG ${i + 1}: ${c.title}]\n${c.content}`).join('\n\n');
-        } else {
-          digest = s.chapters.map((c, i) => {
-            const body = c.content || '';
-            const excerpt = body.length > 2600 ? `${body.slice(0, 1300)}\n...\n${body.slice(-1300)}` : body;
-            return `[CHƯƠNG ${i + 1}: ${c.title}] (Tóm tắt: ${c.summary || ''})\n${excerpt}`;
-          }).join('\n\n');
-          if (digest.length > 165000) digest = digest.slice(-165000);
-        }
-
         const CHAR_SCAN_SCHEMA = {
           type: 'OBJECT',
           properties: {
@@ -2507,15 +2600,15 @@ Hãy trả về JSON:
                   name: { type: 'STRING' },
                   gender: { type: 'STRING' },
                   castCategory: { type: 'STRING', description: 'Bắt buộc chọn 1 trong 5: "Nam chính", "Nam phản diện chính", "Nữ chính", "Nam phụ", "Nữ phụ"' },
-                  role: { type: 'STRING', description: 'Vai trò cụ thể trong truyện' },
-                  realmOrStatus: { type: 'STRING', description: 'Thân phận, địa vị, cảnh giới hiện tại' },
-                  pronouns: { type: 'STRING', description: 'Xưng hô cố định với Nam chính' },
+                  role: { type: 'STRING' },
+                  realmOrStatus: { type: 'STRING' },
+                  pronouns: { type: 'STRING' },
                   personality: { type: 'STRING' },
-                  relationshipToMC: { type: 'STRING', description: 'Mối quan hệ chi tiết với Nam chính' },
+                  relationshipToMC: { type: 'STRING' },
                   affection: { type: 'INTEGER' },
-                  corruption: { type: 'INTEGER', description: 'Điểm Karma tha hóa (0-100) cho nữ; nam để 0' },
+                  corruption: { type: 'INTEGER' },
                   corruptionReason: { type: 'STRING' },
-                  notes: { type: 'STRING', description: 'Tóm tắt thân phận & mối quan hệ chéo giữa nhân vật này với các nhân vật khác' }
+                  notes: { type: 'STRING', description: 'Tóm tắt thân phận & mối quan hệ chéo giữa nhân vật này với MC và các nhân vật khác' }
                 },
                 required: ['name', 'gender', 'castCategory', 'role', 'realmOrStatus', 'relationshipToMC', 'affection', 'notes']
               }
@@ -2524,55 +2617,88 @@ Hãy trả về JSON:
           required: ['characters']
         };
 
-        const res = await callGeminiAPI({
-          systemPrompt: `Bạn là chuyên gia phân tích và hệ thống hóa dàn nhân vật tiểu thuyết mạng.
-Hãy đọc toàn bộ các chương đã viết để liệt kê ĐẦY ĐỦ TẤT CẢ nhân vật từng xuất hiện từ Chương 1 tới hiện tại (không bỏ sót bất kỳ nhân vật phụ nào, dù chỉ xuất hiện ở 1-2 chương).
-Phân loại chính xác trường "castCategory" cho từng người theo đúng 5 nhóm sau:
-1. "Nam chính": Nhân vật nam chính (thường 1 người, hoặc 2-3 người nếu trường thiên nhiều cặp).
-2. "Nam phản diện chính": Nam phản diện xuất hiện thường xuyên xuyên suốt cốt truyện, đối đầu và cắm sừng Nam chính (có thể 1 hoặc nhiều người).
-3. "Nữ chính": Dàn nữ chính (có thể gồm nhiều người, xuất hiện xuyên suốt cốt truyện).
-4. "Nam phụ": Nam phụ chỉ xuất hiện ở một vài chương rải rác, làm nền hoặc đóng vai cắm sừng Nam chính trong một vài trường hợp.
-5. "Nữ phụ": Nữ phụ chỉ xuất hiện ở một vài chương rải rác, không đóng góp nhiều vào mạch chính.`,
-          userPrompt: `Hãy quét toàn bộ nội dung truyện "${s.title}" (${s.genre}) bên dưới:\n[DANH SÁCH CŨ HIỆN CÓ]:\n${JSON.stringify(s.characters || [])}\n\n[TOÀN BỘ DIỄN BIẾN CÁC CHƯƠNG]:\n${digest}\n\nHãy trả về danh sách characters đầy đủ nhất, tóm tắt rõ thân phận (realmOrStatus), quan hệ với MC (relationshipToMC) và quan hệ chéo với các nhân vật khác (notes)!`,
-          useJsonSchema: true,
-          customSchema: CHAR_SCAN_SCHEMA
+        // Chia các chương thành từng đợt <= 22,000 ký tự để không bị nghẽn mạng / vượt TPM
+        const batches = [];
+        let curBatch = [], curLen = 0;
+        s.chapters.forEach((c, i) => {
+          const raw = c.content || '';
+          const txt = raw.length > 9000 ? `[Tóm tắt]: ${c.summary || ''}\n${raw.slice(0, 4200)}\n...\n${raw.slice(-4200)}` : raw;
+          const entry = `[CHƯƠNG ${i + 1}: ${c.title}]\n${txt}`;
+          if (curBatch.length > 0 && curLen + entry.length > 22000) {
+            batches.push(curBatch);
+            curBatch = [entry]; curLen = entry.length;
+          } else {
+            curBatch.push(entry); curLen += entry.length;
+          }
         });
+        if (curBatch.length) batches.push(curBatch);
 
-        const returned = Array.isArray(res.characters) ? res.characters : [];
-        if (!returned.length) throw new Error('AI không trả về danh sách nhân vật.');
+        let runningChars = JSON.parse(JSON.stringify(s.characters || []));
 
-        const oldMap = new Map((s.characters || []).map(c => [(c.name || '').trim().toLowerCase(), c]));
-        const merged = [], seen = new Set();
+        for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+          msg.textContent = `⏳ Đang quét đợt ${bIdx + 1}/${batches.length} (tổng ${s.chapters.length} chương)...`;
+          const batchText = batches[bIdx].join('\n\n');
 
-        returned.forEach(rc => {
-          const key = (rc.name || '').trim().toLowerCase(); if (!key) return;
-          seen.add(key);
-          const old = oldMap.get(key);
-          const g = old ? (old.gender || rc.gender) : rc.gender;
-          const fem = isFemaleCharacter({ ...rc, gender: g });
-          const keptCor = old && Number(old.corruption || 0) > 0 ? Number(old.corruption) : Math.min(100, Math.max(0, Number(rc.corruption ?? 0)));
-          merged.push({
-            ...(old || {}), ...rc,
-            gender: g,
-            castCategory: rc.castCategory || old?.castCategory || '',
-            corruption: fem ? keptCor : 0,
-            corruptionSpeed: old ? Number(old.corruptionSpeed ?? 0) : 0,
-            lastDelta: old ? Number(old.lastDelta ?? 0) : 0,
-            corruptionReason: fem ? (old?.corruptionReason || rc.corruptionReason || '') : '',
-            ntrParticipant: !!old?.ntrParticipant, ntrFreq: Number(old?.ntrFreq ?? 25),
-            reverseNtrTarget: !!old?.reverseNtrTarget, reverseNtrFreq: Number(old?.reverseNtrFreq ?? 25)
+          const res = await callGeminiAPI({
+            systemPrompt: `Bạn là chuyên gia hệ thống hóa dàn nhân vật tiểu thuyết mạng.
+Hãy đọc các chương dưới đây, giữ lại TẤT CẢ nhân vật cũ đã có và bổ sung ĐẦY ĐỦ nhân vật mới xuất hiện (kể cả nhân vật phụ chỉ xuất hiện thoáng qua).
+Phân loại chính xác trường "castCategory" theo đúng 5 nhóm:
+1. "Nam chính" (1 người, hoặc 2-3 người nếu trường thiên nhiều cặp)
+2. "Nam phản diện chính" (xuất hiện thường xuyên đối đầu & cắm sừng MC)
+3. "Nữ chính" (nhiều nữ chính/hậu cung xuyên suốt)
+4. "Nam phụ" (xuất hiện rải rác vài chương làm nền / cắm sừng phụ)
+5. "Nữ phụ" (xuất hiện rải rác ít đóng góp)`,
+            userPrompt: `Truyện "${s.title}" (${s.genre}) — Đợt ${bIdx + 1}/${batches.length}:
+[DANH SÁCH NHÂN VẬT TÍCH LŨY TỚI HIỆN TẠI — GIỮ LẠI ĐẦY ĐỦ]:
+${JSON.stringify(runningChars)}
+
+[NỘI DUNG CÁC CHƯƠNG ĐỢT NÀY]:
+${batchText}
+
+Trả về danh sách characters đầy đủ cập nhật đến hết đợt này, tóm tắt rõ thân phận (realmOrStatus), quan hệ với MC (relationshipToMC), quan hệ chéo (notes) và mức corruption (0-100) cho nhân vật nữ.`,
+            useJsonSchema: true,
+            customSchema: CHAR_SCAN_SCHEMA
           });
-        });
-        (s.characters || []).forEach(oc => { if (!seen.has((oc.name || '').trim().toLowerCase())) merged.push(oc); });
 
-        s.characters = merged;
+          const returned = Array.isArray(res.characters) ? res.characters : [];
+          if (returned.length) {
+            const oldMap = new Map(runningChars.map(c => [(c.name || '').trim().toLowerCase(), c]));
+            const merged = [], seen = new Set();
+            returned.forEach(rc => {
+              const key = (rc.name || '').trim().toLowerCase(); if (!key) return;
+              seen.add(key);
+              const old = oldMap.get(key);
+              const g = old ? (old.gender || rc.gender) : rc.gender;
+              const fem = isFemaleCharacter({ ...rc, gender: g });
+              const keptCor = old && Number(old.corruption || 0) > 0 ? Number(old.corruption) : Math.min(100, Math.max(0, Number(rc.corruption ?? 0)));
+              merged.push({
+                ...(old || {}), ...rc, gender: g,
+                castCategory: rc.castCategory || old?.castCategory || '',
+                corruption: fem ? keptCor : 0,
+                corruptionSpeed: old ? Number(old.corruptionSpeed ?? 0) : 0,
+                lastDelta: old ? Number(old.lastDelta ?? 0) : 0,
+                corruptionReason: fem ? (old?.corruptionReason || rc.corruptionReason || '') : '',
+                ntrParticipant: !!old?.ntrParticipant, ntrFreq: Number(old?.ntrFreq ?? 25),
+                reverseNtrTarget: !!old?.reverseNtrTarget, reverseNtrFreq: Number(old?.reverseNtrFreq ?? 25)
+              });
+            });
+            runningChars.forEach(oc => { if (!seen.has((oc.name || '').trim().toLowerCase())) merged.push(oc); });
+            runningChars = merged;
+          }
+
+          if (bIdx < batches.length - 1 && getActiveProvider() === 'gemini') {
+            await new Promise(r => setTimeout(r, 2500));
+          }
+        }
+
+        s.characters = runningChars;
         const lc = s.chapters[s.chapters.length - 1];
-        if (lc) lc.charactersSnapshot = JSON.parse(JSON.stringify(merged));
+        if (lc) lc.charactersSnapshot = JSON.parse(JSON.stringify(runningChars));
         await persistUserBundle();
         renderCharactersList();
         renderReaderCorruptionStrip();
         msg.className = 'alert alert-ok mt-8';
-        msg.textContent = `✅ Đã quét xong ${s.chapters.length} chương! Tìm thấy tổng cộng ${merged.length} nhân vật đầy đủ cả chính lẫn phụ.`;
+        msg.textContent = `✅ Đã quét xong ${s.chapters.length} chương (${batches.length} đợt)! Tổng cộng ${runningChars.length} nhân vật đầy đủ cả chính lẫn phụ.`;
       } catch (err) {
         msg.className = 'alert alert-err mt-8';
         msg.textContent = '❌ Lỗi quét: ' + err.message;
@@ -2580,7 +2706,6 @@ Phân loại chính xác trường "castCategory" cho từng người theo đún
         btn.disabled = false; btn.textContent = '🔍 Quét NV';
       }
     }
-
     function getActiveCharactersForCurrentView() { const s = getCurrentStory(); if (!s) return []; const c = s.chapters[currentChapterIdx]; return (currentChapterIdx < s.chapters.length - 1 && Array.isArray(c?.charactersSnapshot)) ? c.charactersSnapshot : (s.characters || []); }
 
     function classifyCharGroup(c) {
