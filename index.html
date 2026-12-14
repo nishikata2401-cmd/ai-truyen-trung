@@ -806,7 +806,14 @@
 
   <div class="modal-backdrop" id="modal-characters" onclick="closeModalOnBackdrop(event,'modal-characters')">
     <div class="modal">
-      <div class="modal-header"><h3>👥 Dàn Nhân Vật & Mối Quan Hệ</h3><button class="btn btn-secondary btn-sm" onclick="openAddCharForm()">+ Thêm NV</button></div>
+      <div class="modal-header">
+        <h3>👥 Dàn Nhân Vật & Quan Hệ</h3>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-info btn-sm" id="btn-scan-chars" onclick="scanAllStoryCharacters()">🔍 Quét NV</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openAddCharForm()">+ Thêm</button>
+        </div>
+      </div>
+      <div id="char-scan-msg" class="alert mt-8" style="display:none; font-size:12px;"></div>
       <div id="char-edit-form" class="card" style="display:none; background:#070b14; margin-bottom:12px;">
         <div class="card-title" id="char-form-title" style="font-size:14px;">Thêm / Sửa NV</div>
         <input type="hidden" id="cf-index" value="-1" />
@@ -814,7 +821,11 @@
           <div><label style="margin-top:4px;">Tên NV</label><input type="text" id="cf-name" /></div>
           <div><label style="margin-top:4px;">Giới tính</label><select id="cf-gender"><option value="Nữ">Nữ</option><option value="Nam">Nam</option><option value="Khác">Khác</option></select></div>
         </div>
-        <div class="grid-2"><div><label>Vai trò</label><input type="text" id="cf-role" /></div><div><label>Cảnh giới / Thân phận</label><input type="text" id="cf-realm" /></div></div>
+        <div class="grid-2">
+          <div><label>Nhóm nhân vật</label><select id="cf-category"><option value="Nam chính">👑 Nam chính</option><option value="Nam phản diện chính">😈 Nam phản diện chính</option><option value="Nữ chính">💖 Nữ chính</option><option value="Nam phụ">🧔 Nam phụ</option><option value="Nữ phụ">🌸 Nữ phụ</option></select></div>
+          <div><label>Vai trò cụ thể</label><input type="text" id="cf-role" placeholder="VD: Đại sư huynh, Vợ cả..." /></div>
+        </div>
+        <label>Cảnh giới / Thân phận</label><input type="text" id="cf-realm" />
         <label>Xưng hô cố định</label><input type="text" id="cf-pronouns" />
         <label>Tính cách</label><input type="text" id="cf-personality" />
         <label>Quan hệ với MC</label><input type="text" id="cf-rel" />
@@ -1580,14 +1591,16 @@
     function buildSupportingNtrPromptBlock(chars) {
       const lines = [];
       (chars || []).forEach(c => {
-        if (c.ntrParticipant && !isFemaleCharacter(c)) {
-          lines.push(`- [NAM PHỤ THAM GIA NÓN XANH] ${c.name} (${c.role || 'Nam phụ'}): Tần suất xuất hiện ${Number(c.ntrFreq || 25)}% (GIỮ ĐÚNG tần suất này để KHÔNG chiếm vai phản diện chính — thỉnh thoảng xuất hiện tạo cơ hội tiếp cận, đụng chạm, tán tỉnh hoặc mập mờ với nhân vật nữ).`);
-        }
-        if (c.reverseNtrTarget && isFemaleCharacter(c)) {
-          lines.push(`- [NỮ PHỤ MỤC TIÊU MC CẮM SỪNG NGƯỢC] ${c.name} (${c.role || 'Nữ phụ'}): Tần suất ${Number(c.reverseNtrFreq || 25)}% (thỉnh thoảng tạo tình huống để MC chủ động tiếp cận, trêu ghẹo, mập mờ hoặc thu phục nàng sau lưng người yêu/chồng/vị hôn phu hoặc thế lực của nàng).`);
+        const grp = classifyCharGroup(c);
+        if (grp === 'main_villain') {
+          lines.push(`- [NAM PHẢN DIỆN CHÍNH] ${c.name} (${c.role || 'Phản diện chính'}): Xuất hiện thường xuyên xuyên suốt cốt truyện, trực tiếp đối đầu và thực hiện các màn dụ dỗ/ép buộc/cắm sừng Nam chính.`);
+        } else if (grp === 'side_male' && c.ntrParticipant) {
+          lines.push(`- [NAM PHỤ THAM GIA NÓN XANH] ${c.name} (${c.role || 'Nam phụ'}): Tần suất ${Number(c.ntrFreq || 25)}% (chỉ xuất hiện rải rác làm nền hoặc tạo tình huống cắm sừng ở vài chương theo đúng tỷ lệ %, KHÔNG chiếm vai của Nam phản diện chính).`);
+        } else if (grp === 'side_female' && c.reverseNtrTarget) {
+          lines.push(`- [NỮ PHỤ MỤC TIÊU MC CẮM SỪNG NGƯỢC] ${c.name} (${c.role || 'Nữ phụ'}): Tần suất ${Number(c.reverseNtrFreq || 25)}% (lâu lâu xuất hiện để MC tiếp cận, tán tỉnh hoặc thu phục nàng sau lưng chồng/người yêu/vị hôn phu của nàng).`);
         }
       });
-      return lines.length ? `\n[CÀI ĐẶT NHÂN VẬT PHỤ NÓN XANH & CẮM SỪNG NGƯỢC TỪ CHƯƠNG NÀY]:\n${lines.join('\n')}\n` : '';
+      return lines.length ? `\n[VAI TRÒ & TẦN SUẤT TUYẾN PHẢN DIỆN / NHÂN VẬT PHỤ]:\n${lines.join('\n')}\n` : '';
     }
 
     function buildSystemPrompt(genre, tags, lengthDesc, sliders, pronounRules, refLinks, charsForCorruption, styleMimic = '', proseStyle = 'raw_ref') {
@@ -1616,7 +1629,7 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
 [KỸ THUẬT VIẾT, CHẤT VĂN & TIÊU ĐỀ]:
 1. Độ dài trường "content": ${lengthDesc}. Triển khai 3–4 phân cảnh liền mạch, tập trung vào đối thoại sắc sảo, hành động và diễn biến tâm lý thật chi tiết (chia đoạn bằng \\n\\n).
 2. ${proseGuide}
-3. Cập nhật ĐẦY ĐỦ mảng "characters": PHẢI liệt kê cả nhân vật chính lẫn TẤT CẢ nhân vật phụ nam và nữ đã xuất hiện từ trước tới nay (KHÔNG được tự ý xóa bỏ nhân vật phụ cũ; phân biệt rõ role là "Nhân vật chính"/"Nữ chính"/"Phản diện chính" hoặc "Nam phụ"/"Nữ phụ"...). Ghi rõ gender, pronouns, và CHẤM ĐIỂM KARMA THA HÓA TỰ ĐỘNG qua "corruptionDelta" + "corruptionReason" (+2..+4 lộ hàng/nhìn trộm; +5..+10 đụng chạm/ôm/sờ nhẹ; +10..+18 sờ vùng nhạy cảm/hôn/kích thích; +15..+25 thân mật sâu/phản bội; 0 nếu không có gì).
+3. Cập nhật XUYÊN SUỐT TỪ ĐẦU ĐẾN CUỐI mảng "characters": PHẢI giữ lại TẤT CẢ nhân vật đã từng xuất hiện (không bỏ sót người cũ) và bổ sung người mới vừa xuất hiện. Phân loại chuẩn trường "castCategory" thành 1 trong 5 giá trị: "Nam chính" (1 hoặc 2-3 MC chính), "Nam phản diện chính" (1 hoặc nhiều kẻ phản diện xuất hiện thường xuyên để đối đầu & cắm sừng MC), "Nữ chính" (nhiều nữ chính/hậu cung xuyên suốt), "Nam phụ" (xuất hiện rải rác vài chương làm nền/cắm sừng phụ), "Nữ phụ" (xuất hiện rải rác ít đóng góp). Ghi rõ thân phận, quan hệ chéo trong "notes", và chấm điểm Karma tha hóa tự động qua "corruptionDelta" + "corruptionReason" (+2..+4 lộ hàng/nhìn trộm; +5..+10 đụng chạm/ôm/sờ nhẹ; +10..+18 sờ vùng nhạy cảm/hôn/kích thích; +15..+25 thân mật sâu/phản bội; 0 nếu không có).
 4. Đề xuất ĐÚNG 8 LỰA CHỌN RẼ NHÁNH ("choices") đa dạng: 1. Bình thường | 2. Kịch tính | 3. Mưu trí | 4. Tình cảm | 5. Nón xanh/Drama | 6. Bá đạo/Đả kiểm | 7. Hài hước | 8. Bẻ lái táo bạo (nhớ dùng "nàng" trong mô tả choices).
 5. CÁCH ĐẶT TIÊU ĐỀ CHƯƠNG ("chapterTitle") TỰ NHIÊN NHƯ NGƯỜI THẬT:
    - TUYỆT ĐỐI KHÔNG đặt tên kiểu máy móc 2 vế đối xứng ngăn bởi dấu phẩy (CẤM kiểu: "Bữa Sáng Bên Chàng, Bão Giông Trước Cửa").
@@ -1642,7 +1655,7 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
         chapterTitle: { type: 'STRING', description: 'Tiêu đề chương tự nhiên như người thật đặt (KHÔNG chia 2 vế có dấu phẩy), VD: "Chương 3: Người Quen Cũ" hoặc "Chương 3: Liệu Anh Có Từng Yêu Em Chăng?"' },
         content: { type: 'STRING', description: 'Nội dung diễn ra hoàn toàn ở hiện tại, giữ sát văn phong/từ ngữ trực diện; TUYỆT ĐỐI CẤM kết chương bằng giọng bình luận spoil tương lai hay văn trailer sến súa' },
         summary: { type: 'STRING' }, characterState: { type: 'STRING' },
-        characters: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, gender: { type: 'STRING' }, role: { type: 'STRING' }, realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' }, relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' }, corruption: { type: 'INTEGER' }, corruptionDelta: { type: 'INTEGER', description: 'Điểm Karma tha hóa cộng/trừ phát sinh ĐÚNG TRONG CHƯƠNG NÀY (0 nếu không có, +2..+25 cho nhân vật nữ; nam để 0)' }, corruptionReason: { type: 'STRING', description: 'Lý do ngắn gọn vì sao điểm tha hóa thay đổi ở chương này' }, notes: { type: 'STRING' } }, required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection', 'corruptionDelta'] } },
+        characters: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, gender: { type: 'STRING' }, castCategory: { type: 'STRING', description: '"Nam chính", "Nam phản diện chính", "Nữ chính", "Nam phụ", hoặc "Nữ phụ"' }, role: { type: 'STRING' }, realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' }, relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' }, corruption: { type: 'INTEGER' }, corruptionDelta: { type: 'INTEGER', description: 'Điểm Karma tha hóa cộng/trừ phát sinh ĐÚNG TRONG CHƯƠNG NÀY (0 nếu không có, +2..+25 cho nhân vật nữ; nam để 0)' }, corruptionReason: { type: 'STRING', description: 'Lý do ngắn gọn vì sao điểm tha hóa thay đổi ở chương này' }, notes: { type: 'STRING' } }, required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection', 'corruptionDelta'] } },
         choices: { type: 'ARRAY', items: { type: 'OBJECT', properties: { style: { type: 'STRING' }, text: { type: 'STRING' } }, required: ['style', 'text'] } }
       },
       required: ['chapterTitle', 'content', 'summary', 'characterState', 'characters', 'choices']
@@ -1651,7 +1664,7 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       type: 'OBJECT',
       properties: {
         storyTitle: { type: 'STRING' }, worldSetting: { type: 'STRING' }, plotOutline: { type: 'STRING' },
-        characters: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, gender: { type: 'STRING' }, role: { type: 'STRING' }, realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' }, relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' }, notes: { type: 'STRING' } }, required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'personality', 'relationshipToMC', 'affection'] } }
+        characters: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, gender: { type: 'STRING' }, castCategory: { type: 'STRING', description: '"Nam chính", "Nam phản diện chính", "Nữ chính", "Nam phụ", hoặc "Nữ phụ"' }, role: { type: 'STRING' }, realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' }, relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' }, notes: { type: 'STRING' } }, required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'personality', 'relationshipToMC', 'affection'] } }
       },
       required: ['storyTitle', 'worldSetting', 'plotOutline', 'characters']
     };
@@ -1659,7 +1672,7 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       type: 'OBJECT',
       properties: {
         storyTitle: { type: 'STRING' }, genre: { type: 'STRING' }, endingStatus: { type: 'STRING' }, writingStyle: { type: 'STRING' }, pronounRules: { type: 'STRING' }, worldAndSummary: { type: 'STRING' },
-        characters: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, gender: { type: 'STRING' }, role: { type: 'STRING' }, realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' }, relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' }, notes: { type: 'STRING' } }, required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection'] } },
+        characters: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, gender: { type: 'STRING' }, castCategory: { type: 'STRING', description: '"Nam chính", "Nam phản diện chính", "Nữ chính", "Nam phụ", hoặc "Nữ phụ"' }, role: { type: 'STRING' }, realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' }, relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' }, notes: { type: 'STRING' } }, required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection'] } },
         directions: { type: 'ARRAY', items: { type: 'OBJECT', properties: { type: { type: 'STRING', description: '"Hướng Bình thường" hoặc "Hướng Nón xanh"' }, title: { type: 'STRING' }, description: { type: 'STRING' }, plotBeats: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['type', 'title', 'description', 'plotBeats'] } }
       },
       required: ['storyTitle', 'genre', 'endingStatus', 'writingStyle', 'pronounRules', 'worldAndSummary', 'characters', 'directions']
@@ -1671,10 +1684,10 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
     }
 
     function buildOpenAIJsonReminder(customSchema) {
-      if (customSchema === BLUEPRINT_JSON_SCHEMA) return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ (không giải thích thừa): {"storyTitle":"...","worldSetting":"...","plotOutline":"...","characters":[{"name":"...","gender":"Nữ/Nam","role":"...","realmOrStatus":"...","pronouns":"...","personality":"...","relationshipToMC":"...","affection":0,"notes":"..."}]}`;
-      if (customSchema === CONTINUE_SCHEMA) return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ: {"storyTitle":"...","genre":"...","endingStatus":"...","writingStyle":"...","pronounRules":"...","worldAndSummary":"...","characters":[{"name":"...","gender":"Nữ/Nam","role":"...","realmOrStatus":"...","pronouns":"...","relationshipToMC":"...","affection":0,"notes":"..."}],"directions":[{"type":"Hướng Bình thường / Hướng Nón xanh","title":"...","description":"...","plotBeats":["..."]}]}`;
-      if (customSchema && customSchema.properties && !customSchema.properties.content) return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ: {"characters":[{"name":"...","gender":"Nữ/Nam","role":"...","realmOrStatus":"...","pronouns":"...","relationshipToMC":"...","affection":0,"corruption":0,"corruptionReason":"..."}]}`;
-      return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ (không markdown, không lời dẫn): {"storyTitle":"...","chapterTitle":"Chương X: ...","content":"... (các đoạn cách nhau \\n\\n)","summary":"...","characterState":"...","characters":[{"name":"...","gender":"Nữ/Nam","role":"...","realmOrStatus":"...","pronouns":"...","personality":"...","relationshipToMC":"...","affection":0,"corruptionDelta":0,"corruptionReason":"...","notes":"..."}],"choices":[{"style":"...","text":"..."}]}`;
+      if (customSchema === BLUEPRINT_JSON_SCHEMA) return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ (không giải thích thừa): {"storyTitle":"...","worldSetting":"...","plotOutline":"...","characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","personality":"...","relationshipToMC":"...","affection":0,"notes":"..."}]}`;
+      if (customSchema === CONTINUE_SCHEMA) return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ: {"storyTitle":"...","genre":"...","endingStatus":"...","writingStyle":"...","pronounRules":"...","worldAndSummary":"...","characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","relationshipToMC":"...","affection":0,"notes":"..."}],"directions":[{"type":"Hướng Bình thường / Hướng Nón xanh","title":"...","description":"...","plotBeats":["..."]}]}`;
+      if (customSchema && customSchema.properties && !customSchema.properties.content) return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ: {"characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","relationshipToMC":"...","affection":0,"corruption":0,"corruptionReason":"..."}]}`;
+      return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ (không markdown, không lời dẫn): {"storyTitle":"...","chapterTitle":"Chương X: ...","content":"... (các đoạn cách nhau \\n\\n)","summary":"...","characterState":"...","characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","personality":"...","relationshipToMC":"...","affection":0,"corruptionDelta":0,"corruptionReason":"...","notes":"..."}],"choices":[{"style":"...","text":"..."}]}`;
     }
 
     async function callSingleOpenAIRequest({ provider, baseUrl, apiKey, model, systemPrompt, userPrompt, useJsonSchema, customSchema }) {
@@ -2453,14 +2466,147 @@ Hãy trả về JSON:
 
     function openStoryRefModal() { const s = getCurrentStory(); if (!s) return; document.getElementById('story-edit-prose-style').value = s.proseStyle || 'raw_ref'; const sel = document.getElementById('story-edit-length'); sel.value = Array.from(sel.options).some(o => o.value === s.lengthDesc) ? s.lengthDesc : sel.options[2].value; document.getElementById('story-edit-style').value = s.styleMimic || ''; document.getElementById('story-edit-pronouns').value = s.pronounRules || getDefaultPronounsForGenre(s.genre); renderRefsPicker('reader-refs-picker', s.refLinks || {}, 'setStoryRefMode'); document.getElementById('modal-story-refs').classList.add('open'); }
     async function saveStorySettingsQuick() { const s = getCurrentStory(); if (!s) return; s.proseStyle = document.getElementById('story-edit-prose-style').value; s.lengthDesc = document.getElementById('story-edit-length').value; s.styleMimic = document.getElementById('story-edit-style').value.trim(); s.pronounRules = document.getElementById('story-edit-pronouns').value.trim() || getDefaultPronounsForGenre(s.genre); await persistUserBundle(); }
-    function openCharactersModal() { if (!getCurrentStory()) return; document.getElementById('char-edit-form').style.display = 'none'; renderCharactersList(); document.getElementById('modal-characters').classList.add('open'); }
+    function openCharactersModal() {
+      if (!getCurrentStory()) return;
+      document.getElementById('char-edit-form').style.display = 'none';
+      const sm = document.getElementById('char-scan-msg'); if (sm) sm.style.display = 'none';
+      renderCharactersList();
+      document.getElementById('modal-characters').classList.add('open');
+    }
+
+    async function scanAllStoryCharacters() {
+      const s = getCurrentStory(); if (!s || !s.chapters.length) return alert('Truyện chưa có chương nào để quét!');
+      if (!getApiKeysList().length) return alert('Bạn chưa cấu hình API Key / Colab trong Cài đặt!');
+      const btn = document.getElementById('btn-scan-chars'), msg = document.getElementById('char-scan-msg');
+      btn.disabled = true; btn.textContent = '⏳ Đang quét...';
+      msg.className = 'alert alert-warn mt-8'; msg.style.display = 'block';
+      msg.textContent = `⏳ AI đang đọc lại toàn bộ ${s.chapters.length} chương để tổng hợp đầy đủ dàn nhân vật, thân phận & mối quan hệ...`;
+
+      try {
+        const totalCharsLen = s.chapters.reduce((acc, c) => acc + (c.content || '').length, 0);
+        let digest = '';
+        if (totalCharsLen <= 150000) {
+          digest = s.chapters.map((c, i) => `[CHƯƠNG ${i + 1}: ${c.title}]\n${c.content}`).join('\n\n');
+        } else {
+          digest = s.chapters.map((c, i) => {
+            const body = c.content || '';
+            const excerpt = body.length > 2600 ? `${body.slice(0, 1300)}\n...\n${body.slice(-1300)}` : body;
+            return `[CHƯƠNG ${i + 1}: ${c.title}] (Tóm tắt: ${c.summary || ''})\n${excerpt}`;
+          }).join('\n\n');
+          if (digest.length > 165000) digest = digest.slice(-165000);
+        }
+
+        const CHAR_SCAN_SCHEMA = {
+          type: 'OBJECT',
+          properties: {
+            characters: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  name: { type: 'STRING' },
+                  gender: { type: 'STRING' },
+                  castCategory: { type: 'STRING', description: 'Bắt buộc chọn 1 trong 5: "Nam chính", "Nam phản diện chính", "Nữ chính", "Nam phụ", "Nữ phụ"' },
+                  role: { type: 'STRING', description: 'Vai trò cụ thể trong truyện' },
+                  realmOrStatus: { type: 'STRING', description: 'Thân phận, địa vị, cảnh giới hiện tại' },
+                  pronouns: { type: 'STRING', description: 'Xưng hô cố định với Nam chính' },
+                  personality: { type: 'STRING' },
+                  relationshipToMC: { type: 'STRING', description: 'Mối quan hệ chi tiết với Nam chính' },
+                  affection: { type: 'INTEGER' },
+                  corruption: { type: 'INTEGER', description: 'Điểm Karma tha hóa (0-100) cho nữ; nam để 0' },
+                  corruptionReason: { type: 'STRING' },
+                  notes: { type: 'STRING', description: 'Tóm tắt thân phận & mối quan hệ chéo giữa nhân vật này với các nhân vật khác' }
+                },
+                required: ['name', 'gender', 'castCategory', 'role', 'realmOrStatus', 'relationshipToMC', 'affection', 'notes']
+              }
+            }
+          },
+          required: ['characters']
+        };
+
+        const res = await callGeminiAPI({
+          systemPrompt: `Bạn là chuyên gia phân tích và hệ thống hóa dàn nhân vật tiểu thuyết mạng.
+Hãy đọc toàn bộ các chương đã viết để liệt kê ĐẦY ĐỦ TẤT CẢ nhân vật từng xuất hiện từ Chương 1 tới hiện tại (không bỏ sót bất kỳ nhân vật phụ nào, dù chỉ xuất hiện ở 1-2 chương).
+Phân loại chính xác trường "castCategory" cho từng người theo đúng 5 nhóm sau:
+1. "Nam chính": Nhân vật nam chính (thường 1 người, hoặc 2-3 người nếu trường thiên nhiều cặp).
+2. "Nam phản diện chính": Nam phản diện xuất hiện thường xuyên xuyên suốt cốt truyện, đối đầu và cắm sừng Nam chính (có thể 1 hoặc nhiều người).
+3. "Nữ chính": Dàn nữ chính (có thể gồm nhiều người, xuất hiện xuyên suốt cốt truyện).
+4. "Nam phụ": Nam phụ chỉ xuất hiện ở một vài chương rải rác, làm nền hoặc đóng vai cắm sừng Nam chính trong một vài trường hợp.
+5. "Nữ phụ": Nữ phụ chỉ xuất hiện ở một vài chương rải rác, không đóng góp nhiều vào mạch chính.`,
+          userPrompt: `Hãy quét toàn bộ nội dung truyện "${s.title}" (${s.genre}) bên dưới:\n[DANH SÁCH CŨ HIỆN CÓ]:\n${JSON.stringify(s.characters || [])}\n\n[TOÀN BỘ DIỄN BIẾN CÁC CHƯƠNG]:\n${digest}\n\nHãy trả về danh sách characters đầy đủ nhất, tóm tắt rõ thân phận (realmOrStatus), quan hệ với MC (relationshipToMC) và quan hệ chéo với các nhân vật khác (notes)!`,
+          useJsonSchema: true,
+          customSchema: CHAR_SCAN_SCHEMA
+        });
+
+        const returned = Array.isArray(res.characters) ? res.characters : [];
+        if (!returned.length) throw new Error('AI không trả về danh sách nhân vật.');
+
+        const oldMap = new Map((s.characters || []).map(c => [(c.name || '').trim().toLowerCase(), c]));
+        const merged = [], seen = new Set();
+
+        returned.forEach(rc => {
+          const key = (rc.name || '').trim().toLowerCase(); if (!key) return;
+          seen.add(key);
+          const old = oldMap.get(key);
+          const g = old ? (old.gender || rc.gender) : rc.gender;
+          const fem = isFemaleCharacter({ ...rc, gender: g });
+          const keptCor = old && Number(old.corruption || 0) > 0 ? Number(old.corruption) : Math.min(100, Math.max(0, Number(rc.corruption ?? 0)));
+          merged.push({
+            ...(old || {}), ...rc,
+            gender: g,
+            castCategory: rc.castCategory || old?.castCategory || '',
+            corruption: fem ? keptCor : 0,
+            corruptionSpeed: old ? Number(old.corruptionSpeed ?? 0) : 0,
+            lastDelta: old ? Number(old.lastDelta ?? 0) : 0,
+            corruptionReason: fem ? (old?.corruptionReason || rc.corruptionReason || '') : '',
+            ntrParticipant: !!old?.ntrParticipant, ntrFreq: Number(old?.ntrFreq ?? 25),
+            reverseNtrTarget: !!old?.reverseNtrTarget, reverseNtrFreq: Number(old?.reverseNtrFreq ?? 25)
+          });
+        });
+        (s.characters || []).forEach(oc => { if (!seen.has((oc.name || '').trim().toLowerCase())) merged.push(oc); });
+
+        s.characters = merged;
+        const lc = s.chapters[s.chapters.length - 1];
+        if (lc) lc.charactersSnapshot = JSON.parse(JSON.stringify(merged));
+        await persistUserBundle();
+        renderCharactersList();
+        renderReaderCorruptionStrip();
+        msg.className = 'alert alert-ok mt-8';
+        msg.textContent = `✅ Đã quét xong ${s.chapters.length} chương! Tìm thấy tổng cộng ${merged.length} nhân vật đầy đủ cả chính lẫn phụ.`;
+      } catch (err) {
+        msg.className = 'alert alert-err mt-8';
+        msg.textContent = '❌ Lỗi quét: ' + err.message;
+      } finally {
+        btn.disabled = false; btn.textContent = '🔍 Quét NV';
+      }
+    }
+
     function getActiveCharactersForCurrentView() { const s = getCurrentStory(); if (!s) return []; const c = s.chapters[currentChapterIdx]; return (currentChapterIdx < s.chapters.length - 1 && Array.isArray(c?.charactersSnapshot)) ? c.charactersSnapshot : (s.characters || []); }
 
     function classifyCharGroup(c) {
+      const cat = (c.castCategory || '').trim().toLowerCase();
+      if (cat === 'nam chính') return 'mc';
+      if (cat === 'nam phản diện chính') return 'main_villain';
+      if (cat === 'nữ chính') return 'main_female';
+      if (cat === 'nam phụ') return 'side_male';
+      if (cat === 'nữ phụ') return 'side_female';
+
       const r = (c.role || '').toLowerCase();
-      if (/(nhân vật chính|nam chính|nữ chính|\bmc\b|\bmain\b|phản diện chính|trùm cuối)/i.test(r) && !/phụ/i.test(r)) return 'main';
-      return isFemaleCharacter(c) ? 'female_side' : 'male_side';
+      const fem = isFemaleCharacter(c);
+      if (fem) {
+        if (/(nữ chính|vợ cả|chính thê|nữ chủ|hậu cung chính)/i.test(r) && !/phụ/i.test(r)) return 'main_female';
+        return 'side_female';
+      } else {
+        if (/(nam chính|nhân vật chính|\bmc\b|\bmain\b|chủ góc)/i.test(r) && !/phụ/i.test(r)) return 'mc';
+        if (/(phản diện chính|trùm cuối|tình địch chính|kẻ thù chính|đại phản diện)/i.test(r) && !/phụ/i.test(r)) return 'main_villain';
+        return 'side_male';
+      }
     }
+
+    function categoryNameFromGroup(grp) {
+      return grp === 'mc' ? 'Nam chính' : grp === 'main_villain' ? 'Nam phản diện chính' : grp === 'main_female' ? 'Nữ chính' : grp === 'side_male' ? 'Nam phụ' : 'Nữ phụ';
+    }
+
     function toggleMaleNtr(idx, checked) {
       const s = getCurrentStory(); if (!s || !s.characters[idx]) return;
       s.characters[idx].ntrParticipant = !!checked;
@@ -2492,14 +2638,14 @@ Hãy trả về JSON:
 
     function renderCharactersList() {
       const chs = getActiveCharactersForCurrentView(), c = document.getElementById('characters-list');
-      if (!chs.length) { c.innerHTML = '<div class="alert alert-warn">Chưa có dữ liệu nhân vật.</div>'; return; }
-      const groups = { main: [], male_side: [], female_side: [] };
+      if (!chs.length) { c.innerHTML = '<div class="alert alert-warn">Chưa có dữ liệu nhân vật. Hãy bấm <b>🔍 Quét NV</b> ở góc trên để AI quét lại toàn truyện!</div>'; return; }
+      const groups = { mc: [], main_villain: [], main_female: [], side_male: [], side_female: [] };
       chs.forEach((x, i) => groups[classifyCharGroup(x)].push({ x, i }));
 
       const renderCard = ({ x, i }, grp) => {
         const af = Number(x.affection ?? 0), pct = Math.min(100, Math.max(0, Math.round((af + 100) / 2))), bc = af >= 50 ? '#ec4899' : af >= 10 ? '#10b981' : af >= -20 ? '#f59e0b' : '#ef4444', fem = isFemaleCharacter(x), cor = Number(x.corruption ?? 0), cs = getCorruptionStage(cor);
         let extraCtrl = '';
-        if (grp === 'male_side') {
+        if (grp === 'side_male') {
           const on = !!x.ntrParticipant, fr = Number(x.ntrFreq ?? 25);
           extraCtrl = `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
             <label style="display:flex;align-items:center;gap:7px;margin:0;cursor:pointer;color:${on ? '#fbcfe8' : 'var(--text-muted)'};font-size:12px;">
@@ -2508,7 +2654,7 @@ Hãy trả về JSON:
             </label>
             ${on ? `<div class="slider-controls mt-8"><span class="text-muted" style="font-size:11.5px;white-space:nowrap;">Tần suất: <b id="mntr-val-${i}" style="color:var(--pink);">${fr}%</b></span><input type="range" min="5" max="100" step="5" value="${fr}" style="accent-color:var(--pink);" oninput="setMaleNtrFreq(${i},this.value)"/></div>` : ''}
           </div>`;
-        } else if (grp === 'female_side') {
+        } else if (grp === 'side_female') {
           const on = !!x.reverseNtrTarget, fr = Number(x.reverseNtrFreq ?? 25);
           extraCtrl = `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
             <label style="display:flex;align-items:center;gap:7px;margin:0;cursor:pointer;color:${on ? '#bae6fd' : 'var(--text-muted)'};font-size:12px;">
@@ -2518,22 +2664,27 @@ Hãy trả về JSON:
             ${on ? `<div class="slider-controls mt-8"><span class="text-muted" style="font-size:11.5px;white-space:nowrap;">Tần suất: <b id="frntr-val-${i}" style="color:var(--info);">${fr}%</b></span><input type="range" min="5" max="100" step="5" value="${fr}" style="accent-color:var(--info);" oninput="setFemaleRevNtrFreq(${i},this.value)"/></div>` : ''}
           </div>`;
         }
-        return `<div class="char-card"><div class="char-header"><div><span class="char-name">${escapeHtml(x.name)}</span> <span class="char-role">${escapeHtml(x.role || 'NV')}</span>${fem ? ` <span class="char-role" style="background:rgba(236,72,153,.2);color:#fbcfe8;">🥀 ${cor}%</span>` : ''}</div><div style="display:flex;gap:5px;"><button class="btn-icon" style="padding:3px 7px;font-size:12px;" onclick="editCharacter(${i})">✏️</button><button class="btn-icon" style="padding:3px 7px;font-size:12px;" onclick="deleteCharacter(${i})">🗑️</button></div></div><div class="char-detail"><b>Cảnh giới:</b> ${escapeHtml(x.realmOrStatus || '—')}</div>${x.pronouns ? `<div class="char-detail" style="color:#93c5fd;"><b>Xưng hô:</b> ${escapeHtml(x.pronouns)}</div>` : ''}<div class="char-detail"><b>Quan hệ MC:</b> ${escapeHtml(x.relationshipToMC || '—')}</div>${fem ? `<div class="char-detail" style="color:${cs.color};"><b>Tha hóa:</b> ${cor}% (${cs.label})${x.corruptionReason ? ' — ' + escapeHtml(x.corruptionReason) : ''}</div>` : ''}${x.notes ? `<div class="char-detail" style="color:#fcd34d;"><b>Ghi chú:</b> ${escapeHtml(x.notes)}</div>` : ''}<div class="aff-bar-wrap"><div style="font-size:11.5px;color:var(--text-muted);">Hảo cảm: <b style="color:${bc};">${af > 0 ? '+' + af : af}</b></div><div class="aff-bar-bg"><div class="aff-bar-fill" style="width:${pct}%;background:${bc};"></div></div></div>${extraCtrl}</div>`;
+        return `<div class="char-card"><div class="char-header"><div><span class="char-name">${escapeHtml(x.name)}</span> <span class="char-role">${escapeHtml(x.role || categoryNameFromGroup(grp))}</span>${fem ? ` <span class="char-role" style="background:rgba(236,72,153,.2);color:#fbcfe8;">🥀 ${cor}%</span>` : ''}</div><div style="display:flex;gap:5px;"><button class="btn-icon" style="padding:3px 7px;font-size:12px;" onclick="editCharacter(${i})">✏️</button><button class="btn-icon" style="padding:3px 7px;font-size:12px;" onclick="deleteCharacter(${i})">🗑️</button></div></div><div class="char-detail"><b>Thân phận / Cảnh giới:</b> ${escapeHtml(x.realmOrStatus || '—')}</div>${x.pronouns ? `<div class="char-detail" style="color:#93c5fd;"><b>Xưng hô:</b> ${escapeHtml(x.pronouns)}</div>` : ''}<div class="char-detail"><b>Quan hệ MC:</b> ${escapeHtml(x.relationshipToMC || '—')}</div>${fem ? `<div class="char-detail" style="color:${cs.color};"><b>Tha hóa:</b> ${cor}% (${cs.label})${x.corruptionReason ? ' — ' + escapeHtml(x.corruptionReason) : ''}</div>` : ''}${x.notes ? `<div class="char-detail" style="color:#fcd34d;"><b>Quan hệ chéo & Ghi chú:</b> ${escapeHtml(x.notes)}</div>` : ''}<div class="aff-bar-wrap"><div style="font-size:11.5px;color:var(--text-muted);">Hảo cảm: <b style="color:${bc};">${af > 0 ? '+' + af : af}</b></div><div class="aff-bar-bg"><div class="aff-bar-fill" style="width:${pct}%;background:${bc};"></div></div></div>${extraCtrl}</div>`;
       };
 
-      let html = '';
-      if (groups.main.length) html += `<div style="font-weight:700;color:#fde68a;margin:6px 0 8px;font-size:13.5px;">👑 Dàn Nhân Vật Chính (${groups.main.length})</div>` + groups.main.map(item => renderCard(item, 'main')).join('');
-      if (groups.male_side.length) html += `<div style="font-weight:700;color:#93c5fd;margin:14px 0 8px;font-size:13.5px;">🧔 Dàn Nhân Vật Phụ Nam (${groups.male_side.length})</div>` + groups.male_side.map(item => renderCard(item, 'male_side')).join('');
-      if (groups.female_side.length) html += `<div style="font-weight:700;color:#fbcfe8;margin:14px 0 8px;font-size:13.5px;">💃 Dàn Nữ Phụ (${groups.female_side.length})</div>` + groups.female_side.map(item => renderCard(item, 'female_side')).join('');
-      c.innerHTML = html;
+      const sections = [
+        { k: 'mc', title: '👑 Nam Chính', color: '#fde68a' },
+        { k: 'main_villain', title: '😈 Nam Phản Diện Chính (Cắm sừng chính)', color: '#fca5a5' },
+        { k: 'main_female', title: '💖 Dàn Nữ Chính (Xuyên suốt)', color: '#f9a8d4' },
+        { k: 'side_male', title: '🧔 Dàn Nam Phụ (Làm nền / Cắm sừng phụ)', color: '#93c5fd' },
+        { k: 'side_female', title: '🌸 Dàn Nữ Phụ (Xuất hiện rải rác)', color: '#cbd5e1' }
+      ];
+      c.innerHTML = sections.filter(sec => groups[sec.k].length).map(sec =>
+        `<div style="font-weight:700;color:${sec.color};margin:14px 0 8px;font-size:13.5px;border-bottom:1px solid rgba(148,163,184,.15);padding-bottom:4px;">${sec.title} (${groups[sec.k].length})</div>` +
+        groups[sec.k].map(item => renderCard(item, sec.k)).join('')
+      ).join('');
     }
-
-    function openAddCharForm() { document.getElementById('char-form-title').textContent = '➕ Thêm NV'; document.getElementById('cf-index').value = '-1'; document.getElementById('cf-gender').value = 'Nữ'; ['cf-name', 'cf-role', 'cf-realm', 'cf-pronouns', 'cf-personality', 'cf-rel', 'cf-notes'].forEach(i => document.getElementById(i).value = ''); document.getElementById('cf-aff').value = 0; document.getElementById('cf-aff-val').textContent = '0'; document.getElementById('cf-cor').value = 0; document.getElementById('cf-cor-val').textContent = '0%'; document.getElementById('char-edit-form').style.display = 'block'; }
-    function editCharacter(i) { const c = getActiveCharactersForCurrentView()[i]; if (!c) return; document.getElementById('char-form-title').textContent = '✏️ Sửa NV'; document.getElementById('cf-index').value = String(i); document.getElementById('cf-name').value = c.name || ''; document.getElementById('cf-gender').value = isFemaleCharacter(c) ? 'Nữ' : (c.gender || 'Nam'); document.getElementById('cf-role').value = c.role || ''; document.getElementById('cf-realm').value = c.realmOrStatus || ''; document.getElementById('cf-pronouns').value = c.pronouns || ''; document.getElementById('cf-personality').value = c.personality || ''; document.getElementById('cf-rel').value = c.relationshipToMC || ''; document.getElementById('cf-aff').value = c.affection ?? 0; document.getElementById('cf-aff-val').textContent = String(c.affection ?? 0); document.getElementById('cf-cor').value = c.corruption ?? 0; document.getElementById('cf-cor-val').textContent = String(c.corruption ?? 0) + '%'; document.getElementById('cf-notes').value = c.notes || ''; document.getElementById('char-edit-form').style.display = 'block'; }
+    function openAddCharForm() { document.getElementById('char-form-title').textContent = '➕ Thêm NV'; document.getElementById('cf-index').value = '-1'; document.getElementById('cf-gender').value = 'Nữ'; document.getElementById('cf-category').value = 'Nữ chính'; ['cf-name', 'cf-role', 'cf-realm', 'cf-pronouns', 'cf-personality', 'cf-rel', 'cf-notes'].forEach(i => document.getElementById(i).value = ''); document.getElementById('cf-aff').value = 0; document.getElementById('cf-aff-val').textContent = '0'; document.getElementById('cf-cor').value = 0; document.getElementById('cf-cor-val').textContent = '0%'; document.getElementById('char-edit-form').style.display = 'block'; }
+    function editCharacter(i) { const c = getActiveCharactersForCurrentView()[i]; if (!c) return; document.getElementById('char-form-title').textContent = '✏️ Sửa NV'; document.getElementById('cf-index').value = String(i); document.getElementById('cf-name').value = c.name || ''; document.getElementById('cf-gender').value = isFemaleCharacter(c) ? 'Nữ' : (c.gender || 'Nam'); document.getElementById('cf-category').value = categoryNameFromGroup(classifyCharGroup(c)); document.getElementById('cf-role').value = c.role || ''; document.getElementById('cf-realm').value = c.realmOrStatus || ''; document.getElementById('cf-pronouns').value = c.pronouns || ''; document.getElementById('cf-personality').value = c.personality || ''; document.getElementById('cf-rel').value = c.relationshipToMC || ''; document.getElementById('cf-aff').value = c.affection ?? 0; document.getElementById('cf-aff-val').textContent = String(c.affection ?? 0); document.getElementById('cf-cor').value = c.corruption ?? 0; document.getElementById('cf-cor-val').textContent = String(c.corruption ?? 0) + '%'; document.getElementById('cf-notes').value = c.notes || ''; document.getElementById('char-edit-form').style.display = 'block'; }
     async function saveCharacterFromForm() {
       const s = getCurrentStory(); if (!s) return; const n = document.getElementById('cf-name').value.trim(); if (!n) return alert('Nhập tên NV!');
-      const i = Number(document.getElementById('cf-index').value), prev = (i >= 0 && s.characters[i]) ? s.characters[i] : {};
-      const o = { ...prev, name: n, gender: document.getElementById('cf-gender').value, role: document.getElementById('cf-role').value.trim() || 'NV phụ', realmOrStatus: document.getElementById('cf-realm').value.trim(), pronouns: document.getElementById('cf-pronouns').value.trim(), personality: document.getElementById('cf-personality').value.trim(), relationshipToMC: document.getElementById('cf-rel').value.trim(), affection: Number(document.getElementById('cf-aff').value), corruption: Number(document.getElementById('cf-cor').value), corruptionSpeed: Number(prev.corruptionSpeed ?? 0), notes: document.getElementById('cf-notes').value.trim() };
+      const i = Number(document.getElementById('cf-index').value), prev = (i >= 0 && s.characters[i]) ? s.characters[i] : {}, cat = document.getElementById('cf-category').value;
+      const o = { ...prev, name: n, gender: document.getElementById('cf-gender').value, castCategory: cat, role: document.getElementById('cf-role').value.trim() || cat, realmOrStatus: document.getElementById('cf-realm').value.trim(), pronouns: document.getElementById('cf-pronouns').value.trim(), personality: document.getElementById('cf-personality').value.trim(), relationshipToMC: document.getElementById('cf-rel').value.trim(), affection: Number(document.getElementById('cf-aff').value), corruption: Number(document.getElementById('cf-cor').value), corruptionSpeed: Number(prev.corruptionSpeed ?? 0), notes: document.getElementById('cf-notes').value.trim() };
       if (i >= 0 && i < s.characters.length) s.characters[i] = o; else s.characters.push(o);
       const lc = s.chapters[s.chapters.length - 1]; if (lc) lc.charactersSnapshot = JSON.parse(JSON.stringify(s.characters));
       await persistUserBundle(); document.getElementById('char-edit-form').style.display = 'none'; renderCharactersList(); renderReaderCorruptionStrip();
