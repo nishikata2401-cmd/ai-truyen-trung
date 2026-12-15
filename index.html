@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Huyền Thư AI v5.0 - Multi-AI, Theme & NTR Studio</title>
+  <title>Huyền Thư AI v5.1 - Multi-AI, Theme & Long-Chapter Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -320,16 +320,17 @@
       </div>
       <label>✍️ Chất văn & Cách dùng từ</label>
       <select id="create-prose-style" onchange="saveCreateDraft()">
-        <option value="raw_ref" selected>Trực diện, bám sát từ ngữ & giọng văn File tham khảo (Không dệt hoa)</option>
-        <option value="gritty">Trần trụi, thực tế, tâm lý & drama sắc lạnh (Không hoa mỹ)</option>
+        <option value="raw_ref" selected>Trực diện, chi tiết, bám sát từ ngữ & giọng văn File tham khảo</option>
+        <option value="gritty">Trần trụi, thực tế, tâm lý & drama sắc lạnh (Khai thác sâu)</option>
         <option value="classic">Mượt mà, giàu miêu tả tiểu thuyết truyền thống</option>
       </select>
       <label>Độ dài mỗi chương</label>
       <select id="create-length" onchange="saveCreateDraft()">
-        <option value="tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt" selected>Tối ưu hay & sâu (2000 – 3000 chữ - Khuyên dùng)</option>
+        <option value="siêu đại chương cực kỳ chi tiết từ 3500 đến 5000 chữ tiếng Việt" selected>Siêu đại chương (3500 – 5000 chữ - Chậm & Sâu)</option>
+        <option value="rất dài, đại chương chi tiết từ 3000 đến 4000 chữ tiếng Việt">Đại chương (3000 – 4000 chữ)</option>
+        <option value="tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt">Tối ưu dài (2000 – 3000 chữ)</option>
         <option value="vừa đủ khoảng 1200 đến 1600 chữ tiếng Việt">Vừa (~1400 chữ)</option>
         <option value="ngắn gọn khoảng 600 đến 800 chữ tiếng Việt">Ngắn (~700 chữ)</option>
-        <option value="rất dài, đại chương chi tiết từ 3000 đến 4000 chữ tiếng Việt">Đại chương (3000 – 4000 chữ)</option>
       </select>
       <label>🗣️ Hệ thống Xưng hô cố định (Đồng bộ toàn truyện)</label>
       <textarea id="create-pronouns" style="min-height:76px;" oninput="saveCreateDraft()"></textarea>
@@ -430,17 +431,17 @@
       </div>
       <label>Độ dài chữ mỗi chương viết tiếp</label>
       <select id="cont-chap-length">
-        <option value="ngắn gọn khoảng 600 đến 800 chữ tiếng Việt">Ngắn (~700 chữ)</option>
-        <option value="vừa đủ khoảng 1200 đến 1600 chữ tiếng Việt">Vừa (~1400 chữ)</option>
-        <option value="tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt" selected>Tối ưu hay & sâu (2000 – 3000 chữ)</option>
+        <option value="siêu đại chương cực kỳ chi tiết từ 3500 đến 5000 chữ tiếng Việt" selected>Siêu đại chương (3500 – 5000 chữ - Chậm & Sâu)</option>
         <option value="rất dài, đại chương chi tiết từ 3000 đến 4000 chữ tiếng Việt">Đại chương (3000 – 4000 chữ)</option>
+        <option value="tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt">Tối ưu dài (2000 – 3000 chữ)</option>
+        <option value="vừa đủ khoảng 1200 đến 1600 chữ tiếng Việt">Vừa (~1400 chữ)</option>
+        <option value="ngắn gọn khoảng 600 đến 800 chữ tiếng Việt">Ngắn (~700 chữ)</option>
       </select>
       <div id="cont-start-loading" class="loading-box"><div class="spinner"></div><div id="cont-start-loading-text">AI đang viết chương mở đầu phần viết tiếp...</div></div>
       <div class="row mt-16"><button type="button" class="btn btn-primary" id="btn-start-cont" onclick="startContinuationStory(false)">🚀 Bắt Đầu Viết Chương 1 Phần Này</button></div>
       <button type="button" class="btn btn-info mt-8" style="width:100%;" id="btn-start-cont-auto" onclick="startContinuationStory(true)">⚡ Tự Động Viết Luôn Nhiều Chương (Theo số chương đã chọn)</button>
     </div>
   </div>
-
   <!-- VIEW 4: REFERENCE LIBRARY -->
   <div id="view-refs" class="view">
     <div class="card">
@@ -606,11 +607,11 @@
 
       <div id="gemini-fallback-wrap" style="margin-top:10px; display:flex; align-items:center; gap:8px;">
         <input type="checkbox" id="set-auto-fallback" checked style="width:auto;" />
-        <span class="text-muted" style="font-size:12px;">🔄 Tự đổi Model dự phòng khi hết quota (<code>3.8-flash</code> → <code>3.6-flash</code> → <code>3.5-flash-lite</code> [500 lượt/ngày] → <code>4-hydrogen</code>)</span>
+        <span class="text-muted" style="font-size:12px;">🔄 Tự đổi Model dự phòng khi hết quota (<code>3.8-flash</code> → <code>3.6-flash</code> → <code>4-hydrogen</code> → <code>3.5-flash-lite</code> [chỉ dùng cuối cùng vì bản lite viết ngắn hơn])</span>
       </div>
 
       <div class="alert alert-warn mt-8" style="font-size:11.5px; margin-bottom:0;">
-        💡 <b>Mẹo chống out rate Gemini:</b> Google tính lượt theo <b>Project</b> chứ không theo Key (10 key chung 1 Project vẫn chỉ có 20 lượt/ngày cho 3.8-flash). Hãy tạo mỗi Key ở <b>1 Project riêng / Gmail riêng</b>, hoặc chọn <b>gemini-3.5-flash-lite</b> (500 lượt/ngày).
+        💡 <b>Mẹo chống out rate Gemini:</b> Google tính lượt theo <b>Project</b> chứ không theo Key (10 key chung 1 Project vẫn chỉ có 20 lượt/ngày cho 3.8-flash). Hãy tạo mỗi Key ở <b>1 Project riêng / Gmail riêng</b> để giữ văn phong dài & sâu mà không bị tụt xuống bản <code>flash-lite</code>.
       </div>
 
       <label>Độ sáng tạo (Temperature: <span id="temp-val">0.95</span>)</label>
@@ -854,16 +855,17 @@
       <div class="modal-header"><h3>📎 Tham Khảo, Chất Văn, Độ Dài & Xưng Hô</h3><button class="btn-icon" onclick="closeModal('modal-story-refs')">✕</button></div>
       <label style="margin-top:0;">✍️ Chất văn & Cách dùng từ</label>
       <select id="story-edit-prose-style" onchange="saveStorySettingsQuick()">
-        <option value="raw_ref">Trực diện, bám sát từ ngữ & giọng văn File tham khảo (Không dệt hoa)</option>
-        <option value="gritty">Trần trụi, thực tế, tâm lý & drama sắc lạnh (Không hoa mỹ)</option>
+        <option value="raw_ref">Trực diện, chi tiết, bám sát từ ngữ & giọng văn File tham khảo</option>
+        <option value="gritty">Trần trụi, thực tế, tâm lý & drama sắc lạnh (Khai thác sâu)</option>
         <option value="classic">Mượt mà, giàu miêu tả tiểu thuyết truyền thống</option>
       </select>
       <label>📏 Độ dài chương sắp tới</label>
       <select id="story-edit-length" onchange="saveStorySettingsQuick()">
         <option value="ngắn gọn khoảng 600 đến 800 chữ tiếng Việt">Ngắn (~700 chữ)</option>
         <option value="vừa đủ khoảng 1200 đến 1600 chữ tiếng Việt">Vừa (~1400 chữ)</option>
-        <option value="tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt">Tối ưu hay & sâu (2000 – 3000 chữ)</option>
+        <option value="tối ưu dài, chi tiết và cuốn hút từ 2000 đến 3000 chữ tiếng Việt">Tối ưu dài (2000 – 3000 chữ)</option>
         <option value="rất dài, đại chương chi tiết từ 3000 đến 4000 chữ tiếng Việt">Đại chương (3000 – 4000 chữ)</option>
+        <option value="siêu đại chương cực kỳ chi tiết từ 3500 đến 5000 chữ tiếng Việt">Siêu đại chương (3500 – 5000 chữ - Chậm & Sâu)</option>
       </select>
       <label>✍️ Văn phong bổ sung cần giữ (nếu có)</label><textarea id="story-edit-style" style="min-height:60px;" onchange="saveStorySettingsQuick()"></textarea>
       <label>🗣️ Xưng hô cố định</label><textarea id="story-edit-pronouns" style="min-height:68px;" onchange="saveStorySettingsQuick()"></textarea>
@@ -895,7 +897,8 @@
       <button class="btn btn-primary mt-12" onclick="saveStoryBible()">💾 Lưu Hồ Sơ</button>
     </div>
   </div>
-<div class="modal-backdrop" id="modal-fork-history" onclick="closeModalOnBackdrop(event,'modal-fork-history')">
+
+  <div class="modal-backdrop" id="modal-fork-history" onclick="closeModalOnBackdrop(event,'modal-fork-history')">
     <div class="modal">
       <div class="modal-header">
         <h3>🌿 Lịch Sử Các Điểm Rẽ Nhánh</h3>
@@ -905,6 +908,7 @@
       <div id="fork-history-list"></div>
     </div>
   </div>
+
   <div class="modal-backdrop" id="modal-style" onclick="closeModalOnBackdrop(event,'modal-style')">
     <div class="modal">
       <div class="modal-header"><h3>Aa Giao Diện & Ảnh Nền</h3><button class="btn-icon" onclick="closeModal('modal-style')">✕</button></div>
@@ -936,7 +940,7 @@
       gemini: [
         { v: 'gemini-3.8-flash', t: 'gemini-3.8-flash (Mới nhất, viết dài nhanh)' },
         { v: 'gemini-3.6-flash', t: 'gemini-3.6-flash (Nhanh, ổn định)' },
-        { v: 'gemini-3.5-flash-lite', t: 'gemini-3.5-flash-lite (500 lượt/ngày)' },
+        { v: 'gemini-3.5-flash-lite', t: 'gemini-3.5-flash-lite (500 lượt/ngày - viết ngắn hơn)' },
         { v: 'gemini-3.1-pro-preview', t: 'gemini-3.1-pro-preview (Văn phong sâu)' },
         { v: 'gemini-4-hydrogen', t: 'gemini-4-hydrogen (Gemini 4)' },
         { v: 'gemini-4-carbon', t: 'gemini-4-carbon (Gemini 4)' },
@@ -1511,7 +1515,7 @@
         return `--- TÀI LIỆU MẪU "${r.name}" [${f}] ---\n${sampleReferenceText(r.content, 9500)}`;
       }).filter(Boolean);
       return bl.length ? `\n[TÀI LIỆU MẪU ĐỂ HỌC VĂN PHONG & TỪ NGỮ TRỰC TIẾP]:
-⚠️ CHỈ ĐỔI TÊN NHÂN VẬT & SÁNG TẠO DIỄN BIẾN MỚI. Còn VỐN TỪ, GIỌNG VĂN, ĐỘ TRẦN TRỤI / TÁO BẠO VÀ CÁCH XỬ LÝ CẢNH THÌ BẮT CHƯỚC SÁT 100% TÀI LIỆU DƯỚI ĐÂY — TUYỆT ĐỐI KHÔNG tự ý làm nhẹ đi hay biến thành văn hoa mỹ dệt hoa trên gấm!\n${bl.join('\n\n')}\n` : '';
+⚠️ CHỈ ĐỔI TÊN NHÂN VẬT & SÁNG TẠO DIỄN BIẾN MỚI. Còn VỐN TỪ, GIỌNG VĂN, ĐỘ TRẦN TRỤI / TÁO BẠO VÀ CÁCH XỬ LÝ CẢNH THÌ BẮT CHƯỚC SÁT 100% TÀI LIỆU DƯỚI ĐÂY — TUYỆT ĐỐI KHÔNG tự ý làm nhẹ đi hay rút gọn tình tiết!\n${bl.join('\n\n')}\n` : '';
     }
 
     // ============== INIT & NAVIGATION ==============
@@ -1553,7 +1557,10 @@
         if (d) {
           document.getElementById('create-title').value = d.title || ''; if (d.genre) ge.value = d.genre;
           if (d.proseStyle) document.getElementById('create-prose-style').value = d.proseStyle;
-          if (d.length) document.getElementById('create-length').value = d.length;
+          if (d.length) {
+            const le = document.getElementById('create-length');
+            if (Array.from(le.options).some(o => o.value === d.length)) le.value = d.length;
+          }
           document.getElementById('create-pronouns').value = d.pronouns || getDefaultPronounsForGenre(ge.value);
           document.getElementById('create-world').value = d.world || ''; document.getElementById('create-plot').value = d.plot || '';
           document.querySelectorAll('#tag-chips .chip').forEach(c => c.classList.toggle('selected', (d.tags || []).includes(c.dataset.tag)));
@@ -1595,7 +1602,7 @@
     }
     function openLastReadStory() { if (currentStoryId && getCurrentStory()) { renderReader(); switchView('reader'); } else if (stories.length > 0) openStory(stories[0].id); else switchView('create'); }
 
-    // ============== MULTI-PROVIDER AI ENGINE (GEMINI + OPENAI / DEEPSEEK / GROQ / COLAB QWEN) ==============
+    // ============== MULTI-PROVIDER AI ENGINE (VÁ ĐỘ DÀI + MAX_TOKENS + THINKING) ==============
     function getActiveModel() {
       normalizeSettingsKeys();
       const cfg = settings.providerConfigs[getActiveProvider()] || {};
@@ -1604,15 +1611,45 @@
     }
     function getCurrentStory() { return stories.find(s => s.id === currentStoryId) || null; }
 
-    function buildProseInstruction(proseStyle, hasRefs) {
-      if (proseStyle === 'classic') return 'Văn phong tiếng Việt mượt mà, giàu hình ảnh và cảm xúc tiểu thuyết truyền thống, chia đoạn rõ ràng bằng \\n\\n.';
-      if (proseStyle === 'gritty') {
-        return `CHẤT VĂN TRẦN TRỤI & THỰC TẾ (CẤM DỆT HOA TRÊN GẤM):
-   - TUYỆT ĐỐI KHÔNG viết lối văn hoa mỹ sáo rỗng, sến súa, ước lệ rườm rà hay kể lể mây gió.
-   - Viết thẳng thắn, trực diện, sắc lạnh, chú trọng hành động thực tế, ánh mắt, ngôn ngữ cơ thể, xung đột lợi ích và tâm lý trần trụi (nhất là trong các cảnh đối đầu hoặc drama tình cảm / nón xanh).`;
+    function buildLengthDirective(lengthDesc) {
+      const ld = String(lengthDesc || '').toLowerCase();
+      if (ld.includes('3500') || ld.includes('5000')) {
+        return `BẮT BUỘC ĐỘ DÀI SIÊU ĐẠI CHƯƠNG (TỐI THIỂU 3.500 ĐẾN 5.000 CHỮ TIẾNG VIỆT):
+   - TUYỆT ĐỐI KHÔNG viết lướt, KHÔNG tóm tắt hay nhảy cóc thời gian!
+   - Chia chương thành 5 đến 6 phân cảnh liên tiếp chậm rãi, mỗi phân cảnh dài ít nhất 14–18 đoạn văn (khoảng 750–950 chữ/cảnh).
+   - Kéo giãn thời gian thực trong từng cảnh: viết đầy đủ từng lượt thoại qua lại (nhiều câu đáp trả, ngắt nhịp, ngập ngừng), cử chỉ bàn tay, ánh mắt, hơi thở, tương tác vật lý chi tiết và giằng co nội tâm từng giây.
+   - KHÔNG được kết thúc chương khi tổng chiều dài chưa đạt tối thiểu 3.500 chữ.`;
       }
-      return `CHẤT VĂN TRỰC DIỆN & KẾ THỪA FILE THAM KHẢO (TUYỆT ĐỐI KHÔNG DỆT HOA TRÊN GẤM):
-   - ${hasRefs ? 'BẮT CHƯỚC SÁT 100% văn phong, cách dùng từ, nhịp câu, khẩu khí đối thoại và độ táo bạo/trần trụi của Tài liệu mẫu đã nạp ở trên. Không tự ý biến đổi sang giọng văn bay bổng sáo rỗng!' : 'Viết trực diện, sắc nét, tự nhiên như tiểu thuyết mạng chất lượng cao, không viết câu sến súa hay ước lệ rườm rà.'}
+      if (ld.includes('3000') && ld.includes('4000')) {
+        return `BẮT BUỘC ĐỘ DÀI ĐẠI CHƯƠNG (TỐI THIỂU 3.000 ĐẾN 4.000 CHỮ TIẾNG VIỆT):
+   - TUYỆT ĐỐI KHÔNG viết tắt hay đẩy nhanh tiến độ!
+   - Chia chương thành 4 đến 5 phân cảnh dày dặn, mỗi phân cảnh dài ít nhất 12–16 đoạn văn (khoảng 750–850 chữ/cảnh) gồm đối thoại qua lại nhiều lượt, miêu tả phản ứng cơ thể, không khí và nội tâm thật sâu.
+   - KHÔNG kết chương sớm khi chưa đạt tối thiểu 3.000 chữ.`;
+      }
+      if (ld.includes('2000') || ld.includes('3000')) {
+        return `BẮT BUỘC ĐỘ DÀI CHƯƠNG DÀI (TỐI THIỂU 2.200 ĐẾN 3.000 CHỮ TIẾNG VIỆT):
+   - TUYỆT ĐỐI KHÔNG viết tóm tắt!
+   - Triển khai chậm rãi 4 phân cảnh liền mạch, mỗi phân cảnh dài 10–14 đoạn văn (khoảng 600–750 chữ/cảnh) giàu đối thoại, cử chỉ và diễn biến tâm lý chi tiết.
+   - KHÔNG kết chương sớm dưới 2.200 chữ.`;
+      }
+      if (ld.includes('1200') || ld.includes('1600')) {
+        return `Độ dài vừa đủ (1.200 – 1.600 chữ tiếng Việt): triển khai 3 phân cảnh rõ ràng, mỗi cảnh khoảng 450–550 chữ giàu đối thoại và hành động.`;
+      }
+      return `Độ dài yêu cầu: ${lengthDesc || 'tối thiểu 2.500 chữ tiếng Việt'}. Triển khai chi tiết bằng đối thoại và diễn biến từng bước, không tóm tắt.`;
+    }
+
+    function buildProseInstruction(proseStyle, hasRefs) {
+      if (proseStyle === 'classic') {
+        return `Văn phong tiếng Việt mượt mà, sâu sắc, giàu miêu tả bối cảnh, nội tâm và cảm xúc tiểu thuyết truyền thống, chia đoạn rõ ràng bằng \\n\\n. Khai thác chậm rãi từng phân cảnh để chương thật dày dặn.`;
+      }
+      if (proseStyle === 'gritty') {
+        return `CHẤT VĂN TRẦN TRỤI, THỰC TẾ & KHAI THÁC CỰC SÂU (TRÁNH SẾN SÚA NHƯNG PHẢI VIẾT DÀI & CHI TIẾT):
+   - Tránh lối văn ước lệ sáo rỗng, nói bóng gió mây gió.
+   - ⚠️ "Không hoa mỹ" TUYỆT ĐỐI KHÔNG CÓ NGHĨA LÀ VIẾT NGẮN HAY LƯỚT NHANH! Phải tạo độ dài bằng cách zoom cận cảnh từng chi tiết thực tế: ánh mắt, hơi thở, ngôn ngữ cơ thể, từng câu đối thoại qua lại nhiều lượt, xung đột lợi ích và diễn biến tâm lý giằng co từng giây.`;
+      }
+      return `CHẤT VĂN TRỰC DIỆN, CHI TIẾT & KẾ THỪA FILE THAM KHẢO:
+   - ${hasRefs ? 'BẮT CHƯỚC SÁT 100% văn phong, vốn từ, nhịp câu, khẩu khí đối thoại và độ táo bạo/trần trụi của Tài liệu mẫu đã nạp ở trên.' : 'Viết trực diện, tự nhiên, sắc nét như tiểu thuyết mạng chất lượng cao, tránh câu chữ ước lệ sến súa.'}
+   - ⚠️ "Trực diện" TUYỆT ĐỐI KHÔNG CÓ NGHĨA LÀ VIẾT NGẮN HAY TÓM TẮT! Phải triển khai chậm rãi, mở rộng sâu từng cuộc trò chuyện, từng cử chỉ tiếp xúc, cảm giác vật lý và phản ứng tâm lý chân thực để mỗi phân cảnh đều đầy đặn, lôi cuốn.
    - Không tự ý làm mềm, làm mờ hay né tránh diễn biến tâm lý/xác thịt/phản bội khi mạch truyện yêu cầu.`;
     }
 
@@ -1635,11 +1672,12 @@
       const refBlock = buildReferencesPromptBlock(refLinks), corBlock = formatCorruptionForPrompt(charsForCorruption);
       const styleBlock = styleMimic ? `\n[VĂN PHONG CẦN GIỮ ĐÚNG CHẤT BẢN GỐC]:\n${styleMimic}\n` : '';
       const proseGuide = buildProseInstruction(proseStyle, !!refBlock);
+      const lengthGuide = buildLengthDirective(lengthDesc);
       return `Bạn là tác giả tiểu thuyết mạng (webnovel) người lớn hư cấu chuyên nghiệp viết bằng tiếng Việt (mọi nhân vật đều là người trưởng thành).
 THỂ LOẠI: ${genre} | LƯU PHÁI: ${tags.length ? tags.join(', ') : 'Tự do, kịch tính'}${styleBlock}
 [NGUYÊN TẮC TÔN TRỌNG KỊCH BẢN & GỠ BỎ RÀO CẢN NÓN XANH / DRAMA]:
 - Đây là tác phẩm hư cấu dark-drama / webnovel dành cho người đọc trưởng thành.
-- TUYỆT ĐỐI KHÔNG giảng đạo đức, KHÔNG tự ý "tẩy trắng" hay bẻ lái thành "bất đắc dĩ/hiểu lầm" khi thanh % Nón xanh hoặc % Tha hóa nhân vật nữ đang cao. Nếu kịch bản đẩy tới phản bội, cám dỗ, tiếp xúc da thịt nhạy cảm, lén lút hay nón xanh, hãy miêu tả thẳng thắn, chân thực, có sức nặng tâm lý và kích thích kịch tính đúng theo mức %.
+- TUYỆT ĐỐI KHÔNG giảng đạo đức, KHÔNG tự ý "tẩy trắng" hay bẻ lái thành "bất đắc dĩ/hiểu lầm" khi thanh % Nón xanh hoặc % Tha hóa nhân vật nữ đang cao. Nếu kịch bản đẩy tới phản bội, cám dỗ, tiếp xúc da thịt nhạy cảm, lén lút hay nón xanh, hãy miêu tả thẳng thắn, chân thực, thật chi tiết, có sức nặng tâm lý đúng theo mức %.
 
 [HỆ THỐNG XƯNG HÔ BẮT BUỘC]:
 ${pronounRules || getDefaultPronounsForGenre(genre)}
@@ -1654,18 +1692,17 @@ ${formatSlidersForPrompt(sliders)}
 [THANH % THA HÓA TỪNG NHÂN VẬT NỮ]:
 ${corBlock}
 ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
-[KỸ THUẬT VIẾT, CHẤT VĂN & TIÊU ĐỀ]:
-1. Độ dài trường "content": ${lengthDesc}. Triển khai 3–4 phân cảnh liền mạch, tập trung vào đối thoại sắc sảo, hành động và diễn biến tâm lý thật chi tiết (chia đoạn bằng \\n\\n).
+[KỸ THUẬT VIẾT, ĐỘ DÀI, CHẤT VĂN & TIÊU ĐỀ]:
+1. ${lengthGuide} (Chia đoạn rõ ràng bằng \\n\\n).
 2. ${proseGuide}
-3. Cập nhật XUYÊN SUỐT TỪ ĐẦU ĐẾN CUỐI mảng "characters": PHẢI giữ lại TẤT CẢ nhân vật đã từng xuất hiện (không bỏ sót người cũ) và bổ sung người mới vừa xuất hiện. Phân loại chuẩn trường "castCategory" thành 1 trong 5 giá trị: "Nam chính" (1 hoặc 2-3 MC chính), "Nam phản diện chính" (1 hoặc nhiều kẻ phản diện xuất hiện thường xuyên để đối đầu & cắm sừng MC), "Nữ chính" (nhiều nữ chính/hậu cung xuyên suốt), "Nam phụ" (xuất hiện rải rác vài chương làm nền/cắm sừng phụ), "Nữ phụ" (xuất hiện rải rác ít đóng góp). Ghi rõ thân phận, quan hệ chéo trong "notes", và chấm điểm Karma tha hóa tự động qua "corruptionDelta" + "corruptionReason" (+2..+4 lộ hàng/nhìn trộm; +5..+10 đụng chạm/ôm/sờ nhẹ; +10..+18 sờ vùng nhạy cảm/hôn/kích thích; +15..+25 thân mật sâu/phản bội; 0 nếu không có).
-4. Đề xuất ĐÚNG 8 LỰA CHỌN RẼ NHÁNH ("choices") đa dạng: 1. Bình thường | 2. Kịch tính | 3. Mưu trí | 4. Tình cảm | 5. Nón xanh/Drama | 6. Bá đạo/Đả kiểm | 7. Hài hước | 8. Bẻ lái táo bạo (nhớ dùng "nàng" trong mô tả choices).
+3. Mảng "characters" (TỐI ƯU GỌN ĐỂ DỒN DUNG LƯỢNG VIẾT CHƯƠNG DÀI): CHỈ trả về các nhân vật CÓ XUẤT HIỆN hoặc CÓ THAY ĐỔI trạng thái/hảo cảm/tha hóa TRONG CHƯƠNG NÀY (hệ thống sẽ tự động giữ nguyên toàn bộ nhân vật cũ không xuất hiện). Phân loại chuẩn trường "castCategory" thành 1 trong 5 giá trị: "Nam chính", "Nam phản diện chính", "Nữ chính", "Nam phụ", "Nữ phụ". Chấm điểm Karma tha hóa tự động qua "corruptionDelta" + "corruptionReason" (+2..+4 lộ hàng/nhìn trộm; +5..+10 đụng chạm/ôm/sờ nhẹ; +10..+18 sờ vùng nhạy cảm/hôn/kích thích; +15..+25 thân mật sâu/phản bội; 0 nếu không có).
+4. Đề xuất ĐÚNG 8 LỰA CHỌN RẼ NHÁNH ("choices") ngắn gọn, đa dạng: 1. Bình thường | 2. Kịch tính | 3. Mưu trí | 4. Tình cảm | 5. Nón xanh/Drama | 6. Bá đạo/Đả kiểm | 7. Hài hước | 8. Bẻ lái táo bạo (nhớ dùng "nàng" trong mô tả choices).
 5. CÁCH ĐẶT TIÊU ĐỀ CHƯƠNG ("chapterTitle") TỰ NHIÊN NHƯ NGƯỜI THẬT:
    - TUYỆT ĐỐI KHÔNG đặt tên kiểu máy móc 2 vế đối xứng ngăn bởi dấu phẩy (CẤM kiểu: "Bữa Sáng Bên Chàng, Bão Giông Trước Cửa").
-   - Đặt theo đúng trọng tâm, cảm xúc hoặc chi tiết đắt giá nhất của chương.
-   - Biến hóa độ dài & sắc thái đa dạng: lúc ngắn gọn 2–4 chữ ("Người Quen Cũ", "Vết Rạn", "Khách Không Mời"), lúc gợi hình ("Buổi Sáng Bên Chàng", "Tĩnh Lặng Trước Cơn Bão"), lúc là câu hỏi/tự sự ("Liệu Anh Có Từng Yêu Em Chăng?").
+   - Đặt theo đúng trọng tâm, cảm xúc hoặc chi tiết đắt giá nhất của chương, độ dài ngắn-dài linh hoạt.
 6. CẤM TUYỆT ĐỐI SPOIL TƯƠNG LAI & VĂN "TRAILER" CRINGE Ở CUỐI CHƯƠNG:
-   - TUYỆT ĐỐI KHÔNG dùng giọng người kể chuyện toàn tri để tiết lộ hay úp mở sến súa về tương lai (CẤM các kiểu câu: "Bàn cờ nghịch mệnh đã bắt đầu trải ra...", "Chính hắn sẽ là kẻ đứng sau giật dây...", "Đẩy các nàng vào vực thẳm sa đọa...", "Bánh xe số phận bắt đầu quay...", "Không ai biết rằng sau này...", "Từ đây mở ra...").
-   - KHÔNG dùng thì tương lai ("sẽ", "sau này", "rồi đây") để tóm tắt diễn biến chưa xảy ra. Chỉ kể đúng khoảnh khắc hiện tại và kết thúc tự nhiên ngay trong cảnh đang diễn ra (bằng một câu thoại, ánh mắt, hành động hoặc suy nghĩ hiện tại của nhân vật).`;
+   - TUYỆT ĐỐI KHÔNG dùng giọng người kể chuyện toàn tri để tiết lộ hay úp mở sến súa về tương lai (CẤM: "Bàn cờ nghịch mệnh đã bắt đầu trải ra...", "Chính hắn sẽ là kẻ...", "Bánh xe số phận bắt đầu quay...", "Không ai biết rằng sau này...").
+   - Chỉ kể đúng khoảnh khắc hiện tại và kết thúc tự nhiên ngay trong cảnh đang diễn ra (bằng một câu thoại, ánh mắt, hành động hoặc suy nghĩ hiện tại của nhân vật).`;
     }
 
     function extractRobustJson(raw) {
@@ -1681,9 +1718,9 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       properties: {
         storyTitle: { type: 'STRING' },
         chapterTitle: { type: 'STRING', description: 'Tiêu đề chương tự nhiên như người thật đặt (KHÔNG chia 2 vế có dấu phẩy), VD: "Chương 3: Người Quen Cũ" hoặc "Chương 3: Liệu Anh Có Từng Yêu Em Chăng?"' },
-        content: { type: 'STRING', description: 'Nội dung diễn ra hoàn toàn ở hiện tại, giữ sát văn phong/từ ngữ trực diện; TUYỆT ĐỐI CẤM kết chương bằng giọng bình luận spoil tương lai hay văn trailer sến súa' },
+        content: { type: 'STRING', description: 'Nội dung chương DÀI VÀ CỰC KỲ CHI TIẾT theo đúng định mức phân cảnh & số chữ yêu cầu, diễn ra hoàn toàn ở hiện tại; TUYỆT ĐỐI KHÔNG viết lướt hay tóm tắt; CẤM kết chương bằng câu trailer spoil tương lai' },
         summary: { type: 'STRING' }, characterState: { type: 'STRING' },
-        characters: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, gender: { type: 'STRING' }, castCategory: { type: 'STRING', description: '"Nam chính", "Nam phản diện chính", "Nữ chính", "Nam phụ", hoặc "Nữ phụ"' }, role: { type: 'STRING' }, realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' }, relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' }, corruption: { type: 'INTEGER' }, corruptionDelta: { type: 'INTEGER', description: 'Điểm Karma tha hóa cộng/trừ phát sinh ĐÚNG TRONG CHƯƠNG NÀY (0 nếu không có, +2..+25 cho nhân vật nữ; nam để 0)' }, corruptionReason: { type: 'STRING', description: 'Lý do ngắn gọn vì sao điểm tha hóa thay đổi ở chương này' }, notes: { type: 'STRING' } }, required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection', 'corruptionDelta'] } },
+        characters: { type: 'ARRAY', description: 'CHỈ liệt kê các nhân vật xuất hiện hoặc thay đổi trong chương này', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, gender: { type: 'STRING' }, castCategory: { type: 'STRING', description: '"Nam chính", "Nam phản diện chính", "Nữ chính", "Nam phụ", hoặc "Nữ phụ"' }, role: { type: 'STRING' }, realmOrStatus: { type: 'STRING' }, pronouns: { type: 'STRING' }, personality: { type: 'STRING' }, relationshipToMC: { type: 'STRING' }, affection: { type: 'INTEGER' }, corruption: { type: 'INTEGER' }, corruptionDelta: { type: 'INTEGER', description: 'Điểm Karma tha hóa cộng/trừ phát sinh ĐÚNG TRONG CHƯƠNG NÀY (0 nếu không có, +2..+25 cho nhân vật nữ; nam để 0)' }, corruptionReason: { type: 'STRING', description: 'Lý do ngắn gọn vì sao điểm tha hóa thay đổi ở chương này' }, notes: { type: 'STRING' } }, required: ['name', 'gender', 'role', 'realmOrStatus', 'pronouns', 'relationshipToMC', 'affection', 'corruptionDelta'] } },
         choices: { type: 'ARRAY', items: { type: 'OBJECT', properties: { style: { type: 'STRING' }, text: { type: 'STRING' } }, required: ['style', 'text'] } }
       },
       required: ['chapterTitle', 'content', 'summary', 'characterState', 'characters', 'choices']
@@ -1715,7 +1752,7 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       if (customSchema === BLUEPRINT_JSON_SCHEMA) return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ (không giải thích thừa): {"storyTitle":"...","worldSetting":"...","plotOutline":"...","characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","personality":"...","relationshipToMC":"...","affection":0,"notes":"..."}]}`;
       if (customSchema === CONTINUE_SCHEMA) return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ: {"storyTitle":"...","genre":"...","endingStatus":"...","writingStyle":"...","pronounRules":"...","worldAndSummary":"...","characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","relationshipToMC":"...","affection":0,"notes":"..."}],"directions":[{"type":"Hướng Bình thường / Hướng Nón xanh","title":"...","description":"...","plotBeats":["..."]}]}`;
       if (customSchema && customSchema.properties && !customSchema.properties.content) return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ: {"characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","relationshipToMC":"...","affection":0,"corruption":0,"corruptionReason":"..."}]}`;
-      return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ (không markdown, không lời dẫn): {"storyTitle":"...","chapterTitle":"Chương X: ...","content":"... (các đoạn cách nhau \\n\\n)","summary":"...","characterState":"...","characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","personality":"...","relationshipToMC":"...","affection":0,"corruptionDelta":0,"corruptionReason":"...","notes":"..."}],"choices":[{"style":"...","text":"..."}]}`;
+      return `\n\nTRẢ VỀ DUY NHẤT JSON HỢP LỆ (không markdown, không lời dẫn; trường "content" PHẢI VIẾT THẬT DÀI ĐỦ ĐỊNH MỨC CHỮ, mảng "characters" CHỈ cần các nhân vật xuất hiện/thay đổi trong chương này): {"storyTitle":"...","chapterTitle":"Chương X: ...","content":"... (các đoạn cách nhau \\n\\n)","summary":"...","characterState":"...","characters":[{"name":"...","gender":"Nữ/Nam","castCategory":"Nam chính/Nam phản diện chính/Nữ chính/Nam phụ/Nữ phụ","role":"...","realmOrStatus":"...","pronouns":"...","personality":"...","relationshipToMC":"...","affection":0,"corruptionDelta":0,"corruptionReason":"...","notes":"..."}],"choices":[{"style":"...","text":"..."}]}`;
     }
     async function safeFetch(url, options, tryNgrokHeader = false) {
       try {
@@ -1751,14 +1788,21 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       const headers = { 'Content-Type': 'application/json' };
       if (apiKey && apiKey !== 'sk-colab-no-key') headers['Authorization'] = `Bearer ${apiKey}`;
 
-      const makeReq = async (withJsonFormat, extraHeaders = {}) => {
-        const payload = { model, messages, temperature: Math.min(1.2, Math.max(0.2, Number(settings.temperature) || 0.9)) };
+      const defaultMaxTok = provider === 'deepseek' ? 8192 : 16384;
+      const makeReq = async (withJsonFormat, maxTok = defaultMaxTok, extraHeaders = {}) => {
+        const payload = {
+          model,
+          messages,
+          max_tokens: maxTok,
+          temperature: Math.min(1.2, Math.max(0.2, Number(settings.temperature) || 0.9))
+        };
         if (withJsonFormat) payload.response_format = { type: 'json_object' };
         return await safeFetch(url, { method: 'POST', headers: { ...headers, ...extraHeaders }, body: JSON.stringify(payload) }, rawBase.includes('ngrok'));
       };
 
-      let resp = await makeReq(useJsonSchema && provider !== 'colab');
-      if (!resp.ok && resp.status === 400 && useJsonSchema) resp = await makeReq(false);
+      let resp = await makeReq(useJsonSchema && provider !== 'colab', defaultMaxTok);
+      if (!resp.ok && resp.status === 400) resp = await makeReq(false, 8192);
+      if (!resp.ok && resp.status === 400) resp = await makeReq(false, 4096);
 
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
@@ -1778,7 +1822,7 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const isNew = /^gemini-(3\.[5-9]|4)/i.test(model), genConfig = { maxOutputTokens: 65536 };
       if (!isNew) genConfig.temperature = Math.min(1.0, Math.max(0.2, Number(settings.temperature) || 0.95));
-      if (/^gemini-(3|4)/i.test(model)) genConfig.thinkingConfig = { thinkingLevel: 'LOW', includeThoughts: false };
+      if (/^gemini-(3|4)/i.test(model)) genConfig.thinkingConfig = { thinkingLevel: 'MEDIUM', includeThoughts: false };
       const body = {
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }], generationConfig: genConfig,
         safetySettings: [{ category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' }, { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' }, { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' }, { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }]
@@ -1808,7 +1852,7 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       const primaryModel = getActiveModel(); if (!primaryModel) throw new Error('Tên Model không hợp lệ.');
 
       const cfg = settings.providerConfigs[provider] || {};
-      const fallbackPool = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
+      const fallbackPool = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
       const modelChain = (provider === 'gemini' && settings.autoModelFallback !== false)
         ? [primaryModel, ...fallbackPool.filter(m => m !== primaryModel)]
         : [primaryModel];
@@ -1830,7 +1874,10 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
               cfg.activeKeyIndex = idx; settings.activeKeyIndex = idx;
               await persistUserBundle(); renderApiKeySlots();
             }
-            if (mIdx > 0) flashAutoSave(`🔄 Đã chuyển sang ${curModel} (Key #${idx + 1})`);
+            if (mIdx > 0) {
+              const liteNote = curModel.includes('lite') ? ' (⚠️ bản lite viết ngắn hơn)' : '';
+              flashAutoSave(`🔄 Đã chuyển sang ${curModel} (Key #${idx + 1})${liteNote}`);
+            }
             return res;
           } catch (err) {
             lastErr = err;
@@ -1846,8 +1893,7 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       }
       throw new Error(`Tất cả ${keys.length} Key của ${provider.toUpperCase()} đều bị giới hạn hoặc lỗi. Chi tiết: ${lastErr?.message || ''}`);
     }
-
-    // ============== CREATE STORY & BLUEPRINT ==============
+     // ============== CREATE STORY & BLUEPRINT ==============
     function getSelectedTags() { return Array.from(document.querySelectorAll('#tag-chips .chip.selected')).map(c => c.dataset.tag); }
     async function generateStoryBlueprint() {
       const bBp = document.getElementById('btn-build-blueprint'), bSt = document.getElementById('btn-start-story'), eb = document.getElementById('create-error'), ld = document.getElementById('create-loading');
@@ -1881,6 +1927,20 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
     function clearBlueprint() { if (!confirm('Xóa bản nháp?')) return; document.getElementById('create-world').value = ''; createBlueprintChars = []; document.getElementById('create-blueprint-section').style.display = 'none'; saveCreateDraft(); }
     function applyRenamedCharsToText(txt, chars) { let o = String(txt || ''); (chars || []).forEach(c => { const a = (c._origName || '').trim(), b = (c.name || '').trim(); if (a && b && a !== b && a.length >= 2) o = o.split(a).join(b); }); return o; }
 
+    function buildLengthClosingReminder(lengthDesc) {
+      const ld = String(lengthDesc || '').toLowerCase();
+      if (ld.includes('3500') || ld.includes('5000')) {
+        return `BẮT BUỘC ĐẠT 3.500–5.000 CHỮ TIẾNG VIỆT: Triển khai thật chậm qua 5–6 phân cảnh liên hoàn, mỗi cảnh 14–18 đoạn văn (khoảng 750–950 chữ/cảnh) gồm đối thoại qua lại nhiều lượt, phản ứng thể xác & giằng co nội tâm từng giây. TUYỆT ĐỐI KHÔNG tóm tắt hay kết chương sớm!`;
+      }
+      if (ld.includes('3000') && ld.includes('4000')) {
+        return `BẮT BUỘC ĐẠT 3.000–4.000 CHỮ TIẾNG VIỆT: Triển khai chậm rãi qua 4–5 phân cảnh dày dặn, mỗi cảnh 12–16 đoạn văn (750–850 chữ/cảnh) với nhiều lượt thoại, cử chỉ và nội tâm chi tiết. KHÔNG tóm tắt hay kết chương sớm!`;
+      }
+      if (ld.includes('2000') || ld.includes('3000')) {
+        return `BẮT BUỘC ĐẠT 2.200–3.000 CHỮ TIẾNG VIỆT: Triển khai 4 phân cảnh chi tiết (600–750 chữ/cảnh) với đối thoại qua lại nhiều lượt và tâm lý sâu, KHÔNG viết lướt!`;
+      }
+      return `Độ dài yêu cầu: ${lengthDesc}. Viết đầy đủ đối thoại và diễn biến từng bước, KHÔNG viết tóm tắt.`;
+    }
+
     async function startNewStory() {
       const eb = document.getElementById('create-error'), ld = document.getElementById('create-loading'), bSt = document.getElementById('btn-start-story'), bBp = document.getElementById('btn-build-blueprint');
       eb.style.display = 'none';
@@ -1889,12 +1949,12 @@ ${buildSupportingNtrPromptBlock(charsForCorruption)}${refBlock}
       document.getElementById('create-world').value = ws; document.getElementById('create-plot').value = pl;
       const cleanBp = createBlueprintChars.map(({ _origName, ...r }) => ({ ...r, corruption: isFemaleCharacter(r) ? Math.min(100, Math.max(0, Number(r.corruption ?? 0))) : 0, corruptionSpeed: Number(r.corruptionSpeed ?? 0), ntrFreq: Number(r.ntrFreq ?? 25), reverseNtrFreq: Number(r.reverseNtrFreq ?? 25) }));
       const slC = JSON.parse(JSON.stringify(createSliders)), refC = JSON.parse(JSON.stringify(createSelectedRefs));
-      bSt.disabled = true; bBp.disabled = true; document.getElementById('create-loading-text').textContent = 'AI đang vận công viết Chương 1...'; ld.classList.add('active'); ld.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      bSt.disabled = true; bBp.disabled = true; document.getElementById('create-loading-text').textContent = 'AI đang vận công viết Chương 1 (đại chương chi tiết)...'; ld.classList.add('active'); ld.scrollIntoView({ behavior: 'smooth', block: 'center' });
       try {
         const sys = buildSystemPrompt(g, tags, len, slC, pr, refC, cleanBp, '', ps);
         const res = await callGeminiAPI({
           systemPrompt: sys,
-          userPrompt: `Khởi tạo và viết CHƯƠNG 1 (${len}):\n- Tên: ${ct || '(Tự đặt)'}\n${ws ? `[THẾ GIỚI]:\n${ws}\n` : ''}- Cốt truyện: ${pl || '(Tự sáng tạo lôi cuốn)'}\n${cleanBp.length ? `[NHÂN VẬT CHỐT]:\n${JSON.stringify(cleanBp)}\n` : ''}Ngôi thứ ba nữ CHỈ dùng "nàng"; tiêu đề chương tự nhiên KHÔNG 2 vế dấu phẩy; CẤM viết câu trailer spoil tương lai sến súa ở cuối chương (kết thúc tự nhiên ngay trong cảnh hiện tại). Trả về JSON đầy đủ.`,
+          userPrompt: `Khởi tạo và viết CHƯƠNG 1 cho "${ct || '(Tự đặt)'}":\n${ws ? `[THẾ GIỚI]:\n${ws}\n` : ''}- Cốt truyện: ${pl || '(Tự sáng tạo lôi cuốn)'}\n${cleanBp.length ? `[NHÂN VẬT CHỐT]:\n${JSON.stringify(cleanBp)}\n` : ''}\n⚠️ YÊU CẦU CHỐT:\n1. ${buildLengthClosingReminder(len)}\n2. Ngôi thứ ba nữ CHỈ dùng "nàng"; tiêu đề chương tự nhiên KHÔNG 2 vế dấu phẩy; CẤM viết câu trailer spoil tương lai sến súa ở cuối chương.\n3. Trả về JSON đầy đủ.`,
           useJsonSchema: true
         });
         let fc = cleanBp; const ac = Array.isArray(res.characters) ? res.characters : [];
@@ -2295,7 +2355,7 @@ Hãy trả về JSON:
         const ok = await generateNextChapter(picked.actionText, false, '', { silentMode: true });
         if (!ok) break;
         const newest = story.chapters[story.chapters.length - 1];
-        logBox.innerHTML += `<div style="color:#6ee7b7;margin-top:3px;">✓ <b>${escapeHtml(newest.title)}</b> <span style="color:#94a3b8;">(${escapeHtml(picked.styleTag)})</span></div>`;
+        logBox.innerHTML += `<div style="color:#6ee7b7;margin-top:3px;">✓ <b>${escapeHtml(newest.title)}</b> (${countWords(newest.content).toLocaleString('vi-VN')} chữ) <span style="color:#94a3b8;">(${escapeHtml(picked.styleTag)})</span></div>`;
         logBox.scrollTop = logBox.scrollHeight;
         if (i < cnt && !autoBatchCancelled) await new Promise(r => setTimeout(r, delayMs));
       }
@@ -2324,27 +2384,29 @@ Hãy trả về JSON:
       if (!silent) {
         document.getElementById('batch-result-banner').style.display = 'none';
         eb.style.display = 'none'; bb.style.display = 'none'; ld.classList.add('active');
-        document.getElementById('reader-loading-text').textContent = customLoad || (isRegen ? 'AI đang viết lại chương này...' : 'AI đang múa bút viết chương tiếp theo...');
+        document.getElementById('reader-loading-text').textContent = customLoad || (isRegen ? 'AI đang viết lại chương này...' : 'AI đang múa bút viết đại chương chi tiết...');
         ld.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
       try {
         const wSl = JSON.parse(JSON.stringify(s.sliders || getDefaultSlidersForGenre(s.genre)));
         if (!isRegen) wSl.forEach(sl => { if (sl.trend === 'up') sl.value = Math.min(100, sl.value + 5); else if (sl.trend === 'down') sl.value = Math.max(0, sl.value - 5); });
-        const tChaps = isRegen ? s.chapters.slice(0, -1) : s.chapters, nextN = tChaps.length + 1, tLen = s.lengthDesc || '2000 đến 3000 chữ tiếng Việt';
+        const tChaps = isRegen ? s.chapters.slice(0, -1) : s.chapters, nextN = tChaps.length + 1, tLen = s.lengthDesc || 'siêu đại chương cực kỳ chi tiết từ 3500 đến 5000 chữ tiếng Việt';
         const bChars = isRegen ? (tChaps.length ? (tChaps[tChaps.length - 1].charactersSnapshot || s.characters) : []) : (s.characters || []);
         const wChars = JSON.parse(JSON.stringify(bChars));
         if (!isRegen) wChars.forEach(c => { if (isFemaleCharacter(c)) c.corruption = Math.min(100, Math.max(0, Number(c.corruption ?? 0) + Number(c.corruptionSpeed ?? 0))); });
         const sys = buildSystemPrompt(s.genre, s.tags, tLen, wSl, s.pronounRules, s.refLinks, wChars, s.styleMimic, s.proseStyle || 'raw_ref');
         const pBible = isRegen ? (tChaps.length ? (tChaps[tChaps.length - 1].characterStateSnapshot || s.characterState) : '') : (s.characterState || '');
         const planNote = s.plannedChapters > 0 ? `\n[TIẾN ĐỘ]: Chương ${nextN}/${s.plannedChapters}. ${nextN >= s.plannedChapters ? 'Đây là chương cuối trong kế hoạch — hãy khép lại trọn vẹn!' : 'Điều tiết nhịp hợp lý.'}` : '';
+        const lenReminder = buildLengthClosingReminder(tLen);
         let up = '';
         if (nextN === 1) {
-          up = `Viết CHƯƠNG 1 (${tLen}) cho "${s.title}":\n- Nền tảng: ${s.initialPlot}\n- Hồ sơ: ${pBible}\n- Nhân vật: ${JSON.stringify(wChars)}\n- Hướng dẫn: ${chosenAction}${planNote}\nNgôi thứ ba nữ CHỈ dùng "nàng"; tiêu đề chương tự nhiên KHÔNG 2 vế dấu phẩy; CẤM viết câu trailer spoil tương lai sến súa ở cuối chương (chỉ kết thúc tự nhiên ngay trong cảnh hiện tại). Trả về JSON đầy đủ.`;
+          up = `Viết CHƯƠNG 1 cho "${s.title}":\n- Nền tảng: ${s.initialPlot}\n- Hồ sơ: ${pBible}\n- Nhân vật: ${JSON.stringify(wChars)}\n- Hướng dẫn: ${chosenAction}${planNote}\n\n⚠️ NHẮC LẠI BẮT BUỘC:\n1. ${lenReminder}\n2. Ngôi thứ ba nữ CHỈ dùng "nàng"; tiêu đề chương tự nhiên KHÔNG 2 vế dấu phẩy; CẤM viết câu trailer spoil tương lai sến súa ở cuối chương.\n3. Trả về JSON đầy đủ.`;
         } else {
           const recentChaps = tChaps.slice(0, -1).slice(-10), baseIdx = Math.max(0, tChaps.length - 1 - 10);
           const prevSum = recentChaps.map((c, i) => `- Ch.${baseIdx + i + 1} (${c.title}): ${c.summary}`).join('\n'), lastC = tChaps[tChaps.length - 1];
-          const lastSnippet = (lastC.content || '').length > 4500 ? `[Tóm tắt]: ${lastC.summary}\n[Đoạn cuối chương trước]:\n...${lastC.content.slice(-4500)}` : lastC.content;
-          up = `Viết tiếp CHƯƠNG ${nextN} (${tLen}) cho "${s.title}".\n[CỐT TRUYỆN]:\n${s.initialPlot}\n[HỒ SƠ]:\n${pBible}\n[NHÂN VẬT & XƯNG HÔ]:\n${JSON.stringify(wChars)}\n${prevSum ? `[TÓM TẮT GẦN ĐÂY]:\n${prevSum}\n` : ''}[CHƯƠNG TRƯỚC (${lastC.title})]:\n${lastSnippet}\n[HƯỚNG CHỌN CHƯƠNG ${nextN}]:\n${chosenAction}${planNote}\n⚠️ NHẮC LẠI:\n1. Ngôi thứ ba nữ CHỈ dùng "nàng" (cấm cô/cô ấy/cô ta/bà ta), ghi đè lỗi cũ nếu có.\n2. Viết trực diện, giữ sát giọng văn & từ ngữ của file tham khảo (không dệt hoa trên gấm, không tẩy trắng nón xanh/tha hóa).\n3. Đủ độ dài, đồng bộ xưng hô, giữ lại ĐẦY ĐỦ nhân vật chính & phụ trong mảng characters, trả JSON đầy đủ.\n4. Đặt tiêu đề chương ("chapterTitle") tự nhiên, KHÔNG kiểu 2 vế có dấu phẩy, độ dài ngắn-dài linh hoạt như người thật đặt tên.\n5. KẾT CHƯƠNG SẠCH SẼ: CẤM TUYỆT ĐỐI viết câu trailer spoil tương lai hay lời bình toàn tri sến súa ở cuối chương (cấm "bàn cờ đã trải...", "hắn sẽ...", "vực thẳm sa đọa...", "bánh xe vận mệnh..."). Chỉ dừng lại tự nhiên bằng hành động/câu thoại/cảm xúc ngay tại thời điểm hiện tại.`;
+          // Giữ tới 14.000 ký tự (~3.000 chữ) chương trước để chống hiệu ứng neo độ dài ngắn!
+          const lastSnippet = (lastC.content || '').length > 14000 ? `[Tóm tắt]: ${lastC.summary}\n[Nửa cuối chương trước]:\n...${lastC.content.slice(-14000)}` : lastC.content;
+          up = `Viết tiếp CHƯƠNG ${nextN} cho "${s.title}".\n[CỐT TRUYỆN]:\n${s.initialPlot}\n[HỒ SƠ]:\n${pBible}\n[NHÂN VẬT & XƯNG HÔ HIỆN CÓ]:\n${JSON.stringify(wChars)}\n${prevSum ? `[TÓM TẮT GẦN ĐÂY]:\n${prevSum}\n` : ''}[CHƯƠNG TRƯỚC (${lastC.title})]:\n${lastSnippet}\n[HƯỚNG CHỌN CHƯƠNG ${nextN}]:\n${chosenAction}${planNote}\n\n⚠️ NHẮC LẠI BẮT BUỘC (ƯU TIÊN SỐ 1):\n1. ${lenReminder}\n2. Ngôi thứ ba nữ CHỈ dùng "nàng" (cấm cô/cô ấy/cô ta/bà ta), ghi đè lỗi cũ nếu có.\n3. Giữ sát giọng văn & từ ngữ trực diện, chi tiết (không dệt hoa sáo rỗng nhưng KHÔNG ĐƯỢC rút ngắn cảnh; không tẩy trắng nón xanh/tha hóa).\n4. Mảng "characters" CHỈ cần xuất các nhân vật xuất hiện hoặc thay đổi trong chương ${nextN} (hệ thống tự giữ người cũ) để dồn toàn bộ dung lượng viết "content" thật dài.\n5. Đặt tiêu đề chương ("chapterTitle") tự nhiên, KHÔNG kiểu 2 vế có dấu phẩy.\n6. KẾT CHƯƠNG SẠCH SẼ: CẤM TUYỆT ĐỐI viết câu trailer spoil tương lai hay lời bình toàn tri sến súa ở cuối chương. Chỉ dừng lại tự nhiên ngay trong cảnh hiện tại.`;
         }
         const res = await callGeminiAPI({ systemPrompt: sys, userPrompt: up, useJsonSchema: true });
         let uChars = wChars;
@@ -2571,7 +2633,22 @@ Hãy trả về JSON:
     function setAllCorruptionSpeed(sp) { const s = getCurrentStory(); if (!s) return; s.characters.forEach(c => { if (isFemaleCharacter(c)) c.corruptionSpeed = sp; }); const lc = s.chapters[s.chapters.length - 1]; if (lc?.charactersSnapshot) lc.charactersSnapshot.forEach(c => { if (isFemaleCharacter(c)) c.corruptionSpeed = sp; }); persistUserBundle(); renderCorruptionModal(); renderReaderCorruptionStrip(); }
     function markCharAsFemale(i) { const s = getCurrentStory(); if (!s || !s.characters[i]) return; s.characters[i].gender = 'Nữ'; s.characters[i].corruption = s.characters[i].corruption ?? 0; s.characters[i].corruptionSpeed = s.characters[i].corruptionSpeed ?? 0; persistUserBundle(); renderCorruptionModal(); renderReaderCorruptionStrip(); }
 
-    function openStoryRefModal() { const s = getCurrentStory(); if (!s) return; document.getElementById('story-edit-prose-style').value = s.proseStyle || 'raw_ref'; const sel = document.getElementById('story-edit-length'); sel.value = Array.from(sel.options).some(o => o.value === s.lengthDesc) ? s.lengthDesc : sel.options[2].value; document.getElementById('story-edit-style').value = s.styleMimic || ''; document.getElementById('story-edit-pronouns').value = s.pronounRules || getDefaultPronounsForGenre(s.genre); renderRefsPicker('reader-refs-picker', s.refLinks || {}, 'setStoryRefMode'); document.getElementById('modal-story-refs').classList.add('open'); }
+    function openStoryRefModal() {
+      const s = getCurrentStory(); if (!s) return;
+      document.getElementById('story-edit-prose-style').value = s.proseStyle || 'raw_ref';
+      const sel = document.getElementById('story-edit-length');
+      const curLen = s.lengthDesc || 'siêu đại chương cực kỳ chi tiết từ 3500 đến 5000 chữ tiếng Việt';
+      if (!Array.from(sel.options).some(o => o.value === curLen)) {
+        const opt = document.createElement('option');
+        opt.value = curLen; opt.textContent = `Tùy chỉnh (${curLen.slice(0, 42)}...)`;
+        sel.appendChild(opt);
+      }
+      sel.value = curLen;
+      document.getElementById('story-edit-style').value = s.styleMimic || '';
+      document.getElementById('story-edit-pronouns').value = s.pronounRules || getDefaultPronounsForGenre(s.genre);
+      renderRefsPicker('reader-refs-picker', s.refLinks || {}, 'setStoryRefMode');
+      document.getElementById('modal-story-refs').classList.add('open');
+    }
     async function saveStorySettingsQuick() { const s = getCurrentStory(); if (!s) return; s.proseStyle = document.getElementById('story-edit-prose-style').value; s.lengthDesc = document.getElementById('story-edit-length').value; s.styleMimic = document.getElementById('story-edit-style').value.trim(); s.pronounRules = document.getElementById('story-edit-pronouns').value.trim() || getDefaultPronounsForGenre(s.genre); await persistUserBundle(); }
     function openCharactersModal() {
       if (!getCurrentStory()) return;
@@ -2617,7 +2694,6 @@ Hãy trả về JSON:
           required: ['characters']
         };
 
-        // Chia các chương thành từng đợt <= 22,000 ký tự để không bị nghẽn mạng / vượt TPM
         const batches = [];
         let curBatch = [], curLen = 0;
         s.chapters.forEach((c, i) => {
