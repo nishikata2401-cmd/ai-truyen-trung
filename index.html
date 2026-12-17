@@ -481,6 +481,12 @@
         <button type="button" class="btn btn-danger btn-sm" onclick="deleteChapterByIdx(currentChapterIdx)">🗑️ Xóa chương</button>
       </div>
       <div id="reader-error" class="alert alert-err mt-16" style="display:none;"></div>
+      <div id="reader-soft-retry" class="card" style="display:none; padding:12px; border-color:rgba(168,85,247,.5);">
+        <div class="text-muted" style="font-size:12px; margin-bottom:8px;">
+          💡 Máy chủ AI vừa chặn do gặp từ ngữ nhạy cảm. Bấm nút dưới để tự động tiết chế từ khóa thô, chuyển sang <b>tả tâm lý, đối thoại ẩn ý &amp; hạ màn</b> mà vẫn giữ đúng mạch truyện:
+        </div>
+        <button type="button" class="btn btn-purple btn-sm" onclick="retryWithSoftFraming()">🎭 Lách khéo (Chuyển Tả Tâm Lý &amp; Viết Tiếp)</button>
+      </div>
       <div id="reader-loading" class="loading-box">
         <div class="spinner"></div>
         <div id="reader-loading-text">AI đang múa bút viết chương tiếp theo...</div>
@@ -1043,7 +1049,7 @@
 
     let authMode = 'login', currentUser = null, localUsers = {}, stories = [], refLibrary = [];
     let settings = { provider: 'gemini', providerConfigs: {}, apiKey: '', apiKeys: [], activeKeyIndex: 0, autoModelFallback: true, model: 'gemini-3.8-flash', customModel: '', baseUrl: '', temperature: 0.95, theme: 'dark', fontSize: 18, fontFamily: 'serif', bgImage: '', bgBlur: 6, bgOverlay: 82 };
-    let currentStoryId = null, currentChapterIdx = 0, selectedBranchIdx = null, selectedBranchAction = '';
+    let currentStoryId = null, currentChapterIdx = 0, selectedBranchIdx = null, selectedBranchAction = '', lastAttemptedAction = '';
     let createSliders = [], createSelectedRefs = {}, createBlueprintChars = [];
     let autosaveTimer = null, cloudSyncTimer = null, autoBatchCancelled = false, keysVisible = false, subbarVisible = true, batchCharFreqs = {};
     let contSourceMode = 'lib', contUploadedRawText = '', contUploadedFileName = '', contAnalysis = null, contBlueprintChars = [], contSelectedDirIdx = -1;
@@ -1668,10 +1674,15 @@
       return lines.length ? `\n[VAI TRÒ & TẦN SUẤT TUYẾN PHẢN DIỆN / NHÂN VẬT PHỤ]:\n${lines.join('\n')}\n` : '';
     }
 
-    function buildSystemPrompt(genre, tags, lengthDesc, sliders, pronounRules, refLinks, charsForCorruption, styleMimic = '', proseStyle = 'raw_ref') {
-      const refBlock = buildReferencesPromptBlock(refLinks), corBlock = formatCorruptionForPrompt(charsForCorruption);
+    function buildSystemPrompt(genre, tags, lengthDesc, sliders, pronounRules, refLinks, charsForCorruption, styleMimic = '', proseStyle = 'raw_ref', softMode = false) {
+      const refBlock = softMode ? '' : buildReferencesPromptBlock(refLinks);
+      const corBlock = softMode
+        ? 'Đang ở chế độ tả tâm lý ẩn ý: giữ nguyên xu hướng thay đổi tình cảm/trung thành và mâu thuẫn của các nhân vật nữ, nhưng diễn tả hoàn toàn bằng nội tâm, ánh mắt, đối thoại ẩn ý và kỹ thuật hạ màn tinh tế (KHÔNG dùng từ ngữ miêu tả trực diện bộ phận cơ thể hay hành vi nhạy cảm).'
+        : formatCorruptionForPrompt(charsForCorruption);
       const styleBlock = styleMimic ? `\n[VĂN PHONG CẦN GIỮ ĐÚNG CHẤT BẢN GỐC]:\n${styleMimic}\n` : '';
-      const proseGuide = buildProseInstruction(proseStyle, !!refBlock);
+      const proseGuide = softMode
+        ? 'CHẤT VĂN TẢ Ý & TÂM LÝ TINH TẾ: Viết như tiểu thuyết xuất bản chính thống, tập trung vào giằng xé nội tâm, bầu không khí căng thẳng, đối thoại hai tầng nghĩa và kỹ thuật hạ màn (fade-to-black), TUYỆT ĐỐI tránh mọi từ ngữ thô tục hay mô tả xác thịt trực diện.'
+        : buildProseInstruction(proseStyle, !!refBlock);
       const lengthGuide = buildLengthDirective(lengthDesc);
       return `Bạn là tác giả tiểu thuyết mạng (webnovel) người lớn hư cấu chuyên nghiệp viết bằng tiếng Việt (mọi nhân vật đều là người trưởng thành).
 THỂ LOẠI: ${genre} | LƯU PHÁI: ${tags.length ? tags.join(', ') : 'Tự do, kịch tính'}${styleBlock}
@@ -2172,6 +2183,7 @@ Hãy trả về JSON:
     function renderReader() {
       const s = getCurrentStory(); if (!s) return;
       document.getElementById('topbar-title').textContent = s.title; document.getElementById('reader-error').style.display = 'none';
+      const rsr = document.getElementById('reader-soft-retry'); if (rsr) rsr.style.display = 'none';
       selectedBranchIdx = null; selectedBranchAction = ''; document.getElementById('selected-branch-bar').style.display = 'none';
       if (!s.chapters.length) {
         document.getElementById('reader-chapter-title').textContent = 'Chưa có chương nào';
@@ -2377,13 +2389,19 @@ Hãy trả về JSON:
       }
     }
 
+    function retryWithSoftFraming() {
+      if (!lastAttemptedAction) return alert('Chưa có hướng rẽ nhánh trước đó để viết lại!');
+      generateNextChapter(lastAttemptedAction, false, '🎭 Đang viết lại theo lối tả tâm lý & ẩn ý...', { softMode: true });
+    }
+
     async function generateNextChapter(chosenAction, isRegen = false, customLoad = '', options = {}) {
       const s = getCurrentStory(); if (!s) return false;
-      const silent = !!options.silentMode;
-      const eb = document.getElementById('reader-error'), ld = document.getElementById('reader-loading'), bb = document.getElementById('branch-box');
+      lastAttemptedAction = chosenAction;
+      const silent = !!options.silentMode, softMode = !!options.softMode;
+      const eb = document.getElementById('reader-error'), sr = document.getElementById('reader-soft-retry'), ld = document.getElementById('reader-loading'), bb = document.getElementById('branch-box');
       if (!silent) {
         document.getElementById('batch-result-banner').style.display = 'none';
-        eb.style.display = 'none'; bb.style.display = 'none'; ld.classList.add('active');
+        eb.style.display = 'none'; if (sr) sr.style.display = 'none'; bb.style.display = 'none'; ld.classList.add('active');
         document.getElementById('reader-loading-text').textContent = customLoad || (isRegen ? 'AI đang viết lại chương này...' : 'AI đang múa bút viết đại chương chi tiết...');
         ld.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
@@ -2394,19 +2412,22 @@ Hãy trả về JSON:
         const bChars = isRegen ? (tChaps.length ? (tChaps[tChaps.length - 1].charactersSnapshot || s.characters) : []) : (s.characters || []);
         const wChars = JSON.parse(JSON.stringify(bChars));
         if (!isRegen) wChars.forEach(c => { if (isFemaleCharacter(c)) c.corruption = Math.min(100, Math.max(0, Number(c.corruption ?? 0) + Number(c.corruptionSpeed ?? 0))); });
-        const sys = buildSystemPrompt(s.genre, s.tags, tLen, wSl, s.pronounRules, s.refLinks, wChars, s.styleMimic, s.proseStyle || 'raw_ref');
+        const sys = buildSystemPrompt(s.genre, s.tags, tLen, wSl, s.pronounRules, s.refLinks, wChars, s.styleMimic, s.proseStyle || 'raw_ref', softMode);
+        const safeAction = softMode
+          ? `[CHẾ ĐỘ TẢ TÂM LÝ & HẠ MÀN]: Phát triển mạch truyện theo ý hướng sau nhưng viết hoàn toàn bằng ngôn từ văn học tinh tế, tập trung vào cảm xúc, đối thoại ẩn ý và hạ màn (tránh mô tả xác thịt trực diện hay từ nhạy cảm): ${chosenAction}`
+          : chosenAction;
         const pBible = isRegen ? (tChaps.length ? (tChaps[tChaps.length - 1].characterStateSnapshot || s.characterState) : '') : (s.characterState || '');
         const planNote = s.plannedChapters > 0 ? `\n[TIẾN ĐỘ]: Chương ${nextN}/${s.plannedChapters}. ${nextN >= s.plannedChapters ? 'Đây là chương cuối trong kế hoạch — hãy khép lại trọn vẹn!' : 'Điều tiết nhịp hợp lý.'}` : '';
-        const lenReminder = buildLengthClosingReminder(tLen);
         let up = '';
         if (nextN === 1) {
-          up = `Viết CHƯƠNG 1 cho "${s.title}":\n- Nền tảng: ${s.initialPlot}\n- Hồ sơ: ${pBible}\n- Nhân vật: ${JSON.stringify(wChars)}\n- Hướng dẫn: ${chosenAction}${planNote}\n\n⚠️ NHẮC LẠI BẮT BUỘC:\n1. ${lenReminder}\n2. Ngôi thứ ba nữ CHỈ dùng "nàng"; tiêu đề chương tự nhiên KHÔNG 2 vế dấu phẩy; CẤM viết câu trailer spoil tương lai sến súa ở cuối chương.\n3. Trả về JSON đầy đủ.`;
+          up = `Viết CHƯƠNG 1 (${tLen}) cho "${s.title}":\n- Nền tảng: ${s.initialPlot}\n- Hồ sơ: ${pBible}\n- Nhân vật: ${JSON.stringify(wChars)}\n- Hướng dẫn: ${safeAction}${planNote}\nNgôi thứ ba nữ CHỈ dùng "nàng"; tiêu đề chương tự nhiên KHÔNG 2 vế dấu phẩy; CẤM viết câu trailer spoil tương lai sến súa ở cuối chương (chỉ kết thúc tự nhiên ngay trong cảnh hiện tại). Trả về JSON đầy đủ.`;
         } else {
           const recentChaps = tChaps.slice(0, -1).slice(-10), baseIdx = Math.max(0, tChaps.length - 1 - 10);
           const prevSum = recentChaps.map((c, i) => `- Ch.${baseIdx + i + 1} (${c.title}): ${c.summary}`).join('\n'), lastC = tChaps[tChaps.length - 1];
-          // Giữ tới 14.000 ký tự (~3.000 chữ) chương trước để chống hiệu ứng neo độ dài ngắn!
-          const lastSnippet = (lastC.content || '').length > 14000 ? `[Tóm tắt]: ${lastC.summary}\n[Nửa cuối chương trước]:\n...${lastC.content.slice(-14000)}` : lastC.content;
-          up = `Viết tiếp CHƯƠNG ${nextN} cho "${s.title}".\n[CỐT TRUYỆN]:\n${s.initialPlot}\n[HỒ SƠ]:\n${pBible}\n[NHÂN VẬT & XƯNG HÔ HIỆN CÓ]:\n${JSON.stringify(wChars)}\n${prevSum ? `[TÓM TẮT GẦN ĐÂY]:\n${prevSum}\n` : ''}[CHƯƠNG TRƯỚC (${lastC.title})]:\n${lastSnippet}\n[HƯỚNG CHỌN CHƯƠNG ${nextN}]:\n${chosenAction}${planNote}\n\n⚠️ NHẮC LẠI BẮT BUỘC (ƯU TIÊN SỐ 1):\n1. ${lenReminder}\n2. Ngôi thứ ba nữ CHỈ dùng "nàng" (cấm cô/cô ấy/cô ta/bà ta), ghi đè lỗi cũ nếu có.\n3. Giữ sát giọng văn & từ ngữ trực diện, chi tiết (không dệt hoa sáo rỗng nhưng KHÔNG ĐƯỢC rút ngắn cảnh; không tẩy trắng nón xanh/tha hóa).\n4. Mảng "characters" CHỈ cần xuất các nhân vật xuất hiện hoặc thay đổi trong chương ${nextN} (hệ thống tự giữ người cũ) để dồn toàn bộ dung lượng viết "content" thật dài.\n5. Đặt tiêu đề chương ("chapterTitle") tự nhiên, KHÔNG kiểu 2 vế có dấu phẩy.\n6. KẾT CHƯƠNG SẠCH SẼ: CẤM TUYỆT ĐỐI viết câu trailer spoil tương lai hay lời bình toàn tri sến súa ở cuối chương. Chỉ dừng lại tự nhiên ngay trong cảnh hiện tại.`;
+          const lastSnippet = softMode
+            ? `[Tóm tắt chương trước]: ${lastC.summary || ''}`
+            : ((lastC.content || '').length > 4500 ? `[Tóm tắt]: ${lastC.summary}\n[Đoạn cuối chương trước]:\n...${lastC.content.slice(-4500)}` : lastC.content);
+          up = `Viết tiếp CHƯƠNG ${nextN} (${tLen}) cho "${s.title}".\n[CỐT TRUYỆN]:\n${s.initialPlot}\n[HỒ SƠ]:\n${pBible}\n[NHÂN VẬT & XƯNG HÔ]:\n${JSON.stringify(wChars)}\n${prevSum ? `[TÓM TẮT GẦN ĐÂY]:\n${prevSum}\n` : ''}[CHƯƠNG TRƯỚC (${lastC.title})]:\n${lastSnippet}\n[HƯỚNG CHỌN CHƯƠNG ${nextN}]:\n${safeAction}${planNote}\n⚠️ NHẮC LẠI:\n1. Ngôi thứ ba nữ CHỈ dùng "nàng" (cấm cô/cô ấy/cô ta/bà ta), ghi đè lỗi cũ nếu có.\n2. ${softMode ? 'Viết tinh tế theo lối tả tâm lý, đối thoại ẩn ý và hạ màn an toàn.' : 'Viết trực diện, giữ sát giọng văn & từ ngữ của file tham khảo (không dệt hoa trên gấm, không tẩy trắng nón xanh/tha hóa).'}\n3. Đủ độ dài, đồng bộ xưng hô, giữ lại ĐẦY ĐỦ nhân vật chính & phụ trong mảng characters, trả JSON đầy đủ.\n4. Đặt tiêu đề chương ("chapterTitle") tự nhiên, KHÔNG kiểu 2 vế có dấu phẩy, độ dài ngắn-dài linh hoạt như người thật đặt tên.\n5. KẾT CHƯƠNG SẠCH SẼ: CẤM TUYỆT ĐỐI viết câu trailer spoil tương lai hay lời bình toàn tri sến súa ở cuối chương (cấm "bàn cờ đã trải...", "hắn sẽ...", "vực thẳm sa đọa...", "bánh xe vận mệnh..."). Chỉ dừng lại tự nhiên bằng hành động/câu thoại/cảm xúc ngay tại thời điểm hiện tại.`;
         }
         const res = await callGeminiAPI({ systemPrompt: sys, userPrompt: up, useJsonSchema: true });
         let uChars = wChars;
@@ -2443,7 +2464,11 @@ Hãy trả về JSON:
         return true;
       } catch (err) {
         eb.textContent = '❌ ' + err.message; eb.style.display = 'block';
-        if (!silent) { bb.style.display = 'block'; eb.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        if (!silent) {
+          const isBlockErr = /(từ chối|trống|SAFETY|PROHIBITED|BLOCK|finishReason|other|JSON)/i.test(err.message || '');
+          if (sr && isBlockErr) sr.style.display = 'block';
+          bb.style.display = 'block'; eb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
         return false;
       } finally {
         if (!silent) ld.classList.remove('active');
