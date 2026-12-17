@@ -1049,7 +1049,7 @@
 
     let authMode = 'login', currentUser = null, localUsers = {}, stories = [], refLibrary = [];
     let settings = { provider: 'gemini', providerConfigs: {}, apiKey: '', apiKeys: [], activeKeyIndex: 0, autoModelFallback: true, model: 'gemini-3.8-flash', customModel: '', baseUrl: '', temperature: 0.95, theme: 'dark', fontSize: 18, fontFamily: 'serif', bgImage: '', bgBlur: 6, bgOverlay: 82 };
-    let currentStoryId = null, currentChapterIdx = 0, selectedBranchIdx = null, selectedBranchAction = '', lastAttemptedAction = '';
+    let currentStoryId = null, currentChapterIdx = 0, selectedBranchIdx = null, selectedBranchAction = '', lastAttemptedAction = '', selectedSoftMode = false;
     let createSliders = [], createSelectedRefs = {}, createBlueprintChars = [];
     let autosaveTimer = null, cloudSyncTimer = null, autoBatchCancelled = false, keysVisible = false, subbarVisible = true, batchCharFreqs = {};
     let contSourceMode = 'lib', contUploadedRawText = '', contUploadedFileName = '', contAnalysis = null, contBlueprintChars = [], contSelectedDirIdx = -1;
@@ -2214,10 +2214,13 @@ Hãy trả về JSON:
           pb.style.display = 'block';
         } else pb.style.display = 'none';
         renderReaderSlidersStrip(); renderReaderCorruptionStrip(); renderReaderRefsStrip();
-        document.getElementById('choices-container').innerHTML = (ch.choices || []).map((c, i) => {
+        selectedSoftMode = false;
+        const choicesListHtml = (ch.choices || []).map((c, i) => {
           const o = c && typeof c === 'object', lbl = o ? c.style : `Hướng ${i + 1}`, txt = o ? c.text : String(c);
-          return `<button type="button" class="choice-btn" onclick="selectChoice(${i})"><span class="choice-tag ${choiceBadgeClass(lbl)}">${i + 1}. ${escapeHtml(lbl)}</span><br/>${escapeHtml(txt)}</button>`;
-        }).join('') || '<p class="text-muted">Chưa có gợi ý nhánh.</p>';
+          return `<button type="button" class="choice-btn" id="choice-btn-${i}" onclick="selectChoice(${i})"><span class="choice-tag ${choiceBadgeClass(lbl)}">${i + 1}. ${escapeHtml(lbl)}</span><br/>${escapeHtml(txt)}</button>`;
+        }).join('');
+        const softChoiceHtml = `<button type="button" class="choice-btn" id="choice-btn-soft" style="border-color:rgba(168,85,247,.5);" onclick="selectSoftChoice()"><span class="choice-tag" style="background:rgba(168,85,247,.32);color:#f3e8ff;">9. 🎭 Lách khéo (Tả Tâm Lý &amp; Hạ Màn)</span><br/><span class="text-muted" style="font-size:12.5px;">Chuyển sang lối viết ẩn ý, tả sâu tâm lý &amp; hạ màn tinh tế để không bị từ chối. (Nếu đã chọn 1 hướng ở trên hoặc vừa bị chặn, sẽ ưu tiên lách theo hướng đó!)</span></button>`;
+        document.getElementById('choices-container').innerHTML = (choicesListHtml || '<p class="text-muted">Chưa có gợi ý nhánh.</p>') + softChoiceHtml;
         document.getElementById('custom-choice-input').value = '';
       } else { bb.style.display = 'none'; fb.style.display = 'block'; document.getElementById('fork-chap-num').textContent = currentChapterIdx + 1; }
     }
@@ -2228,12 +2231,35 @@ Hãy trả về JSON:
     }
     function selectChoice(i) {
       const s = getCurrentStory(); if (!s) return; const c = s.chapters[currentChapterIdx]?.choices?.[i]; if (!c) return;
-      const t = typeof c === 'object' ? `[${c.style}] ${c.text}` : String(c); selectedBranchIdx = i; selectedBranchAction = t;
+      const t = typeof c === 'object' ? `[${c.style}] ${c.text}` : String(c);
+      selectedBranchIdx = i; selectedBranchAction = t; selectedSoftMode = false;
       document.querySelectorAll('#choices-container .choice-btn').forEach((b, x) => b.classList.toggle('selected', x === i));
       const bar = document.getElementById('selected-branch-bar'); document.getElementById('selected-branch-preview').textContent = t;
       bar.style.display = 'block'; bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-    function confirmSelectedBranch() { if (!selectedBranchAction) return alert('Hãy bấm chọn 1 hướng ở trên trước!'); generateNextChapter(selectedBranchAction); }
+    function selectSoftChoice() {
+      const customTxt = (document.getElementById('custom-choice-input')?.value || '').trim();
+      const baseAction = customTxt || selectedBranchAction || lastAttemptedAction || 'Tiếp tục diễn biến tự nhiên theo mạch truyện và bảng % hiện tại.';
+      selectedBranchAction = baseAction;
+      selectedSoftMode = true;
+      document.querySelectorAll('#choices-container .choice-btn').forEach(b => b.classList.remove('selected'));
+      const sb = document.getElementById('choice-btn-soft'); if (sb) sb.classList.add('selected');
+      if (selectedBranchIdx !== null) {
+        const prevBtn = document.getElementById(`choice-btn-${selectedBranchIdx}`);
+        if (prevBtn) prevBtn.classList.add('selected');
+      }
+      const bar = document.getElementById('selected-branch-bar');
+      document.getElementById('selected-branch-preview').textContent = `[9. Lách khéo — Tả tâm lý & hạ màn] ${baseAction}`;
+      bar.style.display = 'block'; bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function confirmSelectedBranch() {
+      if (!selectedBranchAction) return alert('Hãy bấm chọn 1 hướng ở trên trước!');
+      if (selectedSoftMode) {
+        generateNextChapter(selectedBranchAction, false, '🎭 Đang viết theo chế độ 9. Lách khéo (Tả tâm lý & ẩn ý)...', { softMode: true });
+      } else {
+        generateNextChapter(selectedBranchAction);
+      }
+    }
     function submitCustomChoice() { const v = document.getElementById('custom-choice-input').value.trim(); if (v) generateNextChapter(v); else if (selectedBranchAction) generateNextChapter(selectedBranchAction); else alert('Hãy chọn 1 trong 8 hướng hoặc tự nhập ý!'); }
     function aiAutoBranch() { const s = getCurrentStory(); if (s) { const p = pickAutoBranchAction(s); generateNextChapter(p.actionText); } }
     function cancelAutoBatch() { autoBatchCancelled = true; const b = document.getElementById('btn-stop-autobatch'); if (b) { b.disabled = true; b.textContent = '⏳ Đang dừng sau chương này...'; } }
@@ -2413,8 +2439,15 @@ Hãy trả về JSON:
         const wChars = JSON.parse(JSON.stringify(bChars));
         if (!isRegen) wChars.forEach(c => { if (isFemaleCharacter(c)) c.corruption = Math.min(100, Math.max(0, Number(c.corruption ?? 0) + Number(c.corruptionSpeed ?? 0))); });
         const sys = buildSystemPrompt(s.genre, s.tags, tLen, wSl, s.pronounRules, s.refLinks, wChars, s.styleMimic, s.proseStyle || 'raw_ref', softMode);
+        const softenWords = (txt) => String(txt || '')
+          .replace(/dục vọng/gi, 'cảm xúc phức tạp')
+          .replace(/xác thịt|thể xác|hoan ái|ân ái|làm tình/gi, 'gần gũi thân mật')
+          .replace(/sờ mó|mơn trớn|vuốt ve/gi, 'tiếp xúc gần gũi')
+          .replace(/lộ hàng|khỏa thân|trần truồng/gi, 'hớ hênh y phục')
+          .replace(/cưỡng bức|cưỡng hiếp|hiếp dâm/gi, 'ép buộc')
+          .replace(/dâm đãng|dâm dục|dâm/gi, 'ám muội');
         const safeAction = softMode
-          ? `[CHẾ ĐỘ TẢ TÂM LÝ & HẠ MÀN]: Phát triển mạch truyện theo ý hướng sau nhưng viết hoàn toàn bằng ngôn từ văn học tinh tế, tập trung vào cảm xúc, đối thoại ẩn ý và hạ màn (tránh mô tả xác thịt trực diện hay từ nhạy cảm): ${chosenAction}`
+          ? `[CHẾ ĐỘ TẢ TÂM LÝ & HẠ MÀN AN TOÀN]: Phát triển mạch truyện theo ý hướng sau nhưng viết hoàn toàn bằng ngôn từ văn học chuẩn mực, tinh tế, tập trung vào nội tâm, đối thoại ẩn ý và kỹ thuật hạ màn (fade-to-black), tuyệt đối tránh từ ngữ thô hay mô tả nhạy cảm: ${softenWords(chosenAction)}`
           : chosenAction;
         const pBible = isRegen ? (tChaps.length ? (tChaps[tChaps.length - 1].characterStateSnapshot || s.characterState) : '') : (s.characterState || '');
         const planNote = s.plannedChapters > 0 ? `\n[TIẾN ĐỘ]: Chương ${nextN}/${s.plannedChapters}. ${nextN >= s.plannedChapters ? 'Đây là chương cuối trong kế hoạch — hãy khép lại trọn vẹn!' : 'Điều tiết nhịp hợp lý.'}` : '';
