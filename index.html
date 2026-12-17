@@ -525,6 +525,7 @@
         <div class="row">
           <input type="text" id="custom-choice-input" placeholder="VD: Đột nhiên một vị nữ ma đầu xuất hiện..." onkeydown="if(event.key==='Enter') submitCustomChoice();" />
           <button type="button" class="btn btn-secondary" style="flex:0 0 auto; width:auto;" onclick="submitCustomChoice()">✍️ Viết Ý Tự Nhập</button>
+          <button type="button" class="btn btn-purple btn-sm" style="flex:0 0 auto; width:auto; padding:10px 11px;" onclick="submitCustomSoftChoice()" title="Viết ý tự nhập ở chế độ Lách khéo">🎭 Lách</button>
         </div>
         <div class="row mt-12">
           <button type="button" class="btn btn-success btn-sm" onclick="aiAutoBranch()">⚡ AI Tự Chọn Theo Thanh %</button>
@@ -2217,7 +2218,10 @@ Hãy trả về JSON:
         selectedSoftMode = false;
         const choicesListHtml = (ch.choices || []).map((c, i) => {
           const o = c && typeof c === 'object', lbl = o ? c.style : `Hướng ${i + 1}`, txt = o ? c.text : String(c);
-          return `<button type="button" class="choice-btn" id="choice-btn-${i}" onclick="selectChoice(${i})"><span class="choice-tag ${choiceBadgeClass(lbl)}">${i + 1}. ${escapeHtml(lbl)}</span><br/>${escapeHtml(txt)}</button>`;
+          return `<div class="row" style="align-items:stretch; gap:6px; margin-bottom:8px;">
+            <button type="button" class="choice-btn" style="flex:1; margin-bottom:0;" id="choice-btn-${i}" onclick="selectChoice(${i})"><span class="choice-tag ${choiceBadgeClass(lbl)}">${i + 1}. ${escapeHtml(lbl)}</span><br/>${escapeHtml(txt)}</button>
+            <button type="button" class="btn btn-purple btn-sm" style="flex:0 0 auto; width:auto; padding:8px 11px; font-size:12px; white-space:nowrap;" onclick="quickSoftChoice(${i})" title="Viết ngay hướng này ở chế độ Lách khéo">🎭 Lách</button>
+          </div>`;
         }).join('');
         const softChoiceHtml = `<button type="button" class="choice-btn" id="choice-btn-soft" style="border-color:rgba(168,85,247,.5);" onclick="selectSoftChoice()"><span class="choice-tag" style="background:rgba(168,85,247,.32);color:#f3e8ff;">9. 🎭 Lách khéo (Tả Tâm Lý &amp; Hạ Màn)</span><br/><span class="text-muted" style="font-size:12.5px;">Chuyển sang lối viết ẩn ý, tả sâu tâm lý &amp; hạ màn tinh tế để không bị từ chối. (Nếu đã chọn 1 hướng ở trên hoặc vừa bị chặn, sẽ ưu tiên lách theo hướng đó!)</span></button>`;
         document.getElementById('choices-container').innerHTML = (choicesListHtml || '<p class="text-muted">Chưa có gợi ý nhánh.</p>') + softChoiceHtml;
@@ -2259,6 +2263,19 @@ Hãy trả về JSON:
       } else {
         generateNextChapter(selectedBranchAction);
       }
+    }
+    function quickSoftChoice(i) {
+      const s = getCurrentStory(); if (!s) return;
+      const c = s.chapters[currentChapterIdx]?.choices?.[i]; if (!c) return;
+      const t = typeof c === 'object' ? `[${c.style}] ${c.text}` : String(c);
+      selectedBranchIdx = i; selectedBranchAction = t; selectedSoftMode = true;
+      generateNextChapter(t, false, `🎭 Đang lách khéo hướng ${i + 1} (Tả tâm lý & ẩn ý)...`, { softMode: true });
+    }
+    function submitCustomSoftChoice() {
+      const v = document.getElementById('custom-choice-input').value.trim();
+      const act = v || selectedBranchAction || lastAttemptedAction;
+      if (!act) return alert('Hãy nhập ý tưởng hoặc chọn 1 hướng ở trên trước!');
+      generateNextChapter(act, false, '🎭 Đang lách khéo theo ý của bạn...', { softMode: true });
     }
     function submitCustomChoice() { const v = document.getElementById('custom-choice-input').value.trim(); if (v) generateNextChapter(v); else if (selectedBranchAction) generateNextChapter(selectedBranchAction); else alert('Hãy chọn 1 trong 8 hướng hoặc tự nhập ý!'); }
     function aiAutoBranch() { const s = getCurrentStory(); if (s) { const p = pickAutoBranchAction(s); generateNextChapter(p.actionText); } }
